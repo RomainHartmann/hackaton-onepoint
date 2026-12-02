@@ -28,5 +28,9 @@ Axe · sévérité (`critique` / `majeure` / `mineure`) · `fichier:ligne` · de
 - Python 3.15, stdlib seulement de préférence (`subprocess`, `urllib`). Pas de `uv` installé.
 - Commencer petit, tester tôt : un agent qui tourne à 11h vaut mieux qu'un agent parfait à 16h.
 
+## Docs (lire seulement si besoin)
+- `docs/hackathon.md` : résumé du site (planning du jour J, règles, réglages stack locale, liens référentiels).
+- `docs/checklists/{accessibilite,securite,green-it}.md` : règles courtes et vérifiables par axe (ID, sévérité par défaut, correction). Ce sont elles qu'on donne aux agents, une règle ou un petit lot à la fois.
+
 ## Structure / lancement
 À définir.
