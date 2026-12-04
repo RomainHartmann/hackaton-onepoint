@@ -19,18 +19,6 @@
       "id": "F001"
     },
     {
-      "rule_id": "OTHER",
-      "severity": "mineure",
-      "line": 20,
-      "snippet": "outline: 3px solid #f2a900;",
-      "description": "Le contour de focus `:focus-visible` en #f2a900 a un contraste d'environ 2:1 sur le fond blanc (`--fond`), inférieur au minimum de 3:1 exigé pour les indicateurs de focus (WCAG 1.4.11).",
-      "fix": "Utiliser pour `:focus-visible` une couleur d'au moins 3:1 sur blanc, par exemple `var(--bleu)`, ou doubler l'outline orange d'un `box-shadow` sombre.",
-      "axis": "a11y",
-      "file": "public/css/style.css",
-      "source": "llm",
-      "id": "F002"
-    },
-    {
       "rule_id": "SEC-01",
       "axis": "security",
       "severity": "critique",
@@ -40,115 +28,79 @@
       "description": "Secret en dur en dur dans le code.",
       "fix": "Révoquer la valeur, la déplacer dans une variable d'environnement / un coffre.",
       "source": "scanner",
-      "id": "F003"
+      "id": "F002"
     },
     {
       "rule_id": "SEC-01",
       "severity": "majeure",
       "line": 1,
       "snippet": "Crée le schéma et un compte de démonstration",
-      "description": "Le commentaire en tête de `scripts/initialiser.js` écrit en clair le mot de passe du compte `demo@tilleuls.example` inséré à la ligne 12-13, donc si le script est lancé en production, un compte avec des identifiants publics et connus existe dans la table `nageurs`.",
-      "fix": "Retirer le mot de passe du commentaire et ne créer le compte de démonstration que hors production (ex. `if (process.env.NODE_ENV !== \"production\")`), ou le générer aléatoirement à l'exécution.",
+      "description": "Le commentaire en tête de fichier divulgue le mot de passe en clair du compte demo@tilleuls.example, que le script insère (ligne 12-13) dans la table nageurs à chaque exécution, y compris en production.",
+      "fix": "Retirer le mot de passe du commentaire et ne créer le compte de démonstration que hors production, ou générer un mot de passe aléatoire à l'initialisation puis l'afficher une seule fois.",
       "axis": "security",
       "file": "scripts/initialiser.js",
       "source": "llm",
-      "id": "F004"
+      "id": "F003"
     },
     {
       "rule_id": "SEC-17",
       "severity": "mineure",
       "line": 15,
       "snippet": "\"dependencies\": {",
-      "description": "Aucun lockfile (package-lock.json) n'apparaît dans l'arborescence du dépôt, donc les dépendances transitives de express, bcrypt ou jsonwebtoken ne sont pas figées et les installations ne sont pas reproductibles.",
-      "fix": "Générer et commiter package-lock.json (npm install) puis utiliser `npm ci` pour les installations et le déploiement.",
+      "description": "L'arborescence ne contient aucun lockfile (package-lock.json), donc les dépendances transitives de express, bcrypt ou jsonwebtoken ne sont pas figées et l'installation n'est pas reproductible.",
+      "fix": "Générer et commiter `package-lock.json` (npm install) puis installer avec `npm ci` en CI et en production.",
       "axis": "security",
       "file": "package.json",
       "source": "llm",
-      "id": "F005"
-    },
-    {
-      "rule_id": "OTHER",
-      "severity": "mineure",
-      "line": 18,
-      "snippet": "const valide = nageur && (await bcrypt.compare(motDePasse, nageur.mot_de_passe));",
-      "description": "Quand l'email n'existe pas, `bcrypt.compare` n'est pas appelé, donc la réponse est nettement plus rapide et permet d'énumérer les emails valides par mesure de temps.",
-      "fix": "Comparer systématiquement `motDePasse` à un hash factice constant lorsque `nageur` est absent pour égaliser le temps de réponse.",
-      "axis": "security",
-      "file": "src/routes/auth.js",
-      "source": "llm",
-      "id": "F006"
+      "id": "F004"
     },
     {
       "rule_id": "SEC-08",
       "severity": "mineure",
       "line": 10,
       "snippet": "const colonne = TRI[req.query.tri] || \"debut\";",
-      "description": "`req.query.tri` indexe directement l'objet `TRI` sans vérification de propriété propre, donc `?tri=constructor` ou `?tri=toString` renvoie une valeur héritée du prototype qui est interpolée dans le `ORDER BY` et provoque une erreur SQL (500) ; ce n'est pas une injection car la chaîne reste fixe.",
-      "fix": "Utiliser `Object.hasOwn(TRI, req.query.tri) ? TRI[req.query.tri] : \"debut\"` (ou transformer `TRI` en `Map`) pour n'accepter que les clés prévues.",
+      "description": "`TRI[req.query.tri]` accepte les clés héritées du prototype (`constructor`, `toString`…), donc `colonne` devient une fonction interpolée dans le `ORDER BY` à la ligne 14, ce qui provoque une erreur SQL/500 déclenchable par n'importe quel visiteur (pas d'injection SQL possible).",
+      "fix": "Utiliser `Object.hasOwn(TRI, req.query.tri) ? TRI[req.query.tri] : \"debut\"` (ou définir `TRI` avec `Object.create(null)`/une `Map`) et vérifier que `req.query.tri` est une chaîne.",
       "axis": "security",
       "file": "src/routes/creneaux.js",
       "source": "llm",
-      "id": "F007"
+      "id": "F005"
     },
     {
       "rule_id": "GREEN-03",
       "severity": "mineure",
       "line": 43,
       "snippet": "<img src=\"img/vague.svg\" alt=\"\" class=\"separateur\">",
-      "description": "L'image séparateur vague.svg, placée sous le tableau des horaires, n'a ni width/height ni loading=\"lazy\", ce qui provoque un chargement immédiat et un décalage de mise en page.",
-      "fix": "Ajouter width, height et loading=\"lazy\" à l'<img> de vague.svg.",
+      "description": "L'image séparatrice `vague.svg`, placée sous le tableau des horaires, n'a ni `width`/`height` ni `loading=\"lazy\"`, ce qui provoque un décalage de mise en page et un chargement immédiat inutile.",
+      "fix": "Ajouter des attributs `width` et `height` à l'`<img>` de `vague.svg` ainsi que `loading=\"lazy\"`, ou en faire un arrière-plan CSS.",
       "axis": "green",
       "file": "public/index.html",
       "source": "llm",
-      "id": "F008"
-    },
-    {
-      "rule_id": "GREEN-03",
-      "severity": "mineure",
-      "line": 68,
-      "snippet": "<img src=\"img/plan.svg\" width=\"480\" height=\"300\">",
-      "description": "L'image plan.svg, située en bas de page dans la section #acces, n'a pas d'attribut loading=\"lazy\" et est donc chargée dès l'ouverture de la page.",
-      "fix": "Ajouter loading=\"lazy\" (et decoding=\"async\") à l'<img> de plan.svg.",
-      "axis": "green",
-      "file": "public/index.html",
-      "source": "llm",
-      "id": "F009"
+      "id": "F006"
     },
     {
       "rule_id": "GREEN-14",
       "severity": "mineure",
       "line": 4,
       "snippet": "return new Intl.DateTimeFormat(\"fr-FR\", { weekday: \"long\", hour: \"2-digit\", minute: \"2-digit\" }).format(new Date(iso));",
-      "description": "formaterHeure recrée un Intl.DateTimeFormat (coûteux) à chaque appel, et il est appelé deux fois par créneau dans la boucle de chargerCreneaux.",
-      "fix": "Instancier le Intl.DateTimeFormat une seule fois en constante au niveau du module et la réutiliser dans formaterHeure.",
+      "description": "`formaterHeure` recrée un `Intl.DateTimeFormat` (coûteux) à chaque appel, et elle est appelée deux fois par créneau dans la boucle de `chargerCreneaux` (lignes 28 et 32).",
+      "fix": "Instancier le formateur une seule fois en constante de module (`const FORMAT_HEURE = new Intl.DateTimeFormat(...)`) et l'utiliser dans `formaterHeure`, en calculant aussi le texte une seule fois par créneau.",
       "axis": "green",
       "file": "public/js/app.js",
       "source": "llm",
-      "id": "F010"
-    },
-    {
-      "rule_id": "GREEN-11",
-      "severity": "mineure",
-      "line": 52,
-      "snippet": "chargerCreneaux();",
-      "description": "Après chaque réservation, reserver() relance chargerCreneaux() qui re-télécharge et reconstruit toute la liste, sans cache ni mise à jour ciblée.",
-      "fix": "Mettre à jour uniquement la ligne du créneau réservé (places_restantes) à partir de la réponse du POST au lieu de recharger toute la liste.",
-      "axis": "green",
-      "file": "public/js/app.js",
-      "source": "llm",
-      "id": "F011"
+      "id": "F007"
     },
     {
       "rule_id": "GREEN-12",
       "severity": "mineure",
       "line": 58,
       "snippet": "setInterval(chargerAffluence, 60 * 1000);",
-      "description": "chargerAffluence relance un fetch toutes les 60 s en permanence, même quand l'onglet est caché, ce qui génère des requêtes réseau inutiles.",
-      "fix": "Suspendre le setInterval quand document.hidden (événement visibilitychange) ou remplacer le polling par SSE/WebSocket ou un intervalle plus long.",
+      "description": "Le polling `setInterval(chargerAffluence, 60 * 1000)` appelle l'API chaque minute, même quand l'onglet est caché ou inactif, ce qui génère des requêtes inutiles.",
+      "fix": "Suspendre le polling quand `document.hidden` est vrai (évènement `visibilitychange`) ou espacer l'intervalle, voire passer à des évènements serveur (SSE) pour `chargerAffluence`.",
       "axis": "green",
       "file": "public/js/app.js",
       "source": "llm",
-      "id": "F012"
+      "id": "F008"
     }
   ]
 }

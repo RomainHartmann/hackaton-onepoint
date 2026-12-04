@@ -79,6 +79,9 @@ Consignes :
 - Ajuste la sévérité au contexte (critique = exploitable / bloquant, mineure = cosmétique).
 - `description` et `fix` en français, une phrase chacun, concrets (citer la fonction/variable concernée).
 - Ne recopie jamais un secret en entier.
+- Ne signale PAS le poids des fichiers (images, polices, build) : un scanner s'en charge déjà.
+- Un même problème = un seul constat (pas de doublon sur plusieurs lignes ou plusieurs règles).
+- Un code correct (requête paramétrée, échappement, validation présente) n'est pas un problème : n'invente rien.
 - Aucun problème pour cet axe : renvoie une liste vide.
 
 Fichier `{rel}` :
