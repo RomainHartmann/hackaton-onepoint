@@ -222,3 +222,7 @@ body.is-auditing .display { color: #fff; text-shadow: 0 0 24px var(--accent-glow
 .grade[data-grade="C"] { color: #c27c00; }
 .grade[data-grade="D"] { color: #d1520c; }
 .grade[data-grade="E"] { color: #8f1616; }
+
+/* Battement de cœur pendant l'audit : --beat (0..1) est écrit par main.js à chaque image. */
+body.is-auditing #name { transform-origin: left bottom; scale: calc(1 + var(--beat, 0) * .05); }
+body.is-auditing .corner { animation: none; scale: calc(1 + var(--beat, 0) * .8); }

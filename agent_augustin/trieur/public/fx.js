@@ -6,6 +6,13 @@ import * as THREE from 'three';
 import { RectAreaLightUniformsLib } from 'three/addons/lights/RectAreaLightUniformsLib.js';
 
 const COUNT = 2200;
+// Battement de cœur : « poum-poum » toutes les 0,85 s (≈ 70 bpm), deuxième coup plus faible.
+const BEAT_PERIOD = 0.85;
+export function heartbeat(t) {
+  const x = t % BEAT_PERIOD;
+  const bump = (c, w) => Math.exp(-(((x - c) / w) ** 2));
+  return Math.min(1, bump(0.05, 0.045) + 0.6 * bump(0.24, 0.05));
+}
 RectAreaLightUniformsLib.init();
 
 export function createAuditFx({ scene, sliders, center, palette }) {
@@ -45,6 +52,7 @@ export function createAuditFx({ scene, sliders, center, palette }) {
   light.lookAt(0, 0, 0);
   head.add(light);
 
+  let beat = 0;
   let state = 'idle';   // idle | run | burst
   let t0 = 0, burstT = 0, activeK = 0, intensity = 0, progress = 0, onBurstEnd = null, ok = true;
 
@@ -56,6 +64,7 @@ export function createAuditFx({ scene, sliders, center, palette }) {
 
   return {
     get running() { return state !== 'idle'; },
+    get beat() { return beat; },
     get level() { return state === 'run' ? intensity * (0.5 + progress * 0.5) : 0; },
     start(k, now) {
       activeK = k; t0 = now; state = 'run'; progress = 0; intensity = 0;
@@ -104,9 +113,14 @@ export function createAuditFx({ scene, sliders, center, palette }) {
         head.position.set(0, 0.01 + ease * 0.3, 0.0025);
         light.intensity = (cycle < 0.8 ? 70 : 25) * intensity;
         out.yaw = Math.sin(t * 0.5) * 0.35 * intensity;
-        out.scale = 1 + Math.sin(t * 2) * 0.008 * intensity;
+        beat = heartbeat(t) * intensity;
+        out.scale = 1 + beat * 0.03;
+        // Les particules se dilatent à chaque battement.
+        dots.material.size = 0.011 * (1 + beat * 0.8);
+        light.intensity *= 1 + beat * 0.6;
       } else {
         const b = now - burstT;
+        beat = 0;
         for (let i = 0; i < COUNT; i++) {
           const s = seed[i];
           pos[i * 3] += s.v.x * dt; pos[i * 3 + 1] += s.v.y * dt; pos[i * 3 + 2] += s.v.z * dt;

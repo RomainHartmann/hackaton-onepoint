@@ -571,7 +571,11 @@ function frame() {
     s.position.y = s.userData.y0;
     s.position.x = lift[i];
   });
-  if (post.on) post.render(t, dt, fx.level); else renderer.render(scene, camera);
+  if (post.on) {
+    post.render(t, dt, fx.level, fx.beat);
+    // Le pourcentage bat avec la scène (variable CSS lue par #name pendant l'audit).
+    document.body.style.setProperty('--beat', fx.beat.toFixed(3));
+  } else renderer.render(scene, camera);
   const after = rig.rotation.y + rig.rotation.x + lift.reduce((a, b) => a + b, 0);
   // Le balancement lent ne s'arrête jamais sauf en mouvement réduit : on ne boucle que s'il reste du mouvement.
   if (!reduceMotion || fx?.running || Math.abs(after - before) > 1e-5) kick();
