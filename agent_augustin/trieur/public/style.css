@@ -140,17 +140,10 @@ button:focus-visible, .md:focus-visible { outline: 2px solid var(--ink); outline
 .timer { font-variant-numeric: tabular-nums; }
 body.is-auditing .year-label, body.is-auditing #year { visibility: hidden; }
 body.is-auditing .dots { opacity: .12; }
-body.is-auditing #name { font-variant-numeric: tabular-nums; animation: glitch 2.4s steps(1) infinite; }
+body.is-auditing #name { font-variant-numeric: tabular-nums; }
 body.is-auditing .corner { animation: corner-pulse .9s ease-in-out infinite alternate; }
 @keyframes dots-pulse { 50% { opacity: .7; background-size: 6px 6px; } }
 @keyframes corner-pulse { to { transform: scale(1.8); } }
-/* Glitch bref et rare : décalages de 2 px avec une ombre de la même encre. */
-@keyframes glitch {
-  0%, 86%, 100% { transform: none; text-shadow: none; }
-  88% { transform: translateX(-3px) skewX(-6deg); text-shadow: 3px 0 var(--ink-soft); }
-  90% { transform: translateX(3px); text-shadow: -3px 0 var(--ink-soft); }
-  92% { transform: none; text-shadow: 2px 0 var(--ink-soft); }
-}
 
 /* ---------- Résultats ---------- */
 .results {

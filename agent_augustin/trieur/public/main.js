@@ -349,7 +349,6 @@ function finish(ok, reason = '') {
   // L'explosion finale joue d'abord ; l'écran de résultats s'ouvre quand elle se termine.
   if (fx?.running) {
     const now = clock.getElapsedTime();
-    if (!ok) post.glitch(now, 0.8);   // succès : le glitch part à l'effondrement du trou noir
     fx.stop(ok, now, () => { post.disable(); night(false); settle(ok, reason); });
     kick();
     return;
@@ -575,7 +574,7 @@ function frame() {
     s.position.x = lift[i];
   });
   if (post.on) {
-    if (boost?.collapse) { post.shock(); post.glitch(t, 0.35); }
+    if (boost?.collapse) post.shock();
     post.render(t, dt, fx.level, fx.beat, boost?.flash ?? 0);
     // Le pourcentage bat avec la scène (variable CSS lue par #name pendant l'audit).
     document.body.style.setProperty('--beat', fx.beat.toFixed(3));

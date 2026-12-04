@@ -128,8 +128,9 @@ export function createAuditFx({ scene, sliders, center, palette }) {
         const b = now - burstT;
         beat = 0;
         const form = ease(b / 1), absorb = ease((b - 1) / 1.3), collapse = ease((b - 2.3) / 0.35);
-        core.visible = halo.visible = true;
-        const r = 0.055 * form * (1 + absorb * 0.4) * (1 - collapse);
+        core.visible = halo.visible = b > 0.9;
+        // Le cœur noir n'apparaît qu'avec l'absorption : pendant la formation, seul le disque de particules se met en place.
+        const r = 0.065 * ease((b - 0.9) / 0.9) * (1 - collapse);
         core.scale.setScalar(Math.max(r, 1e-4)); core.position.copy(center);
         halo.scale.setScalar(r * 3.6 + collapse * 0.2 * (1 - ease((b - 2.55) / 0.2)));
         halo.position.copy(center);
