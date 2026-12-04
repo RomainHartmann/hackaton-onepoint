@@ -299,12 +299,13 @@ export function createEntry({ scene, camera, model, bands, front, facade }) {
           const down = ease(u / 0.28);                 // 0 → 1 : descente dans la pose
           const up = ease((u - 1.0) / 0.55);           // 0 → 1 : relevé
           const k = down * (1 - up);                   // poids de la pose au sol
-          flip.rotation.x = 0.45 * k;                  // buste penché vers l'avant
-          flip.position.set(x, 0.9 - 0.48 * k, landZ + 0.15 * k);
-          legL.rotation.x = -1.5 * k;                  // jambe avant : genou relevé devant
-          legR.rotation.x = 1.0 * k;                   // jambe arrière : genou au sol
-          armR.rotation.x = -0.35 * k; armR.rotation.z = -0.15 * k;   // main posée au sol devant
-          armL.rotation.x = 1.3 * k; armL.rotation.z = 0.9 * k;       // bras tendu en arrière, ouvert
+          // Accroupi bas, jambes écartées, une main plaquée au sol devant lui, l'autre bras levé en arrière.
+          flip.rotation.x = 0.6 * k;                   // buste très penché vers l'avant
+          flip.position.set(x, 0.9 - 0.58 * k, landZ + 0.2 * k);
+          legL.rotation.x = -1.9 * k; legL.rotation.z = -0.4 * k;    // cuisses relevées devant, écartées
+          legR.rotation.x = -1.7 * k; legR.rotation.z = 0.4 * k;
+          armR.rotation.x = -1.25 * k; armR.rotation.z = 0.1 * k;    // main droite au sol, devant, entre les pieds
+          armL.rotation.x = 2.1 * k; armL.rotation.z = 0.7 * k;      // bras gauche tendu en arrière, vers le haut
           if (u > 1.7) this.finish();
         }
         stepShards(dt);
@@ -312,7 +313,7 @@ export function createEntry({ scene, camera, model, bands, front, facade }) {
       end() {
         actor.visible = false; ladder.visible = true; sash.visible = true; hole.visible = true; shards.visible = false;
         flip.position.set(0, 0, 0); flip.rotation.set(0, 0, 0); person.position.set(0, 0, 0);
-        armL.rotation.z = armR.rotation.z = 0; hinge.rotation.y = 0;
+        armL.rotation.z = armR.rotation.z = legL.rotation.z = legR.rotation.z = 0; hinge.rotation.y = 0;
       },
     };
   }
