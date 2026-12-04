@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Trieur d'audit</title>
+  <link rel="icon" href="/lingot.png">
+  <link rel="stylesheet" href="/style.css">
+  <script type="importmap">
+    { "imports": {
+      "three": "/vendor/three/build/three.module.js",
+      "three/addons/": "/vendor/three/examples/jsm/",
+      "marked": "/vendor/marked.js"
+    } }
+  </script>
+</head>
+<body>
+  <canvas id="scene" aria-hidden="true"></canvas>
+  <div class="dots" aria-hidden="true"></div>
+
+  <header class="top">
+    <div class="brand">
+      <img src="/lingot.png" alt="" width="28" height="28">
+      <div>
+        <h1>Trieur<br>d'audit</h1>
+        <p class="muted">Accessibilité<br>Sécurité<br>Green IT</p>
+      </div>
+    </div>
+    <dl class="meta">
+      <div><dt>Source</dt><dd id="roots">~/code · ~/TEK</dd></div>
+      <div><dt>Projets</dt><dd id="counter">— / —</dd></div>
+      <div><dt>Agent</dt><dd>Claude Code · Sonnet</dd></div>
+    </dl>
+  </header>
+
+  <aside class="side" aria-live="polite">
+    <p class="label"><span aria-hidden="true">//</span> <span id="side-title">Dossier</span></p>
+    <dl class="facts">
+      <div><dt>Chemin</dt><dd id="path">—</dd></div>
+      <div><dt>Stack</dt><dd id="stack">—</dd></div>
+      <div><dt>Dernier commit</dt><dd id="last">—</dd></div>
+      <div><dt>Rapport</dt><dd id="report-state">—</dd></div>
+    </dl>
+    <ol class="log" id="log"></ol>
+  </aside>
+
+  <main class="frame">
+    <span class="corner tl"></span><span class="corner tr"></span><span class="corner bl"></span><span class="corner br"></span>
+    <div class="frame-head">
+      <p class="label"><span class="sq" aria-hidden="true"></span> <span id="status">Projet à auditer</span></p>
+      <p class="label right">Année</p>
+    </div>
+    <div class="frame-body">
+      <h2 id="name" class="display">Chargement</h2>
+      <p id="year" class="year">—</p>
+    </div>
+  </main>
+
+  <nav class="actions" aria-label="Actions">
+    <button id="prev" class="ghost icon" aria-label="Projet précédent">↑</button>
+    <button id="next" class="ghost icon" aria-label="Projet suivant">↓</button>
+    <button id="run" class="primary">Lancer l'audit</button>
+    <button id="open" class="ghost" disabled>Voir le rapport</button>
+  </nav>
+
+  <section id="report" class="report" hidden aria-labelledby="report-title">
+    <div class="report-head">
+      <p class="label" id="report-title">Rapport</p>
+      <button id="close" class="ghost">Fermer</button>
+    </div>
+    <article id="report-body" class="md"></article>
+  </section>
+
+  <p id="error" class="error" role="alert" hidden></p>
+  <script type="module" src="/main.js"></script>
+</body>
+</html>
