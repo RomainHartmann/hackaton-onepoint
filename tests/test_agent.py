@@ -138,6 +138,13 @@ class T(unittest.TestCase):
         for k, text in golden.items():
             self.assertEqual(got[k], text, k)
 
+    def test_markdown_never_renders_html_from_findings(self):
+        text = 'Remplacer <div onclick="x()"> par `<button type="button">` <input>\n<details><summary>2 pistes</summary>\n</details>'
+        out = audit.md_safe(text)
+        self.assertEqual(out.splitlines()[0], 'Remplacer &lt;div onclick="x()"> par `<button type="button">` &lt;input>')
+        self.assertEqual(out.splitlines()[1:], ["<details><summary>2 pistes</summary>", "</details>"])
+        self.assertEqual(audit.md_safe(out), out)
+
     def test_scanner_findings_get_the_checklist_fix_once(self):
         import tempfile
         ref = audit.rule_fixes()["A11Y-01"]

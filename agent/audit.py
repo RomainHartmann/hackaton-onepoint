@@ -85,6 +85,14 @@ def rule_refs():
     return out
 
 
+def md_safe(text):
+    """Escape HTML tags outside `code` spans, or GitHub renders real buttons/inputs/images in the report.
+    Our own collapsible lines (<details><summary>…</summary>, </details>) are kept. Idempotent."""
+    esc = lambda l: re.sub(r"(`[^`]*`)|<(?=/?[A-Za-z!])", lambda m: m.group(1) or "&lt;", l)
+    return "\n".join(l if re.fullmatch(r"<details><summary>[^<>]*</summary>|</details>", l) else esc(l)
+                     for l in text.split("\n"))
+
+
 def rule_fixes():
     """ID -> the checklist's reference correction (without its trailing [refs]), for scanner findings."""
     out = {}
@@ -471,7 +479,7 @@ def write_report(findings, stats, repo_name, out_dir, extra_md=""):
         md += ["", f"<details><summary>{len(dropped)} constats écartés par la consolidation (exclus par le barème)</summary>", ""]
         md += [f"- `{loc(d)}` ({d['rule_id']}) {d['description']} — **raison** : {d['reason']}" for d in dropped]
         md += ["", "</details>"]
-    open(os.path.join(out_dir, "report.md"), "w", encoding="utf-8").write(scan.redact("\n".join(md)) + "\n")
+    open(os.path.join(out_dir, "report.md"), "w", encoding="utf-8").write(md_safe(scan.redact("\n".join(md))) + "\n")
 
 
 def loc(f):

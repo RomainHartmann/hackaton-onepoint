@@ -77,9 +77,9 @@ _17 autres constats critiques ou majeurs dans le détail ci-dessous._
 ### F005 · mineure · `src/templates/confirmation.html:4`
 
 - **Règle** : LEARNED-98 · **Référence** : RGAA 4.1 critère 8.5 ; WCAG 2.2 2.4.2
-- **Problème** : Le <head> de l'e-mail de confirmation (envoyé par src/utils/mail.js:26-29) n'a pas de <title>. Les clients webmail et les lecteurs d'écran n'annoncent donc aucun titre pour le document. Critère en échec : WCAG 2.4.2 (Titre de page, niveau A) / RGAA 8.5.
+- **Problème** : Le &lt;head> de l'e-mail de confirmation (envoyé par src/utils/mail.js:26-29) n'a pas de &lt;title>. Les clients webmail et les lecteurs d'écran n'annoncent donc aucun titre pour le document. Critère en échec : WCAG 2.4.2 (Titre de page, niveau A) / RGAA 8.5.
 - **Extrait** : `<meta charset="utf-8">`
-- **Correction** : `<meta charset="utf-8">` → `<meta charset="utf-8"><title>Réservation n°{{numero}} enregistrée - Mairie de Villebrune</title>`. Vérification : test RGAA 8.5.1, le <title> existe, n'est pas vide et reprend bien le numéro substitué dans l'e-mail reçu.
+- **Correction** : `<meta charset="utf-8">` → `<meta charset="utf-8"><title>Réservation n°{{numero}} enregistrée - Mairie de Villebrune</title>`. Vérification : test RGAA 8.5.1, le &lt;title> existe, n'est pas vide et reprend bien le numéro substitué dans l'e-mail reçu.
 
 ### F006 · mineure · `src/templates/confirmation.html:7`
 

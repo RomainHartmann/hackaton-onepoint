@@ -138,7 +138,7 @@ _19 autres constats critiques ou majeurs dans le détail ci-dessous._
 ### F012 · mineure · `views/partials/entete.ejs:6`
 
 - **Règle** : LEARNED-87 · **Référence** : WCAG 2.4.2 / RGAA 8.5
-- **Problème** : Le <title> est un texte littéral dans le partiel d'en-tête inclus par toutes les pages (index, trajet) : toutes les pages portent le même titre, donc l'utilisateur de lecteur d'écran ou d'onglets ne distingue pas la page courante.
+- **Problème** : Le &lt;title> est un texte littéral dans le partiel d'en-tête inclus par toutes les pages (index, trajet) : toutes les pages portent le même titre, donc l'utilisateur de lecteur d'écran ou d'onglets ne distingue pas la page courante.
 - **Extrait** : `<title>Covoit'Campus</title>`
 - **Correction** : `<title>Covoit'Campus</title>` → `<title><%= titre %> - Covoit'Campus</title>` en passant `titre` (ex. « Trajets », « Trajet Beaulieu → gare ») depuis chaque route/res.render ; vérifier que chaque page a un titre distinct (RGAA 8.5.1, 8.6.1).
 
@@ -167,7 +167,7 @@ _19 autres constats critiques ou majeurs dans le détail ci-dessous._
 
 - `views/index.ejs:25` (A11Y-01) : Image sans alt déjà signalée par le scanner déterministe, pas répétée.
 - `views/index.ejs:38` (form-field-no-label) : Champs e-mail et mot de passe du formulaire de connexion : labels liés et autocomplete corrects.
-- `views/partials/entete.ejs:12` (no-main-landmark) : Ce partiel n'est que l'en-tête : le <main> peut être ouvert dans les vues qui l'incluent (index.ejs, trajet.ejs), non visibles ici ; pas de constat vérifiable dans ce fichier.
+- `views/partials/entete.ejs:12` (no-main-landmark) : Ce partiel n'est que l'en-tête : le &lt;main> peut être ouvert dans les vues qui l'incluent (index.ejs, trajet.ejs), non visibles ici ; pas de constat vérifiable dans ce fichier.
 - `views/partials/entete.ejs:17` (control-no-accessible-name) : Même problème que la ligne 16 (icônes seules dans la nav), regroupé dans un seul constat.
 
 </details>

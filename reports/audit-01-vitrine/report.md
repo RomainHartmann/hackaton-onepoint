@@ -32,7 +32,7 @@ Détectés par le pré-scan, sans LLM, et donnés à chaque agent. Seules les so
 | # | Constat | Axe | Sévérité | Emplacement | Problème |
 |---|---|---|---|---|---|
 | 1 | F001 | Accessibilité | critique | `css/style.css:14` | La règle `*:focus { outline: none; }` supprime l'indicateur de focus de tous les éléments (liens, boutons, champs) sans style de remplacement : un utilisateur au clavier ne voit plus où il se trouve. |
-| 2 | F002 | Accessibilité | critique | `index.html:19` | Le burger (index.html:19) et les flèches du carrousel (index.html:50-52) sont des <div> cliquables. Ils ne sont pas focusables, ne s'activent pas au clavier et n'ont ni rôle ni nom accessible : le menu et le carrousel sont inutilisables sans souris. |
+| 2 | F002 | Accessibilité | critique | `index.html:19` | Le burger (index.html:19) et les flèches du carrousel (index.html:50-52) sont des &lt;div> cliquables. Ils ne sont pas focusables, ne s'activent pas au clavier et n'ont ni rôle ni nom accessible : le menu et le carrousel sont inutilisables sans souris. |
 | 3 | F026 | Sécurité | critique | `admin.html:19` | L'espace bénévoles n'est protégé que côté client. Le mot de passe est en clair dans js/config.js:9, l'accès est décidé par `localStorage.getItem("benevole")` (admin.js:14), et le tableau de bord n'est masqué que par `hidden`, ses liens vers export/inscriptions.csv et export/certificats.zip restant lisibles dans le source (admin.html:19-22). Tout visiteur accède aux données des adhérents et à leurs certificats médicaux. |
 | 4 | F027 | Sécurité | critique | `js/config.js:5` | Secret (mot de passe, clé, token) en dur dans le code. |
 | 5 | F028 | Sécurité | critique | `js/main.js:27` | Dans `afficherRecherche()`, le paramètre d'URL `q` (lu par `URLSearchParams(location.search)` ligne 21) est concaténé sans échappement dans `innerHTML` (lignes 27-28) : un lien `index.html?q=<img src=x onerror=...>` envoyé à un visiteur exécute du JavaScript arbitraire dans son navigateur sur le site du club (XSS réfléchie par le DOM, sans prérequis). |
@@ -56,10 +56,10 @@ _24 autres constats critiques ou majeurs dans le détail ci-dessous._
 ### F002 · critique · `index.html:19`
 
 - **Règle** : A11Y-07 · **Référence** : WCAG 2.1.1, 4.1.2 / RGAA 7.1, 7.3
-- **Problème** : Le burger (index.html:19) et les flèches du carrousel (index.html:50-52) sont des <div> cliquables. Ils ne sont pas focusables, ne s'activent pas au clavier et n'ont ni rôle ni nom accessible : le menu et le carrousel sont inutilisables sans souris.
+- **Problème** : Le burger (index.html:19) et les flèches du carrousel (index.html:50-52) sont des &lt;div> cliquables. Ils ne sont pas focusables, ne s'activent pas au clavier et n'ont ni rôle ni nom accessible : le menu et le carrousel sont inutilisables sans souris.
 - **Extrait** : `<div class="burger" onclick="basculerMenu()">☰</div>`
 - **Autres emplacements** : `index.html:50`
-- **Correction** : <div class="burger" onclick="basculerMenu()">☰</div> / <div class="fleche gauche" onclick="carrouselPrecedent()">‹</div> → <button type="button" class="burger" aria-expanded="false" aria-controls="menu" aria-label="Menu">☰</button> / <button type="button" class="fleche gauche" aria-label="Actualité précédente">‹</button>, avec les écouteurs attachés en JS
+- **Correction** : &lt;div class="burger" onclick="basculerMenu()">☰&lt;/div> / &lt;div class="fleche gauche" onclick="carrouselPrecedent()">‹&lt;/div> → &lt;button type="button" class="burger" aria-expanded="false" aria-controls="menu" aria-label="Menu">☰&lt;/button> / &lt;button type="button" class="fleche gauche" aria-label="Actualité précédente">‹&lt;/button>, avec les écouteurs attachés en JS
 
 ### F003 · majeure · `css/style.css:71`
 
@@ -124,7 +124,7 @@ _24 autres constats critiques ou majeurs dans le détail ci-dessous._
 - **Problème** : Les quatre photos de la galerie (galerie.html:28-31) n'ont pas d'attribut alt : leur contenu n'est pas restitué aux lecteurs d'écran.
 - **Extrait** : `<img src="img/galerie-1.png">`
 - **Autres emplacements** : `galerie.html:29`, `galerie.html:30`, `galerie.html:31`
-- **Correction** : <img src="img/galerie-1.png"> → <img src="img/galerie-1.png" alt="Description de la photo"> (idem pour galerie-2 à galerie-4) Méthode de référence : Choisir l'alt selon la fonction : informative = l'info portée (`<img src="ventes.png">` → `alt="Ventes 2024 : +12 %"`) ; décorative = `alt=""` sans `title` ; image-lien ou image-bouton = destination ou action (`alt="Accueil"`, pas « logo ») ; `<svg>` informatif = `role="img"` + `aria-label`. Vérifier : tests RGAA 1.1.1, 1.1.5, 1.2.1, 1.3.1
+- **Correction** : &lt;img src="img/galerie-1.png"> → &lt;img src="img/galerie-1.png" alt="Description de la photo"> (idem pour galerie-2 à galerie-4) Méthode de référence : Choisir l'alt selon la fonction : informative = l'info portée (`<img src="ventes.png">` → `alt="Ventes 2024 : +12 %"`) ; décorative = `alt=""` sans `title` ; image-lien ou image-bouton = destination ou action (`alt="Accueil"`, pas « logo ») ; `<svg>` informatif = `role="img"` + `aria-label`. Vérifier : tests RGAA 1.1.1, 1.1.5, 1.2.1, 1.3.1
 
 ### F012 · majeure · `index.html:2`
 
@@ -132,7 +132,7 @@ _24 autres constats critiques ou majeurs dans le détail ci-dessous._
 - **Problème** : La langue de la page est absente (index.html:2) ou fausse (inscription.html:2, `lang="en"`) alors que le contenu est en français : la synthèse vocale prononce mal le texte.
 - **Extrait** : `<html>`
 - **Autres emplacements** : `inscription.html:2`
-- **Correction** : <html> / <html lang="en"> → <html lang="fr"> Méthode de référence : `<html>` → `<html lang="fr">` ; dans un framework, le poser dans le gabarit racine (`index.html`, `_document`, `app.html`). Code valide et pertinent (pas `lang="en"` sur un site français). Passage dans une autre langue : `<span lang="en">`. Vérifier : tests RGAA 8.3.1, 8.4.1
+- **Correction** : &lt;html> / &lt;html lang="en"> → &lt;html lang="fr"> Méthode de référence : `<html>` → `<html lang="fr">` ; dans un framework, le poser dans le gabarit racine (`index.html`, `_document`, `app.html`). Code valide et pertinent (pas `lang="en"` sur un site français). Passage dans une autre langue : `<span lang="en">`. Vérifier : tests RGAA 8.3.1, 8.4.1
 
 ### F013 · majeure · `index.html:5`
 
@@ -146,14 +146,14 @@ _24 autres constats critiques ou majeurs dans le détail ci-dessous._
 - **Règle** : A11Y-01 · **Référence** : RGAA 1.1, 1.2, 1.3, WCAG 1.1.1
 - **Problème** : Le logo d'index.html:18 n'a pas d'alt. Comme c'est le seul contenu du lien vers l'accueil, ce lien n'a pas de nom accessible.
 - **Extrait** : `<a href="index.html"><img src="img/logo.png" class="logo"></a>`
-- **Correction** : <a href="index.html"><img src="img/logo.png" class="logo"></a> → <a href="index.html"><img src="img/logo.png" class="logo" alt="Club des Tilleuls – accueil"></a> Méthode de référence : Choisir l'alt selon la fonction : informative = l'info portée (`<img src="ventes.png">` → `alt="Ventes 2024 : +12 %"`) ; décorative = `alt=""` sans `title` ; image-lien ou image-bouton = destination ou action (`alt="Accueil"`, pas « logo ») ; `<svg>` informatif = `role="img"` + `aria-label`. Vérifier : tests RGAA 1.1.1, 1.1.5, 1.2.1, 1.3.1
+- **Correction** : &lt;a href="index.html">&lt;img src="img/logo.png" class="logo">&lt;/a> → &lt;a href="index.html">&lt;img src="img/logo.png" class="logo" alt="Club des Tilleuls – accueil">&lt;/a> Méthode de référence : Choisir l'alt selon la fonction : informative = l'info portée (`<img src="ventes.png">` → `alt="Ventes 2024 : +12 %"`) ; décorative = `alt=""` sans `title` ; image-lien ou image-bouton = destination ou action (`alt="Accueil"`, pas « logo ») ; `<svg>` informatif = `role="img"` + `aria-label`. Vérifier : tests RGAA 1.1.1, 1.1.5, 1.2.1, 1.3.1
 
 ### F015 · majeure · `index.html:31`
 
 - **Règle** : A11Y-15 · **Référence** : WCAG 2.2.2 / RGAA 4.10, 13.8
 - **Problème** : La vidéo hero 4K d'index.html:31 démarre seule et tourne en boucle sans contrôle. Le mouvement ne peut pas être arrêté (WCAG 2.2.2), et des dizaines de Mo sont téléchargés et décodés à chaque visite.
 - **Extrait** : `<video src="https://media.club-tilleuls.example/video/presentation-saison-4k.mp4" autoplay loop muted playsinline></video>`
-- **Correction** : <video src="…presentation-saison-4k.mp4" autoplay loop muted> → <video src="…presentation-saison-1080p.mp4" controls muted preload="none" poster="img/hero.webp">
+- **Correction** : &lt;video src="…presentation-saison-4k.mp4" autoplay loop muted> → &lt;video src="…presentation-saison-1080p.mp4" controls muted preload="none" poster="img/hero.webp">
 
 ### F016 · majeure · `inscription.html:28`
 
@@ -203,7 +203,7 @@ _24 autres constats critiques ou majeurs dans le détail ci-dessous._
 - **Problème** : Les champs de données personnelles de contact.html (contact-nom, contact-email, l.39-41) et d'inscription.html (nom, prénom, naissance, e-mail, téléphone, adresse) n'ont pas d'attribut autocomplete (WCAG 1.3.5).
 - **Extrait** : `<input type="text" id="contact-nom" name="nom">`
 - **Autres emplacements** : `inscription.html:33`
-- **Correction** : <input type="text" name="nom" …> → <input type="text" name="nom" autocomplete="family-name" …> (given-name, bday, email, tel, street-address selon le champ)
+- **Correction** : &lt;input type="text" name="nom" …> → &lt;input type="text" name="nom" autocomplete="family-name" …> (given-name, bday, email, tel, street-address selon le champ)
 
 ### F023 · mineure · `index.html:47`
 
@@ -211,12 +211,12 @@ _24 autres constats critiques ou majeurs dans le détail ci-dessous._
 - **Problème** : Trois zones mises à jour par script n'ont aucune région live : #resultat-recherche et #scores-direct (index.html:47 et 69), #message-formulaire (inscription.html:62). Les changements ne sont pas annoncés (WCAG 4.1.3).
 - **Extrait** : `<p id="resultat-recherche"></p>`
 - **Autres emplacements** : `index.html:69`, `inscription.html:62`
-- **Correction** : <p id="resultat-recherche"></p> / <p id="scores-direct" class="scores"></p> / <p id="message-formulaire"></p> → ajouter role="status" (aria-live="polite") à chacun
+- **Correction** : &lt;p id="resultat-recherche">&lt;/p> / &lt;p id="scores-direct" class="scores">&lt;/p> / &lt;p id="message-formulaire">&lt;/p> → ajouter role="status" (aria-live="polite") à chacun
 
 ### F024 · mineure · `index.html:60`
 
 - **Règle** : A11Y-17 · **Référence** : WCAG 1.3.1 / RGAA 5.6
-- **Problème** : Le tableau des matchs est un tableau de données dont les en-têtes sont des <td><b> : colonnes non associées aux cellules pour les lecteurs d'écran, et pas de caption.
+- **Problème** : Le tableau des matchs est un tableau de données dont les en-têtes sont des &lt;td>&lt;b> : colonnes non associées aux cellules pour les lecteurs d'écran, et pas de caption.
 - **Extrait** : `<td><b>Date</b></td>`
 - **Correction** : `<tr><td><b>Date</b></td>…` → `<caption>Prochains matchs</caption><thead><tr><th scope="col">Date</th><th scope="col">Section</th><th scope="col">Adversaire</th><th scope="col">Lieu</th></tr></thead>` ; vérifier dans l'arbre d'accessibilité.
 
@@ -320,7 +320,7 @@ _24 autres constats critiques ou majeurs dans le détail ci-dessous._
 - **Problème** : Les feuilles et scripts chargés depuis cdnjs (Bootstrap CSS/JS, jQuery, lodash, moment) n'ont pas d'attribut integrity, dans index.html:9-14 comme dans inscription.html:10-11.
 - **Extrait** : `<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/twitter-bootstrap/3.3.7/css/bootstrap.css">`
 - **Autres emplacements** : `index.html:11`, `index.html:12`, `index.html:13`, `index.html:14`, `inscription.html:10`, `inscription.html:11`
-- **Correction** : <script src="https://cdnjs.cloudflare.com/…/jquery.js"></script> → <script src="https://cdnjs.cloudflare.com/…/jquery.min.js" integrity="sha384-…" crossorigin="anonymous"></script> (idem pour chaque ressource CDN), ou auto-hébergement Méthode de référence : Third Party JavaScript Management CS : héberger le script localement ou figer la version et ajouter SRI : `<script src="https://cdn…/lib@3.7.1/lib.min.js">` → `<script src="https://cdn…/lib@3.7.1/lib.min.js" integrity="sha384-…" crossorigin="anonymous">` (hash SHA-384 du fichier exact, en base64). Vérifier : chaque script externe porte `integrity` et `crossorigin`, et un hash altéré bloque le chargement.
+- **Correction** : &lt;script src="https://cdnjs.cloudflare.com/…/jquery.js">&lt;/script> → &lt;script src="https://cdnjs.cloudflare.com/…/jquery.min.js" integrity="sha384-…" crossorigin="anonymous">&lt;/script> (idem pour chaque ressource CDN), ou auto-hébergement Méthode de référence : Third Party JavaScript Management CS : héberger le script localement ou figer la version et ajouter SRI : `<script src="https://cdn…/lib@3.7.1/lib.min.js">` → `<script src="https://cdn…/lib@3.7.1/lib.min.js" integrity="sha384-…" crossorigin="anonymous">` (hash SHA-384 du fichier exact, en base64). Vérifier : chaque script externe porte `integrity` et `crossorigin`, et un hash altéré bloque le chargement.
 
 ### F036 · mineure · `index.html:19`
 
@@ -386,7 +386,7 @@ _24 autres constats critiques ou majeurs dans le détail ci-dessous._
 - **Règle** : GREEN-01 · **Référence** : RGESN 5.2, RGESN 6.4, CNUMR BP 080, CNUMR BP 034
 - **Problème** : Les quatre photos de la galerie (img/galerie-1 à 4.png, de 2,2 à 2,9 Mo) sont en PNG sans perte, format inadapté à des photographies, et sont affichées telles quelles.
 - **Autres emplacements** : `img/galerie-2.png`, `img/galerie-3.png`, `img/galerie-4.png`, `galerie.html:28`
-- **Correction** : img/galerie-N.png (2-3 Mo) → img/galerie-N.webp (ou AVIF) redimensionnée à la taille d'affichage (< 200 Ko), <img src="img/galerie-N.webp" …> Méthode de référence : Redimensionner à la taille d'affichage réelle (x2 max pour Retina), recompresser (qualité ~75), servir `<picture><source srcset="hero.avif" type="image/avif"><img src="hero.webp" width="1200" height="600" alt="…"></picture>`. WebP ~30 % plus léger que JPEG, AVIF jusqu'à 50 %. Mesurer : poids transféré (onglet Réseau), EcoIndex.
+- **Correction** : img/galerie-N.png (2-3 Mo) → img/galerie-N.webp (ou AVIF) redimensionnée à la taille d'affichage (< 200 Ko), &lt;img src="img/galerie-N.webp" …> Méthode de référence : Redimensionner à la taille d'affichage réelle (x2 max pour Retina), recompresser (qualité ~75), servir `<picture><source srcset="hero.avif" type="image/avif"><img src="hero.webp" width="1200" height="600" alt="…"></picture>`. WebP ~30 % plus léger que JPEG, AVIF jusqu'à 50 %. Mesurer : poids transféré (onglet Réseau), EcoIndex.
 
 ### F044 · majeure · `index.html:9`
 
@@ -394,7 +394,7 @@ _24 autres constats critiques ou majeurs dans le détail ci-dessous._
 - **Problème** : La feuille Bootstrap 3.3.7 complète et non minifiée est chargée en bloquant le rendu sur index.html:9 et inscription.html:8, alors que quasiment aucune de ses classes n'est utilisée.
 - **Extrait** : `<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/twitter-bootstrap/3.3.7/css/bootstrap.css">`
 - **Autres emplacements** : `inscription.html:8`
-- **Correction** : <link rel="stylesheet" href="https://cdnjs.cloudflare.com/…/bootstrap.css"> → supprimer la balise et ajouter dans css/style.css les quelques règles utiles (.container)
+- **Correction** : &lt;link rel="stylesheet" href="https://cdnjs.cloudflare.com/…/bootstrap.css"> → supprimer la balise et ajouter dans css/style.css les quelques règles utiles (.container)
 
 ### F045 · majeure · `index.html:12`
 
@@ -409,7 +409,7 @@ _24 autres constats critiques ou majeurs dans le détail ci-dessous._
 - **Problème** : lodash complet, moment-with-locales et jQuery sont envoyés en scripts bloquants sur l'accueil (index.html:11-14) pour quelques usages triviaux dans main.js : moment().format, _.filter, _.flatten, _.sortBy et un seul $().html.
 - **Extrait** : `<script src="https://cdnjs.cloudflare.com/ajax/libs/lodash.js/4.17.15/lodash.js"></script>`
 - **Autres emplacements** : `js/main.js:3`
-- **Correction** : `moment.locale("fr"); moment(a.date).format(…)` / `_.sortBy(actualites, "date")` / `$("#carrousel-contenu").html(…)` → `new Intl.DateTimeFormat("fr", {dateStyle:"full"}).format(new Date(a.date))` / `actualites.slice().sort((x,y)=>x.date.localeCompare(y.date))` / DOM natif, puis retirer les <script> lodash, moment et jQuery
+- **Correction** : `moment.locale("fr"); moment(a.date).format(…)` / `_.sortBy(actualites, "date")` / `$("#carrousel-contenu").html(…)` → `new Intl.DateTimeFormat("fr", {dateStyle:"full"}).format(new Date(a.date))` / `actualites.slice().sort((x,y)=>x.date.localeCompare(y.date))` / DOM natif, puis retirer les &lt;script> lodash, moment et jQuery
 
 ### F047 · majeure · `inscription.html:10`
 
@@ -424,7 +424,7 @@ _24 autres constats critiques ou majeurs dans le détail ci-dessous._
 - **Problème** : moment-with-locales (toutes les locales, non minifié, bloquant) est chargé sur inscription.html:11 pour un seul parsing/formatage de la date de naissance dans inscription.js:31.
 - **Extrait** : `<script src="https://cdnjs.cloudflare.com/ajax/libs/moment.js/2.29.1/moment-with-locales.js"></script>`
 - **Autres emplacements** : `js/inscription.js:31`
-- **Correction** : `var naissance = moment(donnees.get("naissance"), "DD/MM/YYYY")` → `var [j,m,a] = donnees.get("naissance").split("/"); var naissance = new Date(a, m-1, j);` formaté avec `Intl.DateTimeFormat("fr", {dateStyle:"long"})`, et suppression du <script> moment
+- **Correction** : `var naissance = moment(donnees.get("naissance"), "DD/MM/YYYY")` → `var [j,m,a] = donnees.get("naissance").split("/"); var naissance = new Date(a, m-1, j);` formaté avec `Intl.DateTimeFormat("fr", {dateStyle:"long"})`, et suppression du &lt;script> moment
 
 ### F049 · majeure · `js/config.js:7`
 
@@ -454,7 +454,7 @@ _24 autres constats critiques ou majeurs dans le détail ci-dessous._
 - **Problème** : Les polices sont chargées depuis Google Fonts, avec preconnect, sur index.html:7-8, inscription.html:7, contact.html:7 et galerie.html:7. Cela fait des requêtes tierces à chaque page, et l'IP des visiteurs est transmise à Google sans consentement.
 - **Extrait** : `<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@100..900&family=Open+Sans:wght@300..800&family=Bebas+Neue&family=Pacifico&display=swap">`
 - **Autres emplacements** : `index.html:8`, `inscription.html:7`, `contact.html:7`, `index.html:7`
-- **Correction** : <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat…"> → polices WOFF2 auto-hébergées déclarées en @font-face (font-display: swap) dans css/style.css, ou pile système
+- **Correction** : &lt;link rel="preconnect" href="https://fonts.googleapis.com">&lt;link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat…"> → polices WOFF2 auto-hébergées déclarées en @font-face (font-display: swap) dans css/style.css, ou pile système
 
 ### F053 · mineure · `galerie.html:28`
 

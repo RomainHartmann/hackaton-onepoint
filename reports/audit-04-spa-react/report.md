@@ -31,7 +31,7 @@ Détectés par le pré-scan, sans LLM, et donnés à chaque agent. Seules les so
 
 | # | Constat | Axe | Sévérité | Emplacement | Problème |
 |---|---|---|---|---|---|
-| 1 | F001 | Accessibilité | critique | `src/App.jsx:28` | Plusieurs contrôles interactifs sont des <div> avec onClick, sans focus ni gestion du clavier : les onglets de vue (App.jsx:28-31), le déclencheur du filtre (FiltreCategorie.jsx:14) et ses options (FiltreCategorie.jsx:19, 21). Au clavier, on ne peut ni changer de vue ni filtrer. |
+| 1 | F001 | Accessibilité | critique | `src/App.jsx:28` | Plusieurs contrôles interactifs sont des &lt;div> avec onClick, sans focus ni gestion du clavier : les onglets de vue (App.jsx:28-31), le déclencheur du filtre (FiltreCategorie.jsx:14) et ses options (FiltreCategorie.jsx:19, 21). Au clavier, on ne peut ni changer de vue ni filtrer. |
 | 2 | F002 | Accessibilité | critique | `src/styles/app.css:15` | Le sélecteur `*:focus` supprime l'outline et le box-shadow avec `!important` pour tous les éléments, sans style de remplacement : les utilisateurs au clavier ne voient plus où est le focus sur aucun lien ni bouton. |
 | 3 | F028 | Sécurité | critique | `.github/workflows/deploy.yml:15` | Le workflow se déclenche sur `pull_request_target` (deploy.yml:4) et construit le code de la PR (deploy.yml:15) avec les secrets FTP. Un fork peut voler ces secrets et publier un site piégé, et chaque PR provoque un déploiement redondant. |
 | 4 | F029 | Sécurité | critique | `src/components/ListeEvenements.jsx:34` | Dans `ListeEvenements`, le champ `evenement.description` reçu de `api.get("/evenements")` est injecté en HTML brut sans assainissement : une description d'événement contenant `<img src=x onerror=…>` s'exécute dans le navigateur de chaque visiteur de l'agenda (XSS stockée, vol de session ou de jeton, actions au nom d'un administrateur connecté). |
@@ -49,10 +49,10 @@ _25 autres constats critiques ou majeurs dans le détail ci-dessous._
 ### F001 · critique · `src/App.jsx:28`
 
 - **Règle** : A11Y-07 · **Référence** : WCAG 2.1.1, 4.1.2 / RGAA 7.1, 7.3
-- **Problème** : Plusieurs contrôles interactifs sont des <div> avec onClick, sans focus ni gestion du clavier : les onglets de vue (App.jsx:28-31), le déclencheur du filtre (FiltreCategorie.jsx:14) et ses options (FiltreCategorie.jsx:19, 21). Au clavier, on ne peut ni changer de vue ni filtrer.
+- **Problème** : Plusieurs contrôles interactifs sont des &lt;div> avec onClick, sans focus ni gestion du clavier : les onglets de vue (App.jsx:28-31), le déclencheur du filtre (FiltreCategorie.jsx:14) et ses options (FiltreCategorie.jsx:19, 21). Au clavier, on ne peut ni changer de vue ni filtrer.
 - **Extrait** : `<div className={vue === "agenda" ? "onglet actif" : "onglet"} onClick={() => setVue("agenda")}>Agenda</div>`
 - **Autres emplacements** : `src/components/FiltreCategorie.jsx:14`, `src/components/FiltreCategorie.jsx:19`
-- **Correction** : <div className="onglet" onClick={() => setVue("agenda")}> → <button type="button" className="onglet" onClick={() => setVue("agenda")}> ; <div className="filtre-bouton" onClick=…> → <button type="button" className="filtre-bouton" aria-expanded={ouvert} onClick=…> ; <div className="filtre-option" onClick=…> → <button type="button" className="filtre-option" onClick=…>
+- **Correction** : &lt;div className="onglet" onClick={() => setVue("agenda")}> → &lt;button type="button" className="onglet" onClick={() => setVue("agenda")}> ; &lt;div className="filtre-bouton" onClick=…> → &lt;button type="button" className="filtre-bouton" aria-expanded={ouvert} onClick=…> ; &lt;div className="filtre-option" onClick=…> → &lt;button type="button" className="filtre-option" onClick=…>
 
 ### F002 · critique · `src/styles/app.css:15`
 
@@ -74,7 +74,7 @@ _25 autres constats critiques ou majeurs dans le détail ci-dessous._
 - **Problème** : Des images porteuses de sens n'ont pas d'attribut alt : le logo (App.jsx:26), les visuels du bandeau qui annoncent un événement (Bandeau.jsx:20) et les affiches d'événements (ListeEvenements.jsx:29).
 - **Extrait** : `<img src="/img/logo.svg" className="logo" />`
 - **Autres emplacements** : `src/components/Bandeau.jsx:20`, `src/components/ListeEvenements.jsx:29`
-- **Correction** : <img src="/img/logo.svg" className="logo" /> → <img src="/img/logo.svg" className="logo" alt="Maison des associations" /> ; <img src={image.src} …/> → <img src={image.src} alt={image.texte} …/> ; <img src={evenement.affiche} …/> → <img src={evenement.affiche} alt={"Affiche : " + evenement.titre} …/>
+- **Correction** : &lt;img src="/img/logo.svg" className="logo" /> → &lt;img src="/img/logo.svg" className="logo" alt="Maison des associations" /> ; &lt;img src={image.src} …/> → &lt;img src={image.src} alt={image.texte} …/> ; &lt;img src={evenement.affiche} …/> → &lt;img src={evenement.affiche} alt={"Affiche : " + evenement.titre} …/>
 
 ### F005 · majeure · `src/App.jsx:54`
 
@@ -96,7 +96,7 @@ _25 autres constats critiques ou majeurs dans le détail ci-dessous._
 - **Règle** : LEARNED-22 · **Référence** : WCAG 2.2.2 / RGAA 13.8
 - **Problème** : Le carrousel du bandeau tourne toutes les 3 s avec setInterval (Bandeau.jsx:13). Il n'a pas de bouton pause et continue même onglet masqué, d'où un problème d'accessibilité et des re-rendus permanents.
 - **Extrait** : `const minuteur = setInterval(() => setCourant((c) => (c + 1) % IMAGES.length), 3000);`
-- **Correction** : setInterval(() => setCourant(…), 3000) → if (!pause && !document.hidden) setInterval(() => setCourant(…), 7000) + <button onClick={() => setPause(!pause)}>{pause ? "Lecture" : "Pause"}</button>
+- **Correction** : setInterval(() => setCourant(…), 3000) → if (!pause && !document.hidden) setInterval(() => setCourant(…), 7000) + &lt;button onClick={() => setPause(!pause)}>{pause ? "Lecture" : "Pause"}&lt;/button>
 
 ### F008 · majeure · `src/components/BoutonIcone.jsx:3`
 
@@ -111,12 +111,12 @@ _25 autres constats critiques ou majeurs dans le détail ci-dessous._
 - **Problème** : L'échec de connexion n'est signalé que par la classe `champ invalide`, c'est-à-dire une bordure rouge (Connexion.jsx:17, app.css:124). Il n'y a ni texte, ni aria-invalid, ni annonce : l'erreur passe uniquement par la couleur.
 - **Extrait** : `setErreur(true);`
 - **Autres emplacements** : `src/styles/app.css:124`
-- **Correction** : className={erreur ? "champ invalide" : "champ"} → className=… aria-invalid={erreur} aria-describedby="err-connexion" + {erreur && <p id="err-connexion" role="alert">E-mail ou mot de passe incorrect</p>}
+- **Correction** : className={erreur ? "champ invalide" : "champ"} → className=… aria-invalid={erreur} aria-describedby="err-connexion" + {erreur && &lt;p id="err-connexion" role="alert">E-mail ou mot de passe incorrect&lt;/p>}
 
 ### F010 · majeure · `src/components/Connexion.jsx:39`
 
 - **Règle** : A11Y-03 · **Référence** : RGAA 11.1 ; WCAG 1.3.1, 3.3.2
-- **Problème** : Les deux champs du formulaire de connexion (e-mail ligne 39, mot de passe ligne 46) n'ont qu'un placeholder pour libellé : pas de <label>, pas d'aria-label. Le placeholder disparaît dès la saisie, et selon le lecteur d'écran le champ n'a pas de nom fiable. Le formulaire essentiel de l'application n'est pas étiqueté (WCAG 1.3.1, 3.3.2, 4.1.2).
+- **Problème** : Les deux champs du formulaire de connexion (e-mail ligne 39, mot de passe ligne 46) n'ont qu'un placeholder pour libellé : pas de &lt;label>, pas d'aria-label. Le placeholder disparaît dès la saisie, et selon le lecteur d'écran le champ n'a pas de nom fiable. Le formulaire essentiel de l'application n'est pas étiqueté (WCAG 1.3.1, 3.3.2, 4.1.2).
 - **Extrait** : `placeholder="E-mail"`
 - **Correction** : `<input type="email" placeholder="E-mail" …/>` → `<label htmlFor="email">E-mail</label><input id="email" type="email" autoComplete="email" …/>` (même chose pour `motDePasse` avec `<label htmlFor="mdp">Mot de passe</label>`). Vérifier : tests RGAA 11.1.1 et 11.1.3 ; un clic sur le label place le focus dans le champ.
 
@@ -172,7 +172,7 @@ _25 autres constats critiques ou majeurs dans le détail ci-dessous._
 ### F018 · mineure · `src/App.jsx:27`
 
 - **Règle** : A11Y-19 · **Référence** : RGAA 12.7 ; WCAG 2.4.1
-- **Problème** : Avant le <main>, la page répète le logo, le menu de navigation, le formulaire de connexion et le bandeau. Il n'existe aucun lien d'évitement vers le contenu principal, donc l'utilisateur au clavier doit traverser tout l'en-tête sur chaque vue (WCAG 2.4.1).
+- **Problème** : Avant le &lt;main>, la page répète le logo, le menu de navigation, le formulaire de connexion et le bandeau. Il n'existe aucun lien d'évitement vers le contenu principal, donc l'utilisateur au clavier doit traverser tout l'en-tête sur chaque vue (WCAG 2.4.1).
 - **Extrait** : `<nav className="menu">`
 - **Correction** : Placer un lien en tête de `.app` : `<a href="#contenu" className="visually-hidden-focusable">Aller au contenu</a>`, et changer `<main className="container">` en `<main id="contenu" tabIndex="-1" className="container">`. Vérifier : tests RGAA 12.7.1 ; le premier Tab affiche le lien et Entrée amène le focus sur le main.
 
@@ -186,7 +186,7 @@ _25 autres constats critiques ou majeurs dans le détail ci-dessous._
 ### F020 · mineure · `src/App.jsx:47`
 
 - **Règle** : LEARNED-121 · **Référence** : WCAG 1.3.1, 2.4.6 / RGAA 9.1
-- **Problème** : Seule la vue agenda contient un <h1> dans App ; les vues stats et admin n'ont pas de titre principal défini ici.
+- **Problème** : Seule la vue agenda contient un &lt;h1> dans App ; les vues stats et admin n'ont pas de titre principal défini ici.
 - **Extrait** : `{vue === "stats" && <Graphique />}`
 - **Correction** : Ajouter `<h1>Statistiques</h1>` avant `<Graphique />` et `<h1>Administration</h1>` avant `<Administration />` (ou dans ces composants) ; vérifier la liste des titres.
 
@@ -395,7 +395,7 @@ _25 autres constats critiques ou majeurs dans le détail ci-dessous._
 - **Problème** : Les trois scripts tiers d'index.html (lignes 8, 9, 10) sont chargés sans attribut integrity (SRI).
 - **Extrait** : `<script src="https://www.googletagmanager.com/gtag/js?id=G-4KD82LQZ1M"></script>`
 - **Autres emplacements** : `index.html:9`, `index.html:10`
-- **Correction** : <script src="https://…"></script> → <script src="https://…" integrity="sha384-…" crossorigin="anonymous"></script> (ou auto-hébergement) Méthode de référence : Third Party JavaScript Management CS : héberger le script localement ou figer la version et ajouter SRI : `<script src="https://cdn…/lib@3.7.1/lib.min.js">` → `<script src="https://cdn…/lib@3.7.1/lib.min.js" integrity="sha384-…" crossorigin="anonymous">` (hash SHA-384 du fichier exact, en base64). Vérifier : chaque script externe porte `integrity` et `crossorigin`, et un hash altéré bloque le chargement.
+- **Correction** : &lt;script src="https://…">&lt;/script> → &lt;script src="https://…" integrity="sha384-…" crossorigin="anonymous">&lt;/script> (ou auto-hébergement) Méthode de référence : Third Party JavaScript Management CS : héberger le script localement ou figer la version et ajouter SRI : `<script src="https://cdn…/lib@3.7.1/lib.min.js">` → `<script src="https://cdn…/lib@3.7.1/lib.min.js" integrity="sha384-…" crossorigin="anonymous">` (hash SHA-384 du fichier exact, en base64). Vérifier : chaque script externe porte `integrity` et `crossorigin`, et un hash altéré bloque le chargement.
 
 ### F048 · mineure · `src/components/Connexion.jsx:13`
 
@@ -454,7 +454,7 @@ _25 autres constats critiques ou majeurs dans le détail ci-dessous._
 - **Problème** : Trois scripts de tracking tiers (gtag, Hotjar, pixel Facebook, index.html:8-10) sont chargés de façon bloquante sur toutes les vues, sans consentement. Ils ajoutent des requêtes et du JS, et peuvent lire le DOM, y compris sur la connexion et l'administration.
 - **Extrait** : `<script src="https://www.googletagmanager.com/gtag/js?id=G-4KD82LQZ1M"></script>`
 - **Autres emplacements** : `index.html:9`, `index.html:10`
-- **Correction** : <script src="https://www.googletagmanager.com/gtag/js?id=…"></script><script src="…hotjar…"></script><script src="…fbevents.js"></script> → suppression de Hotjar et du pixel Facebook ; mesure d'audience chargée en async après consentement
+- **Correction** : &lt;script src="https://www.googletagmanager.com/gtag/js?id=…">&lt;/script>&lt;script src="…hotjar…">&lt;/script>&lt;script src="…fbevents.js">&lt;/script> → suppression de Hotjar et du pixel Facebook ; mesure d'audience chargée en async après consentement
 
 ### F055 · majeure · `package.json:16`
 
@@ -486,7 +486,7 @@ _25 autres constats critiques ou majeurs dans le détail ci-dessous._
 - **Problème** : Graphique et Administration sont importés statiquement dans App.jsx:7, et chart.js/react-chartjs-2 dans Graphique.jsx:2. Toute la bibliothèque de graphiques est donc dans le bundle principal dès l'accueil, même si l'onglet Statistiques n'est jamais ouvert.
 - **Extrait** : `import Graphique from "./components/Graphique";`
 - **Autres emplacements** : `src/components/Graphique.jsx:2`
-- **Correction** : import Graphique from "./components/Graphique"; → const Graphique = lazy(() => import("./components/Graphique")); (idem Administration) + <Suspense fallback={…}>
+- **Correction** : import Graphique from "./components/Graphique"; → const Graphique = lazy(() => import("./components/Graphique")); (idem Administration) + &lt;Suspense fallback={…}>
 
 ### F059 · majeure · `src/config.js:8`
 
@@ -530,7 +530,7 @@ _25 autres constats critiques ou majeurs dans le détail ci-dessous._
 - **Problème** : index.html:7 charge depuis Google Fonts trois familles (Poppins en 9 graisses, Merriweather en 4, Caveat), utilisées dans app.css:7. Ce chargement ajoute des téléchargements tiers et transmet l'IP de chaque visiteur à Google sans consentement.
 - **Extrait** : `<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@100;200;300;400;500;600;700;800;900&family=Merriweather:wght@300;400;700;900&`
 - **Autres emplacements** : `src/styles/app.css:7`
-- **Correction** : <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@100;…"> → @font-face auto-hébergé (Poppins 400/700 en woff2, font-display: swap), Caveat/Merriweather retirées ou remplacées par une pile système Méthode de référence : Police système `font-family: system-ui, sans-serif` ; sinon 1 famille, 2 graisses max, WOFF2 auto-hébergé sous-ensemblé latin (`pyftsubset`) : `@font-face { font-family: Inter; src: url(/f/inter-latin.woff2) format('woff2'); font-display: swap; }`, preload de cette seule police de texte. Mesurer : nombre et poids des polices (onglet Réseau, filtre Police).
+- **Correction** : &lt;link href="https://fonts.googleapis.com/css2?family=Poppins:wght@100;…"> → @font-face auto-hébergé (Poppins 400/700 en woff2, font-display: swap), Caveat/Merriweather retirées ou remplacées par une pile système Méthode de référence : Police système `font-family: system-ui, sans-serif` ; sinon 1 famille, 2 graisses max, WOFF2 auto-hébergé sous-ensemblé latin (`pyftsubset`) : `@font-face { font-family: Inter; src: url(/f/inter-latin.woff2) format('woff2'); font-display: swap; }`, preload de cette seule police de texte. Mesurer : nombre et poids des polices (onglet Réseau, filtre Police).
 
 ### F065 · mineure · `package.json:12`
 

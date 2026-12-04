@@ -11,11 +11,11 @@ Boucle jusqu'à épuisement : 3 round(s), arrêt : plus aucune information nouve
 ## Round 1
 
 **Règles apprises :**
-- LEARNED-143 [a11y] (mineure) Ne signaler l'absence de lien d'évitement que si un bloc de navigation répété (<nav>, liste de liens de menu) précède le contenu principal. Si la page contient déjà un <main> et aucun bloc de liens avant lui, WCAG 2.4.1 est satisfait : ne pas faire de constat.
+- LEARNED-143 [a11y] (mineure) Ne signaler l'absence de lien d'évitement que si un bloc de navigation répété (&lt;nav>, liste de liens de menu) précède le contenu principal. Si la page contient déjà un &lt;main> et aucun bloc de liens avant lui, WCAG 2.4.1 est satisfait : ne pas faire de constat.
 - LEARNED-144 [green] (mineure) Dans une page qui charge des polices tierces, croiser les graisses demandées dans l'URL avec les font-weight réellement utilisés dans le CSS (titres en gras = 700 par défaut) et signaler chaque graisse demandée mais jamais utilisée.
 
 **Faux positifs retirés :**
-- `index.html:12` : La page possède déjà un <main> (index.html:18). Elle ne contient aucune navigation répétée (<nav> ou menu) avant le contenu : seuls un logo, un h1 et un slogan précèdent <main>. A11Y-19 exige l'absence de <main> ET de lien d'évitement, sur un gabarit avec navigation répétée. Aucun critère WCAG 2.4.1 n'est en échec ici.
+- `index.html:12` : La page possède déjà un &lt;main> (index.html:18). Elle ne contient aucune navigation répétée (&lt;nav> ou menu) avant le contenu : seuls un logo, un h1 et un slogan précèdent &lt;main>. A11Y-19 exige l'absence de &lt;main> ET de lien d'évitement, sur un gabarit avec navigation répétée. Aucun critère WCAG 2.4.1 n'est en échec ici.
 - `script.js:1` : Le constat existe mais la sévérité critique sous SEC-01 est injustifiée : `MAPS_API_KEY` (script.js:1) sert uniquement à construire l'URL `maps.googleapis.com/maps/api/js?key=…` chargée par le navigateur (script.js:41). C'est une clé Google Maps `AIza…` côté client, publique par conception ; aucun code serveur ni API facturée côté serveur ne l'utilise dans ce dépôt. Selon LEARNED-48 et LEARNED-69, elle doit être classée mineure, avec la recommandation de la restreindre par référent HTTP et par API, jamais critique.
 
 **Oublis ajoutés (extrait vérifié) :**

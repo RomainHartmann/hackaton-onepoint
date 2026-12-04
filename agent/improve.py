@@ -220,7 +220,7 @@ def run_repo(root, max_rounds, commit):
            f"Boucle jusqu'à épuisement : {loop['rounds']} round(s), arrêt : {loop['stop']}.", "",
            "| Round | Axes relus | Oublis ajoutés | Faux positifs retirés | Changements d'axe | Règles apprises | Notes des relecteurs |",
            "|---|---|---|---|---|---|---|", *loop["rows"], "", *loop["details"]]
-    open(os.path.join(out, "improvement-log.md"), "w", encoding="utf-8").write(scan.redact("\n".join(log)) + "\n")
+    open(os.path.join(out, "improvement-log.md"), "w", encoding="utf-8").write(audit.md_safe(scan.redact("\n".join(log))) + "\n")
     if commit:
         subprocess.run(["git", "-C", audit.ROOT, "add", "-A", "agent/rules/learned.md", f"reports/{name}", "reports/README.md"], check=True)
         subprocess.run(["git", "-C", audit.ROOT, "commit", "-qm",
@@ -240,7 +240,7 @@ def write_index():
         rows.append(f"| [{name}]({name}/report.md) | **{grade}** ({glob}) | {len(fs)} | " + " | ".join(cells) + " |")
     md = ["# Rapports d'audit", "", "Produits par `agent/improve.py`. Détail de la méthode dans chaque rapport.", "",
           "| Dépôt | Note | Constats | Accessibilité | Sécurité | Green IT |", "|---|---|---|---|---|---|", *rows, ""]
-    open(os.path.join(audit.ROOT, "reports", "README.md"), "w", encoding="utf-8").write("\n".join(md))
+    open(os.path.join(audit.ROOT, "reports", "README.md"), "w", encoding="utf-8").write(audit.md_safe("\n".join(md)))
 
 
 if __name__ == "__main__":
