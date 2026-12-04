@@ -78,7 +78,8 @@ Règles actuelles de l'auditeur pour cet axe :
 
 Constats {audit.AXIS_LABEL[axis]} du rapport :
 {listing}"""
-    res = llm.ask(prompt, CRITIC_SCHEMA, model=CRITIC_MODEL, cwd=root, tools="Read,Grep,Glob")
+    res = llm.ask(prompt, CRITIC_SCHEMA, model=CRITIC_MODEL, cwd=root, tools="Read,Grep,Glob",
+                  label=f"critic-{axis}")
     for m in res["misses"]:
         m["axis"] = axis
     for r in res["new_rules"]:
@@ -129,6 +130,11 @@ def _key(s):
     return re.sub(r"\W+", " ", s.lower()).strip()[:60]
 
 
+def cite(text, byid):
+    """Round ids (F0xx) are renumbered in the final report: name the location instead."""
+    return re.sub(r"\bF\d{3}\b", lambda m: f"`{audit.loc(byid[m.group(0)])}`" if m.group(0) in byid else "un autre constat", text)
+
+
 def merge(root, findings, crit):
     """Final = audit - false positives + verified misses. Measured scanner facts (sizes, files, contrasts, npm audit)
     cannot be removed by the critic; only LLM findings and the heuristic secret regex can."""
@@ -143,7 +149,7 @@ def merge(root, findings, crit):
             f["axis"] = x["move_to_axis"]
             moved += 1
         elif removable(f):
-            fp[x["id"]] = (f, x["reason"])
+            fp[x["id"]] = (f, cite(x["reason"], byid))
     final = [f for f in findings if f["id"] not in fp]
     added = 0
     for m in crit["misses"]:
@@ -166,9 +172,11 @@ def run_repo(root, rounds, commit):
            "|---|---|---|---|---|---|---|"]
     details = []
     t0, c0 = time.time(), len(llm.COSTS)
+    llm.start_trace(os.path.join(out, "raw"))
     for r in range(1, rounds + 1):
         findings, stats = audit.audit(root)
         audit.write_report(findings, stats, name, out)  # assigns ids, redacts
+        byid = {f["id"]: f for f in findings}
         try:
             crit = critic(root, findings)
         except Exception as e:
@@ -178,7 +186,7 @@ def run_repo(root, rounds, commit):
         log.append(f"| {r} | {len(findings)} | {stats['dropped_unverified']} | {len(crit['misses'])} | "
                    f"{len(crit['false_positives'])} | {crit['score']} | {len(added_rules)} |")
         details += [f"## Round {r}", "", "**Règles apprises :**", *(added_rules or ["- (aucune)"]), "",
-                    "**Faux positifs signalés :**", *([f"- {x['id']} : {x['reason']}" for x in crit["false_positives"]] or ["- (aucun)"]), ""]
+                    "**Faux positifs signalés :**", *([f"- `{audit.loc(byid[x['id']])}` : {cite(x['reason'], byid)}" for x in crit["false_positives"] if x["id"] in byid] or ["- (aucun)"]), ""]
         print(f"{name} round {r}: {len(findings)} constats, {len(crit['misses'])} oublis, "
               f"{len(crit['false_positives'])} FP, score {crit['score']}, +{len(added_rules)} règles", file=sys.stderr)
     final, fp, added, moved = merge(root, findings, crit)
@@ -196,7 +204,7 @@ def run_repo(root, rounds, commit):
     write_index()
     open(os.path.join(out, "improvement-log.md"), "w", encoding="utf-8").write(scan.redact("\n".join(log + [""] + details)) + "\n")
     if commit:
-        subprocess.run(["git", "-C", audit.ROOT, "add", "harness/learned.md", f"reports/{name}", "reports/README.md"], check=True)
+        subprocess.run(["git", "-C", audit.ROOT, "add", "-A", "harness/learned.md", f"reports/{name}", "reports/README.md"], check=True)
         subprocess.run(["git", "-C", audit.ROOT, "commit", "-qm", f"report({name}): audit + {rounds} round(s) of self-improvement"])
 
 
