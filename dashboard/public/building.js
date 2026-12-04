@@ -108,14 +108,15 @@ export async function playBuilding(data, { reduceMotion, onFloor } = {}) {
     if (room) {
       // Écran en portrait : champ plus large et recul, pour voir la salle entière au-dessus du panneau.
       room.camera.aspect = w / h;
-      room.camera.fov = w / h < 1 ? 80 : 64;
+      room.camera.fov = w / h < 1 ? 80 : 62;
       // Hauteur d'yeux (≈ 1,7 m) : la vue plongeante écrasait les salles.
-      room.camera.position.set(0, w / h < 1 ? 2.2 : 1.75, w / h < 1 ? 1.2 : 0.6);
+      // Recul et un peu plus haut que les yeux : on voit les dix postes d'un coup, sans vue plongeante.
+      room.camera.position.set(0, w / h < 1 ? 2.8 : 2.4, w / h < 1 ? 4.5 : 3.6);
       // Portrait : vue plongeante, les postes apparaissent dans la moitié haute, au-dessus du panneau.
       // Desktop : le panneau des constats occupe la droite, on décale la vue pour garder les postes visibles.
-      const shift = w / h < 1 ? 0 : 1.6;
+      const shift = w / h < 1 ? 0 : 1.2;
       room.camera.position.x = shift;
-      room.look.set(shift, w / h < 1 ? 1.2 : 1.45, -4.5);
+      room.look.set(shift, w / h < 1 ? 0.9 : 1.2, -4.5);
       room.camera.lookAt(room.look);
       room.camera.updateProjectionMatrix();
     }

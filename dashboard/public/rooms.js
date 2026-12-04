@@ -6,7 +6,7 @@
 //     multi-écrans, bandeaux lumineux cyan au plafond, parois en verre fumé.
 //   - Accessibilité : open space blanc et lumineux, plafond béton avec panneaux acoustiques suspendus et rails
 //     de spots, grandes fenêtres, bureaux blancs avec cloisons grises, caissons et casiers jaunes, étagère
-//     ouverte avec plantes ; plus rampe, bande podotactile et postes en fauteuil roulant.
+//     ouverte avec plantes ; plus rampe, bande podotactile et pictogramme.
 // Chaque constat de l'axe occupe un poste (bureau + écran + développeur) ; au-delà, notes sur un tableau mural.
 // Unités : mètres, comme le bâtiment.
 import * as THREE from 'three';
@@ -46,6 +46,9 @@ export function createRoom(axis, findings, mats) {
   if (axis === 'green') greenRoom();
   else if (axis === 'security') socRoom();
   else openSpace();
+  // Sol prolongé vers la caméra : elle recule de quelques mètres pour voir toute la salle sans voir le vide.
+  const floorMesh = scene.children[0];
+  const front = floorMesh.clone(); front.position.z = D / 2; scene.add(front);
 
   // ---- Postes : un constat par poste, développeur assis devant son écran.
   const stations = [];
@@ -55,7 +58,7 @@ export function createRoom(axis, findings, mats) {
     const screen = desk(g, f, i);
     const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.07, 8, 6), glow(SEV[f.severity] ?? '#888'));
     lamp.position.set(0.38, 1.52, -0.26); g.add(lamp);
-    person(g, shirts[i % shirts.length], axis === 'a11y' && i % 3 === 1, i);
+    person(g, shirts[i % shirts.length], false, i);
     g.userData = { finding: f, screen, lamp };
     stations.push(g);
   });
