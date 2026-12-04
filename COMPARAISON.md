@@ -62,3 +62,29 @@ Pour chaque dépôt évalué (audit-finale, audit-05-piscine) et chaque axe, un 
 - `audit.sh`, `audit_all.sh` et `repair_json.py` : `improve.py` prend déjà plusieurs dépôts, et `--json-schema` rend la réparation de JSON inutile.
 - La validation de `render.py` : `lstrip("./")` transformait `.env` en `env`.
 - Le repli « pré-scan brut », qui publiait des faux critiques. Désormais, si un critique échoue, l'audit déjà vérifié reste tel quel.
+
+## Résultat de la fusion (vérifié)
+
+Les 6 dépôts ont été audités deux fois avec le pipeline fusionné, puis vérifiés par 6 agents indépendants (un par dépôt évalué × axe). Chaque agent a ouvert le code à chaque emplacement et comparé le rapport à la vérité terrain établie plus haut.
+
+**v1.** Les deux faux positifs « hors axe » de la v1 venaient du contrôle inter-fichiers, qui rangeait les routes mortes en a11y. Ils ont été corrigés en v2 : section « Anomalies fonctionnelles », hors axes et hors score.
+
+**v2** (rapports commités) :
+
+| Dépôt · axe | Constats | Vrais | Partiels | Faux positifs | Manquants connus |
+|---|---|---|---|---|---|
+| piscine · sécurité | 9 | 7 | 2 | 0 | chaîne d'installation bcrypt → tar (mineure) |
+| piscine · a11y | 6 | 5 | 0 | 1 (erreur de `fetch` non affichée, sans critère WCAG) | `max` du `<progress>` codé en dur |
+| piscine · green | 3 | 1 | 2 | 0 | 2 micro-gains volontairement écartés |
+| finale · sécurité | 20 | 17 | 3 | 0 | 3 mineures (clé en query string, pas de déconnexion, validation des champs) |
+| finale · a11y | 14 | 13 | 0 | 1 (reprend l'anomalie de route morte) | contraste non textuel 1.4.11 |
+| finale · green | 17 | 13 | 4 | 0 | axios (écarté, défendable) |
+
+Les vérificateurs concluent que, sur chaque axe, la fusion est plus précise que l'ancien rapport de Leo et au moins au niveau de celui de Guillaume :
+- **Regroupement** : 39 constats sécurité ramenés à 20 sur finale.
+- **Sévérités** : alignées sur le barème. IDOR et SHA1 en majeure, focus supprimé en critique, plus aucun critique gonflé en green.
+- **Lignes** : exactes.
+- **Secrets** : aucun en clair.
+- **Rappel** : meilleur que les deux anciens rapports. La fusion retrouve ce que les deux avaient raté : dépendances vulnérables réellement utilisées (`npm audit`), énumération des comptes par le temps de réponse, problèmes de base de données, autocomplete (1.3.5), et les routes et pages mortes (section dédiée).
+
+La règle apprise qui a produit les deux faux positifs restants (« tout `fetch` doit afficher un message d'erreur ») contredit le barème. Elle a été retirée de `harness/learned.md` après ces runs.
