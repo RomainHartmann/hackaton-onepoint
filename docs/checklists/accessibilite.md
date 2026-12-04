@@ -27,3 +27,11 @@ Cibles : `*.html`, `*.htm`, `*.jsx`, `*.tsx`, `*.vue`, `*.svelte`, templates (`*
 Notes :
 - A11Y-01 à 05, 08, 14, 16 se détectent par regex/parse HTML : pas besoin du LLM.
 - A11Y-12 : calculer le ratio en code (formule WCAG de luminance relative), le LLM ne sait pas le faire de tête.
+
+## Barème de sévérité
+
+Source unique pour l'auditeur, le critique et la consolidation (barème de Guillaume, recalibré).
+- critique : un utilisateur est bloqué : action inutilisable au clavier (div/span cliquable), focus visible supprimé sur tous les éléments interactifs, formulaire ou parcours principal impossible.
+- majeure : champ sans label, image porteuse de sens sans alt, contraste de texte < 4.5:1, `lang` absent, zoom bloqué, information essentielle donnée par la couleur seule, contenu animé sans pause.
+- mineure : hiérarchie de titres, lien générique (le contexte du même `<li>`/paragraphe suffit à WCAG 2.4.4), iframe sans title, image décorative sans `alt=""`, landmarks, faux bouton `<a href="#">` activable à Entrée, titre de page non distinctif.
+- Un élément masqué (`display:none`, `hidden`) n'a pas d'impact a11y. Une bonne pratique absente sans critère WCAG A/AA en échec n'est pas un constat.

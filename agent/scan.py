@@ -8,7 +8,7 @@ IMG_EXT = {".png", ".jpg", ".jpeg", ".gif", ".bmp", ".tif", ".tiff", ".webp", ".
 TEXT_EXT = {".html", ".htm", ".ejs", ".hbs", ".twig", ".vue", ".svelte", ".jsx", ".tsx", ".js", ".mjs", ".cjs", ".ts",
             ".py", ".php", ".rb", ".go", ".java", ".css", ".scss", ".json", ".yml", ".yaml", ".conf", ".toml",
             ".sql", ".sh", ".env", ".xml", ".ini", ".svg"}
-TEXT_NAMES = {"Dockerfile", "docker-compose.yml", ".env", ".htaccess", "nginx.conf", "Procfile"}
+TEXT_NAMES = {"Dockerfile", "docker-compose.yml", ".env", ".htaccess", "nginx.conf", "Procfile", "requirements.txt", "Pipfile"}
 
 SECRET_PATTERNS = [
     ("Clé AWS", r"AKIA[0-9A-Z]{16}"),
@@ -20,18 +20,23 @@ SECRET_PATTERNS = [
     ("Clé privée", r"-----BEGIN [A-Z ]*PRIVATE KEY-----"),
     ("JWT", r"eyJ[0-9A-Za-z_\-]{10,}\.[0-9A-Za-z_\-]{10,}\.[0-9A-Za-z_\-]{5,}"),
     ("URL avec identifiants", r"[a-z]+://[^\s:/@'\"]+:[^\s@'\"]+@[^\s'\"]+"),
-    ("Secret en dur", r"(?i)\b[\w-]*(?:secret|passw(?:or)?d|pwd|api[_-]?key|token|private[_-]?key)[\w-]*\s*[:=]\s*['\"]?([^\s'\"`,;]{6,})"),
+    ("Secret (mot de passe, clé, token)", r"(?i)\b[\w-]*(?:secret|passw(?:or)?d|pwd|api[_-]?key|token|private[_-]?key)[\w-]*\s*[:=]\s*['\"]?([^\s'\"`,;]{6,})"),
 ]
 _SECRET_RES = [(n, re.compile(p)) for n, p in SECRET_PATTERNS]
-_PLACEHOLDER = re.compile(r"(?i)^(?:x+|\*+|changeme|your[_-].*|<.*>|\$\{?.*|process\.env.*|os\.environ.*|example.*|dummy|test|null|none|undefined|req\..*|true|false)$")
+_PLACEHOLDER = re.compile(r"(?i)^(?:x+|\*+|\.+|test|null|none|undefined|true|false)$|remplac|a[-_]?changer|change[-_]?me|placeholder|exemple|example|your[-_]|xxx|dummy|todo|<|\$\{|\$\(|process\.env|os\.environ|getenv|req\.|config\.|\{\{")
+
+
+KNOWN_SECRETS = set()  # exact values seen by scan(): masked wherever an LLM repeats them, whatever the wording
 
 
 def redact(text):
     """Keep 4 chars of anything that looks like a secret (GitHub push protection + hygiene)."""
+    for v in sorted(KNOWN_SECRETS, key=len, reverse=True):
+        text = text.replace(v, v[:4] + "***")
     for _, rx in _SECRET_RES:
         def sub(m):
             s = m.group(1) if m.groups() else m.group(0)
-            if _PLACEHOLDER.match(s):
+            if _PLACEHOLDER.search(s):
                 return m.group(0)
             return m.group(0).replace(s, s[:4] + "***")
         text = rx.sub(sub, text)
@@ -91,21 +96,46 @@ def scan(root, files):
                           "Fichier d'environnement commité dans le dépôt.",
                           "Le retirer de git, l'ajouter au .gitignore, révoquer les secrets qu'il contient."))
         if not is_text_source(rel, size):
+            if (ext in TEXT_EXT or ext == ".map") and size < 5_000_000 and not rel.endswith(".lock") and "package-lock" not in rel:
+                out += _bundle_secrets(root, rel)
             continue
         try:
             lines = open(os.path.join(root, rel), encoding="utf-8", errors="replace").read().splitlines()
         except OSError:
             continue
+        if os.path.basename(rel).startswith(".env"):
+            for line in lines:
+                m = re.match(r"(?i)\s*(?:export\s+)?[\w.-]*(?:secret|pass|pwd|key|cle|token|auth|private|credential|salt)[\w.-]*\s*[=:]\s*['\"]?([^'\"\s#]{6,})", line)
+                if m and not _PLACEHOLDER.search(m.group(1)):
+                    KNOWN_SECRETS.add(m.group(1))
         for i, line in enumerate(lines, 1):
             for name, rx in _SECRET_RES:
                 m = rx.search(line)
-                if m and not _PLACEHOLDER.match(m.group(1) if m.groups() else m.group(0)):
+                if m and not _PLACEHOLDER.search(m.group(1) if m.groups() else m.group(0)):
+                    KNOWN_SECRETS.add(m.group(1) if m.groups() else m.group(0))
                     out.append(_f("SEC-01", "security", "critique", rel, i, redact(line),
                                   f"{name} en dur dans le code.",
                                   "Révoquer la valeur, la déplacer dans une variable d'environnement / un coffre."))
                     break
         if ext in {".html", ".htm", ".ejs", ".hbs", ".twig", ".php"}:
             out += _html_checks(rel, lines)
+    return out
+
+
+def _bundle_secrets(root, rel):
+    """Build output, minified or big files are not read by the LLM, but a key shipped in a bundle is already public.
+    Only provider-specific patterns here: the generic `password = ...` one is too noisy on minified libraries."""
+    out = []
+    text = open(os.path.join(root, rel), encoding="utf-8", errors="replace").read()
+    for name, rx in _SECRET_RES[:-1]:
+        for m in list(rx.finditer(text))[:3]:
+            if _PLACEHOLDER.search(m.group(0)):
+                continue
+            KNOWN_SECRETS.add(m.group(0))
+            out.append(_f("SEC-01", "security", "critique", rel, text.count("\n", 0, m.start()) + 1,
+                          redact(text[max(0, m.start() - 40):m.end() + 40]),
+                          f"{name} présent dans un fichier généré/minifié commité : la valeur est déjà publiée.",
+                          "Révoquer la valeur (la retirer du source ne suffit pas), puis ne plus l'injecter dans le build client."))
     return out
 
 

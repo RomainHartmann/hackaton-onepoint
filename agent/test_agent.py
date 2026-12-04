@@ -1,0 +1,68 @@
+"""Offline self-checks (no LLM call): python3 agent/test_agent.py"""
+import os
+import sys
+import unittest
+
+sys.path.insert(0, os.path.dirname(__file__))
+import audit  # noqa: E402
+import improve  # noqa: E402
+import llm  # noqa: E402
+import prescan  # noqa: E402
+import scan  # noqa: E402
+
+F = lambda **k: dict({"rule_id": "X-01", "axis": "security", "severity": "majeure", "file": "a.js", "line": 1,
+                      "snippet": "eval(req.query.x)", "description": "d", "fix": "f", "source": "llm"}, **k)
+
+
+class T(unittest.TestCase):
+    def test_verify_snaps_line_and_rejects_short_snippets(self):
+        lines = ["const a = 1;", "eval(req.query.x);"]
+        self.assertEqual(audit.verify(F(line=1), lines)["line"], 2)
+        self.assertIsNone(audit.verify(F(snippet="</div>"), lines))
+        self.assertIsNone(audit.verify(F(snippet="eval(something_else)"), lines))
+
+    def test_redact_known_value_and_placeholders(self):
+        scan.KNOWN_SECRETS.add("gk_live_0123456789abcdef")
+        self.assertEqual(scan.redact("clé gk_live_0123456789abcdef en clair"), "clé gk_l*** en clair")
+        self.assertTrue(scan._PLACEHOLDER.search("remplacer-par-une-longue-chaine"))
+
+    def test_consolidate_groups_only_known_ids(self):
+        fs = [F(file=".env", line=2, severity="critique"), F(file="server.js", line=14), F(axis="green", rule_id="GREEN-01")]
+        old = llm.ask
+        llm.ask = lambda *a, **k: {"groups": [{"ids": ["C001", "C002", "C999"], "axis": "security", "severity": "critique",
+                                               "description": "m", "fix": "x"}],
+                                   "severity_changes": [{"id": "C003", "severity": "mineure", "reason": "r"}]}
+        try:
+            out, st = audit.consolidate(fs)
+        finally:
+            llm.ask = old
+        self.assertEqual(st, {"groups": 1, "severity_changes": 1})
+        self.assertEqual(len(out), 2)
+        self.assertEqual(len(out[0]["locations"]), 2)
+        self.assertEqual(out[1]["severity"], "mineure")
+
+    def test_critic_cannot_remove_measured_facts(self):
+        fs = [F(id="F001", source="scanner", rule_id="GREEN-01"), F(id="F002"), F(id="F003", source="scanner", rule_id="SEC-01")]
+        crit = {"false_positives": [{"id": i, "reason": "r"} for i in ("F001", "F002", "F003")], "misses": []}
+        final, fp, added, moved = improve.merge("/nonexistent", fs, crit)
+        self.assertEqual([f["id"] for f in final], ["F001"])
+
+    def test_committed_reports_do_not_leak_target_secrets(self):
+        targets = os.path.join(audit.ROOT, "targets")
+        if not os.path.isdir(targets):
+            self.skipTest("no targets/ cloned")
+        for t in os.listdir(targets):
+            scan.scan(os.path.join(targets, t), list(scan.inventory(os.path.join(targets, t))))
+        for d, _, files in os.walk(os.path.join(audit.ROOT, "reports")):
+            for name in files:
+                text = open(os.path.join(d, name), encoding="utf-8", errors="replace").read()
+                leaks = [v[:4] + "***" for v in scan.KNOWN_SECRETS if v in text]
+                self.assertEqual(leaks, [], os.path.join(d, name))
+
+    def test_contrast_formula(self):
+        self.assertAlmostEqual(prescan.contrast((255, 255, 255), (0, 0, 0)), 21, places=1)
+        self.assertAlmostEqual(prescan.contrast(prescan.parse_color("#fff"), prescan.parse_color("#8bc34a")), 2.10, places=1)
+
+
+if __name__ == "__main__":
+    unittest.main()

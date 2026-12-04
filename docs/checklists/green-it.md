@@ -26,3 +26,11 @@ Une règle = une vérification courte, faisable sur un fichier ou par une mesure
 Notes :
 - GREEN-01/02/17 : taille mesurée en code (`os.stat`), pas par le LLM.
 - GREEN-05/06 : croiser le manifeste avec un `grep` des imports, puis demander au LLM si l'usage justifie la dépendance.
+
+## Barème de sévérité
+
+Source unique pour l'auditeur, le critique et la consolidation (barème de Guillaume, recalibré).
+- critique : gaspillage massif et permanent seulement : boucle de requêtes sans fin (effet sans dépendances qui recharge), plusieurs Mo téléchargés à chaque page sans usage.
+- majeure : image ou vidéo > 1 Mo affichée, polling < 10 s, requête N+1 (réseau ou SQL) sur une route fréquente, bibliothèque lourde envoyée au navigateur pour un usage trivial, widget ou carte chargé sur toutes les pages sans être affiché, dossier de build commité.
+- mineure : image de 200 Ko à 1 Mo, polling de 10 à 60 s ou qui continue onglet masqué, dépendance lourde côté serveur, compression ou cache HTTP absents, `SELECT *` sur peu de colonnes, lazy-loading absent hors écran, polices tierces, `console.log`.
+- Les middlewares statiques envoient ETag/Last-Modified par défaut (pas de « retéléchargé à chaque visite »). Pas de lazy-loading au-dessus de la ligne de flottaison. Mettre en cache est un gain, pas un problème.

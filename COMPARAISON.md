@@ -1,57 +1,64 @@
-# Comparaison des deux workflows d'audit
+# Comparaison des workflows de Leo et de Guillaume, et fusion
 
 Branches comparées :
-- **`audit-agents`** (Romain) : 3 scanners Python, puis 3 sous-agents Claude Code (`.claude/agents/`), puis un **agent relecteur**, puis `build_report.py`.
-- **`audit-agents-gaulaume`** (Guillaume) : `prescan.py`, puis 3 agents `claude -p` en parallèle, puis `render.py`, qui valide les `fichier:ligne`, calcule les scores et fait un repli sur le pré-scan si un agent échoue.
+- **`leo-audit`** (Leo) : scanners déterministes, puis un appel LLM par fichier et par axe, avec vérification que l'extrait cité existe à la ligne. Ensuite un agent critique (opus) explore le dépôt, ajoute les oublis, retire les faux positifs et écrit des règles génériques dans `harness/learned.md`.
+- **`audit-agents-gaulaume`** (Guillaume) : un pré-scan regex d'environ 60 règles (contrastes calculés, historique git), puis 3 agents `claude -p` en parallèle, un par axe, qui explorent tout le dépôt. Enfin `render.py` vérifie que les fichiers et les lignes existent, calcule le score et la note A–E, et retombe sur le pré-scan si un agent échoue.
 
-Les dépôts communs sont **audit-finale** et **audit-05-piscine**. Chaque constat que seul l'un des deux workflows a trouvé a été vérifié à la main dans le code.
+La branche `merge-gaulame-leo` fusionne les deux. La comparaison précédente, Romain contre Guillaume, est dans l'historique (commit `595738a`).
+
+## Méthode
+
+Pour chaque dépôt évalué (audit-finale, audit-05-piscine) et chaque axe, un agent a apparié les constats des deux rapports. Il a ensuite **ouvert le code** pour chaque constat présent d'un seul côté, ainsi que pour chaque désaccord de sévérité. En parallèle, un 7e agent a relu le code des deux pipelines, sans voir les rapports.
 
 ## Vue d'ensemble
 
-| | Romain | Guillaume |
+| | Leo | Guillaume |
 |---|---|---|
-| Dépôts audités | 2 | 6 (00, 01, 02, 04, 05, finale) |
-| finale : constats (🔴/🟠/🟡) | **45** (8/20/17) | 41 (9/19/13) |
-| piscine : constats (🔴/🟠/🟡) | **20** (1/9/10) | 11 (0/3/8) |
-| Lancement | `/audit <dépôt>` dans Claude Code, interactif | `./audit.sh <url>` ou `./audit_all.sh repos.txt`, sans intervention |
-| Durée / coût par dépôt | n/d | environ 40-70 s, environ 0,5-0,9 $ (sonnet) |
-| Anti-hallucination | Agent relecteur : vérifie chaque preuve | Code : chaque `fichier:ligne` est vérifié et les emplacements inexistants sont retirés |
-| Sévérités | Harmonisées par le relecteur | Barème calibré dans le prompt (tableau de cas types) |
-| Rapport | Synthèse, actions urgentes, **quick wins**, tableau de bord | Note A–E, score 0-100 par axe, plan d'action, traçabilité (coût, tours, faux positifs écartés) |
-| Prompt injection | Recherchée et signalée explicitement | Non traitée |
+| finale : constats publiés | 78 | 41 |
+| finale : problèmes distincts (estimation) | environ 44 (le même problème est compté jusqu'à 5 fois) | environ 38 (constats regroupés par cause) |
+| piscine : constats | 13 | 11 |
+| Numéros de ligne | **exacts** (l'extrait est retrouvé dans le fichier) | souvent décalés de 1 ou 2 lignes (5 emplacements faux sur 9 en sécurité sur piscine) |
+| Sévérités | souvent gonflées en sécurité (IDOR et SHA1 classés critique) | mieux calibrées (barème chiffré), mais images > 1 Mo et polling classés critique |
+| Doublons | nombreux (un fichier × un axe : manifeste + import, `.env` + code, gabarit + CSS + JS) | rares, mais quelques constats fourre-tout qui mêlent du vrai et du faux |
+| Pistes écartées | non tracées | liste `discarded` par axe (utile au jury) |
+| Secrets | **fuite** : `SESSION_SECRET`, la clé de géocodage et `SMTP_PASSWORD` en clair dans les rapports | pré-scan masqué à 12 caractères ; `JWT_SECRET` d'exemple recopié |
+| LLM interchangeable (Ollama) | oui | non (`claude` codé en dur) |
 
-## audit-finale
+## Verdict par axe
 
-**Trouvés par les deux (environ 35 constats)** : en sécurité, l'injection SQL `?ville`, `eval(req.query.filtre)`, la racine du dépôt servie en statique (`.env`, `covoit.db`), la XSS stockée `<%- c.texte %>`, `.env` commité, l'IDOR sur le profil, SHA-1, le cookie sans HttpOnly et le CSRF, les dépendances vulnérables, les téléphones exposés, le jeton de réinitialisation prévisible et l'absence de SRI et d'en-têtes. En accessibilité, l'absence de `lang`, le focus supprimé, deux contrastes, les icônes sans nom, les avatars sans alt, les champs de recherche sans label, l'erreur de connexion vide, les places signalées par la couleur seule, le lien `#` « Réserver », l'iframe sans titre, h1→h3 et les liens « Voir ». En green IT, campus.png de 3,4 Mo, les avatars d'environ 1 Mo, le géocodage N+1, le polling toutes les 2 s, Leaflet sur toutes les pages, l'absence de compression et de cache, Font Awesome complet, moment et axios, `SELECT *` et le lazy-loading.
+| Dépôt · axe | Meilleur | Pourquoi |
+|---|---|---|
+| finale · sécurité | **Guillaume** | 14 constats regroupés, presque tous justes, sévérités justes. Leo : 39 constats pour environ 18 problèmes, 1 faux positif (CSRF sur un gabarit), sévérités gonflées, secret en clair. Leo trouve seul le crash async non géré, les stack traces renvoyées et le commentaire posté sans authentification. |
+| finale · a11y | Guillaume, de peu | Même noyau (14 problèmes appariés). Guillaume calibre mieux (focus supprimé = critique, information par la couleur seule = majeure), mais 2 constats fourre-tout. Leo : 1 faux positif (`display:none`) et des doublons. |
+| finale · green | égalité | Leo n'a aucun faux positif franc et sa calibration est meilleure, mais 21 constats pour environ 13 problèmes. Guillaume est plus lisible, mais il garde un faux positif (`console.log` de démarrage) et trois sévérités gonflées en critique. |
+| piscine · sécurité | **Guillaume** | Aucun faux positif net. Leo a 1 constat dans le mauvais axe et 1 durcissement spéculatif, et surévalue le compte de démo. |
+| piscine · a11y | **Leo** | Leo trouve seul le contraste du focus (2,01:1). Guillaume a 1 faux positif (lien d'évitement sur une page sans bloc répété), mais trouve seul la perte de focus après le re-rendu. |
+| piscine · green | égalité | Chacun a un faux positif sur le lazy-loading au-dessus de la ligne de flottaison. Leo a un constat inversé (« mettre en cache est un problème »). |
 
-**Trouvés seulement par Romain** (tous vérifiés ✅) :
-- 🔴 **Réservation impossible** : `carte.js` appelle `POST /api/reserver/:id`, une route qui n'existe pas. C'est l'écart le plus important, une anomalie fonctionnelle que l'on ne détecte qu'en croisant plusieurs fichiers.
-- 🟠 Fixation de session (pas de `regenerate`) ; 🟠 liste sans pagination.
-- 🟡 Erreur de géocodage non gérée, qui fait planter le processus ; traces d'erreur renvoyées au client ; absence d'index SQL ; `resave` et `saveUninitialized` à `true`.
+**Ratés par les deux** :
+- les dépendances réellement vulnérables : express, body-parser et compression sur piscine, que `npm audit` sur un lockfile généré a confirmées ;
+- l'énumération des comptes par le temps de réponse ;
+- les problèmes green côté base de données (index, `LIKE '%x'`) ;
+- un lien d'en-tête vers une route inexistante (`GET /compte`) sur finale.
 
-**Trouvés seulement par Guillaume** : 🟡 absence de lockfile, `console.log`, absence de `prefers-reduced-motion` et de lien d'évitement, police de 0,75 rem.
+## Ce que garde la fusion
 
-## audit-05-piscine (dépôt témoin, plutôt propre)
+| Élément | Origine | Où |
+|---|---|---|
+| Un fichier × un axe par appel, preuve vérifiée (extrait d'au moins 8 caractères), backend Ollama | Leo | `agent/audit.py`, `agent/llm.py` |
+| Pré-scan regex en **pistes**, que l'appel LLM confirme ou écarte (pistes écartées listées dans le rapport) | Guillaume | `agent/prescan.py` → `prompt_for` |
+| Faits mesurés publiés directement : contraste WCAG calculé (couleur et fond dans la même règle), lockfile, Dockerfile, versions non figées, vidéos lourdes, secrets dans l'historique git | Guillaume | `agent/prescan.py` |
+| Avis de sécurité réels via `npm audit`, sur un lockfile généré avec `--package-lock-only --ignore-scripts` (rien n'est exécuté) | nouveau (raté par les deux) | `agent/prescan.py` |
+| Contrôle de cohérence entre fichiers : chaque URL du front (`fetch`, lien, formulaire, redirection) existe-t-elle côté serveur ? | piste n°3 de Guillaume | `audit.crossfile_findings` |
+| Barème de sévérité unique, recalibré sur les verdicts ci-dessus, partagé par l'auditeur, le critique et la consolidation | Guillaume, corrigé | `docs/checklists/*.md` (section « Barème ») |
+| Consolidation : un constat par cause racine, avec tous les emplacements vérifiés ; le LLM ne fait que regrouper des ID | Guillaume (regroupement) + Leo (preuves) | `audit.consolidate` |
+| Critique par axe : 3 agents en parallèle qui explorent le dépôt, avec les consignes d'exploration de Guillaume (sources → sinks en sécurité, etc.) ; règles génériques apprises | Leo + Guillaume | `agent/improve.py` |
+| Les faits mesurés par le scanner ne peuvent pas être retirés par le critique ; les retraits sont listés dans le rapport | revue | `improve.merge` |
+| Score par axe calculé par le code, note A–E, plan d'action, traçabilité (coût, durée, appels, rejets) | Guillaume | `audit.write_report` |
+| Index `reports/README.md` | Guillaume | `improve.write_index` |
+| Masquage de **tous** les champs, plus masquage par valeur des secrets vus dans le dépôt | correctif | `scan.redact` |
 
-Les deux workflows le jugent sain et n'inventent pas de faille grave.
-
-**Trouvés par les deux** : le compte de démonstration, `JWT_SECRET` faible accepté, le JWT valable 30 jours, le paramètre de tri résolu sur le prototype, la réservation sans limite, l'absence de lockfile, `plan.svg` sans alt, la perte du focus et le retour d'information mal placé après réservation, le polling toutes les 60 s.
-
-**Trouvés seulement par Romain** :
-- 🔴 **Réservation impossible sans session** : redirection vers `connexion.html`, une page absente de `public/` ✅. C'est encore une anomalie que l'on ne voit qu'en croisant plusieurs fichiers.
-- 🟠 Focus visible `#f2a900` à 2.01:1 sur fond blanc, sous le seuil WCAG 1.4.11 ✅ ; 🟠 versions vulnérables de `compression` 1.7.5 et `express` 4.21.2 (non vérifié ici).
-- 🟡 Énumération des comptes par mesure du temps de réponse, limiteur de débit indexé sur l'IP du proxy, `aria-live` mis à jour chaque minute, jauge `<progress>`, états vides absents, absence d'index, requêtes préparées recompilées.
-
-**Trouvés seulement par Guillaume** : 🟡 image sans lazy-loading, page des mentions sans navigation.
-
-## Verdict
-
-- **Profondeur : Romain.** L'agent relecteur et la checklist par axe trouvent les anomalies qui demandent de croiser plusieurs fichiers (route ou page absente) et des subtilités (timing, proxy, contraste du focus). Sur piscine, son rapport contient environ 2 fois plus de constats réels.
-- **Couverture, autonomie et coût : Guillaume.** Il a audité 6 dépôts en batch, sans intervention, en environ 1 min par dépôt. La validation des emplacements par du code, le repli sur le pré-scan et le barème chiffré rendent la sortie reproductible.
-- **Sévérités** : globalement alignées. Les écarts portent sur les images de plus de 3 Mo et le polling toutes les 2 s (🟠 chez Romain, 🔴 chez Guillaume), et sur l'erreur de connexion vide (🔴 chez Romain, 🟠 chez Guillaume).
-
-## Pistes pour un rendu commun
-
-1. Partir du **pipeline de Romain** (relecteur et checklists), qui est plus précis.
-2. Y ajouter de Guillaume : le **mode batch** (`audit_all.sh`) pour couvrir tous les dépôts avant 17h, la **validation des `fichier:ligne` par du code**, le **repli sur le pré-scan** si un agent échoue, le **score et la note** par axe, et la section de traçabilité (coût, durée, faux positifs écartés).
-3. Ajouter aux agents une vérification explicite de **cohérence entre fichiers** : chaque `fetch`, `href` et `action` pointe-t-il vers une route ou une page qui existe ? C'est ce qui a fait la différence sur les deux dépôts.
+**Abandonné** :
+- `audit.sh`, `audit_all.sh` et `repair_json.py` : `improve.py` prend déjà plusieurs dépôts, et `--json-schema` rend la réparation de JSON inutile.
+- La validation de `render.py` : `lstrip("./")` transformait `.env` en `env`.
+- Le repli « pré-scan brut », qui publiait des faux critiques. Désormais, si un critique échoue, l'audit déjà vérifié reste tel quel.
