@@ -8,6 +8,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { createRoom } from './rooms.js';
+import { createEntry } from './entry.js';
 
 const FLOORS = ['Accessibilité', 'Sécurité', 'Green IT'];
 const AXIS_VAR = { Accessibilité: 'a11y', Sécurité: 'security', 'Green IT': 'green' };
@@ -111,6 +112,8 @@ export async function playBuilding(data, { reduceMotion, onFloor } = {}) {
 
   // Caméra de face, cadrée sur la façade (et le toit) avec de la marge pour les étiquettes à droite.
   const camera = new THREE.PerspectiveCamera(30, 1, 0.5, 400);
+  // Animations d'entrée : porte du rez-de-chaussée, échelle et fenêtre pour les étages (entry.js).
+  const entry = createEntry({ scene, camera, model, bands, front, facade });
   const target = new THREE.Vector3(cx + width * 0.12, (facade.min.y + roof.max.y) / 2, front);
   function resize() {
     const w = innerWidth, h = innerHeight;
@@ -139,6 +142,7 @@ export async function playBuilding(data, { reduceMotion, onFloor } = {}) {
     target.x = cx + (narrow ? 0 : width * 0.18);
     // Mobile : le bâtiment remonte dans le tiers haut, les étiquettes s'empilent dessous (voir CSS).
     target.y = (facade.min.y + roof.max.y) / 2 - (narrow ? (roof.max.y - facade.min.y) * 0.55 : 0);
+    if (entry.running) return;   // la caméra est pilotée par l'animation d'entrée
     camera.position.set(target.x, target.y + dist * 0.08, front + dist);
     camera.lookAt(target);
     camera.updateProjectionMatrix();
@@ -204,8 +208,9 @@ export async function playBuilding(data, { reduceMotion, onFloor } = {}) {
       renderer.render(room.scene, room.camera);
     } else {
       // Bâtiment immobile : sa rotation faisait glisser la lumière et les ombres sur la façade.
+      entry.update(now);
       renderer.render(scene, camera);
-      place();
+      if (!entry.running) place();
     }
     // Plus de fermeture automatique : l'utilisateur explore les salles à son rythme (WCAG 2.2.3).
     raf = requestAnimationFrame(frame);
@@ -226,8 +231,13 @@ export async function playBuilding(data, { reduceMotion, onFloor } = {}) {
     stage.classList.remove('is-switching');
   }
 
-  function enterRoom(i) {
+  async function enterRoom(i) {
+    if (entry.running || room) return;
     const label = labels[i].a.label, key = KEY[label];
+    // Étiquettes et bouton masqués pendant l'animation d'entrée (porte ou échelle).
+    list.hidden = true; next.hidden = true;
+    await entry.play(i, reduceMotion);
+    next.hidden = false;
     swap(() => {
       rooms[key] ??= createRoom(key, findingsOf(key), mats);
       room = rooms[key];
