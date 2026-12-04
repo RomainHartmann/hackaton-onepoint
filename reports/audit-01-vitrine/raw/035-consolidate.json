@@ -1,0 +1,228 @@
+{
+  "label": "consolidate",
+  "backend": "claude",
+  "model": "opus",
+  "tools": null,
+  "seconds": 53.4,
+  "cost_usd": 0.2529,
+  "prompt": "Tu consolides le rapport d'audit d'un dépôt (accessibilité, sécurité, green IT). Les constats ci-dessous sont tous vérifiés dans le code, mais ils ont été produits fichier par fichier : une même cause racine apparaît souvent plusieurs fois.\n\n1. `groups` : regroupe les constats qui ont la MÊME cause racine (même problème sur plusieurs lignes ou fichiers ; une dépendance signalée dans le manifeste et à son import ; un secret dans un fichier de config et dans le code qui le lit ; une même configuration signalée dans deux axes). Ne regroupe pas deux problèmes différents qui partagent seulement un fichier ou un thème. Pour chaque groupe (au moins 2 ids) : un seul axe (celui de l'impact principal), la sévérité selon le barème, une `description` d'une ou deux phrases qui couvre tous les emplacements, et une `fix` concrète.\n2. `severity_changes` : pour un constat NON regroupé dont la sévérité contredit le barème, donne la sévérité juste et la raison. N'en mets pas si la sévérité est défendable.\n3. `not_findings` : les constats que le barème exclut EXPLICITEMENT de leur axe (bonne pratique sans critère WCAG A/AA en échec, mise en cache présentée comme un gaspillage, erreur avalée sans impact de sécurité, corollaire d'un autre constat qui a la même correction). Sois strict : dans le doute, garde le constat.\nNe crée aucun constat et n'invente aucun emplacement. Écris en français.\n\nBarème de sévérité :\nAccessibilité :\n- critique : un utilisateur est bloqué : action inutilisable au clavier (div/span cliquable), focus visible supprimé sans remplacement sur les liens et boutons, formulaire essentiel inutilisable au lecteur d'écran.\n- majeure : champ sans label, image porteuse de sens sans alt, contraste de texte < 4.5:1, `lang` absent, zoom bloqué, information essentielle donnée par la couleur seule, contenu animé sans pause.\n- mineure : hiérarchie de titres, lien générique (le contexte du même `<li>`/paragraphe suffit à WCAG 2.4.4), iframe sans title, image décorative sans `alt=\"\"`, landmarks, faux bouton `<a href=\"#\">` activable à Entrée, titre de page non distinctif.\n- Un élément masqué (`display:none`, `hidden`) n'a pas d'impact a11y. Une bonne pratique absente sans critère WCAG A/AA en échec n'est pas un constat. Un lien ou une route inexistante (bug fonctionnel) n'est pas de l'a11y.\n\nSécurité :\n- critique : exploitable sans prérequis avec un impact grave : injection SQL/commande, eval ou désérialisation sur une entrée, path traversal, XSS atteinte par une entrée ou l'URL, secret de production commité (.env, clé privée, mot de passe), contournement d'authentification, fichiers sensibles servis publiquement.\n- majeure : exploitable sous condition ou impact limité : IDOR, hash MD5/SHA1 de mot de passe, CSRF sur une action sensible, CORS `*` avec credentials, dépendance avec un avis élevé dans un composant utilisé, cookie de session non protégé, ressource partagée épuisable par un seul compte, stack traces renvoyées au client.\n- mineure : durcissement : en-têtes absents (CSP, HSTS), SRI, lockfile, Docker en root, rate limit absent sur la connexion, validation de type/longueur sans exploit, jeton prévisible jamais utilisé, compte de démo dans un script de seed, JWT trop long.\n- Un constat sécurité nomme un déclencheur contrôlé par l'attaquant, un chemin atteignable et un impact concret dans CE dépôt ; sinon mineure au plus. Une erreur avalée sans impact de sécurité n'est pas un constat sécurité.\n\nGreen IT :\n- critique : gaspillage massif et permanent seulement : boucle de requêtes sans fin (effet sans dépendances qui recharge), plusieurs Mo téléchargés à chaque page sans usage.\n- majeure : image ou vidéo > 1 Mo affichée, polling < 10 s, requête N+1 (réseau ou SQL) sur une route fréquente, bibliothèque lourde envoyée au navigateur pour un usage trivial, widget ou carte chargé sur toutes les pages sans être affiché, dossier de build commité.\n- mineure : image de 200 Ko à 1 Mo, polling de 10 à 60 s ou qui continue onglet masqué, dépendance lourde côté serveur, compression ou cache HTTP absents, `SELECT *` sur peu de colonnes, lazy-loading absent hors écran, polices tierces, `console.log`.\n- Les middlewares statiques envoient ETag/Last-Modified par défaut (pas de « retéléchargé à chaque visite »). Pas de lazy-loading au-dessus de la ligne de flottaison. Mettre en cache est un gain, pas un problème.\n\nConstats :\nC001 [security/critique] js/config.js:5 SEC-01 : Secret (mot de passe, clé, token) en dur dans le code. | extrait : brevoApiKey: \"xkey***\",\nC002 [a11y/majeure] css/style.css:101 A11Y-12 : Contraste insuffisant, calculé : `.btn-secondaire` : #fff sur #f5a623 = 2.03:1 (minimum 4.5:1). | extrait : color: #fff;\nC003 [a11y/majeure] galerie.html:28 A11Y-01 : Image sans attribut `alt`. | extrait : <img src=\"img/galerie-1.png\">\nC004 [a11y/majeure] galerie.html:29 A11Y-01 : Image sans attribut `alt`. | extrait : <img src=\"img/galerie-2.png\">\nC005 [a11y/majeure] galerie.html:30 A11Y-01 : Image sans attribut `alt`. | extrait : <img src=\"img/galerie-3.png\">\nC006 [a11y/majeure] galerie.html:31 A11Y-01 : Image sans attribut `alt`. | extrait : <img src=\"img/galerie-4.png\">\nC007 [a11y/majeure] index.html:2 A11Y-04 : `<html>` sans attribut `lang`. | extrait : <html>\nC008 [a11y/majeure] index.html:5 A11Y-16 : Le zoom est bloqué par la balise viewport. | extrait : <meta name=\"viewport\" content=\"width=device-width, initial-scale=1, maximum-scale=1, user-scalable=n\nC009 [a11y/majeure] index.html:18 A11Y-01 : Image sans attribut `alt`. | extrait : <a href=\"index.html\"><img src=\"img/logo.png\" class=\"logo\"></a>\nC010 [security/majeure] package.json:11 SEC-16 : 4 dépendances avec des avis de sécurité connus (npm audit, versions résolues depuis package.json) : `lodash` (5 avis, dont Command Injection in lodash, GHSA-35jh-r3h4-6jhm, high); `moment` (2 avis, dont Path Traversal: 'dir/../../filename' in moment.locale, GHSA-8hfj-j24r-96c4, high); `bootstrap` (7 avis, dont XSS vulnerability that affects bootstrap, GHSA-3mgp-fx93-9xv5, moderate); `jquery` (2 avis, dont Potential XSS vulnerability in jQuery, GHSA-jpcq-cgw6-v4j6, moderate). Vérifier pour chacune que le composant vulnérable est utilisé. | extrait : \"lodash\": \"4.17.15\",\nC011 [green/majeure] img/galerie-1.png GREEN-01 : Image de 2.2 Mo en PNG. | extrait : \nC012 [green/majeure] img/galerie-2.png GREEN-01 : Image de 2.9 Mo en PNG. | extrait : \nC013 [green/majeure] img/galerie-3.png GREEN-01 : Image de 2.9 Mo en PNG. | extrait : \nC014 [green/majeure] img/galerie-4.png GREEN-01 : Image de 2.5 Mo en PNG. | extrait : \nC015 [security/mineure] index.html:11 SEC-18 : Script tiers chargé depuis un CDN sans `integrity` (SRI). | extrait : <script src=\"https://cdnjs.cloudflare.com/ajax/libs/jquery/3.4.1/jquery.js\"></script>\nC016 [security/mineure] index.html:12 SEC-18 : Script tiers chargé depuis un CDN sans `integrity` (SRI). | extrait : <script src=\"https://cdnjs.cloudflare.com/ajax/libs/twitter-bootstrap/3.3.7/js/bootstrap.js\"></scrip\nC017 [security/mineure] index.html:13 SEC-18 : Script tiers chargé depuis un CDN sans `integrity` (SRI). | extrait : <script src=\"https://cdnjs.cloudflare.com/ajax/libs/lodash.js/4.17.15/lodash.js\"></script>\nC018 [security/mineure] index.html:14 SEC-18 : Script tiers chargé depuis un CDN sans `integrity` (SRI). | extrait : <script src=\"https://cdnjs.cloudflare.com/ajax/libs/moment.js/2.29.1/moment-with-locales.js\"></scrip\nC019 [security/mineure] inscription.html:10 SEC-18 : Script tiers chargé depuis un CDN sans `integrity` (SRI). | extrait : <script src=\"https://cdnjs.cloudflare.com/ajax/libs/jquery/3.4.1/jquery.js\"></script>\nC020 [security/mineure] inscription.html:11 SEC-18 : Script tiers chargé depuis un CDN sans `integrity` (SRI). | extrait : <script src=\"https://cdnjs.cloudflare.com/ajax/libs/moment.js/2.29.1/moment-with-locales.js\"></scrip\nC021 [security/mineure] package.json SEC-17 : Aucun lockfile (package-lock.json, yarn.lock…) : les dépendances transitives ne sont pas figées, builds non reproductibles. | extrait : \nC022 [green/mineure] contact.html:7 GREEN-08 : Police chargée depuis Google Fonts (requêtes tierces, RGPD). | extrait : <link rel=\"stylesheet\" href=\"https://fonts.googleapis.com/css2?family=Montserrat:wght@100..900&famil\nC023 [green/mineure] galerie.html:7 GREEN-08 : Police chargée depuis Google Fonts (requêtes tierces, RGPD). | extrait : <link rel=\"stylesheet\" href=\"https://fonts.googleapis.com/css2?family=Montserrat:wght@100..900&famil\nC024 [green/mineure] img/logo.png GREEN-01 : Image de 0.9 Mo en PNG. | extrait : \nC025 [green/mineure] index.html:7 GREEN-08 : Police chargée depuis Google Fonts (requêtes tierces, RGPD). | extrait : <link rel=\"preconnect\" href=\"https://fonts.googleapis.com\">\nC026 [green/mineure] index.html:8 GREEN-08 : Police chargée depuis Google Fonts (requêtes tierces, RGPD). | extrait : <link rel=\"stylesheet\" href=\"https://fonts.googleapis.com/css2?family=Montserrat:wght@100..900&famil\nC027 [green/mineure] inscription.html:7 GREEN-08 : Police chargée depuis Google Fonts (requêtes tierces, RGPD). | extrait : <link rel=\"stylesheet\" href=\"https://fonts.googleapis.com/css2?family=Montserrat:wght@100..900&famil\nC028 [a11y/critique] css/style.css:15 A11Y-09 : La règle `*:focus { outline: none; }` supprime l'indicateur de focus sur tous les liens, boutons et champs sans aucun style `:focus` de remplacement dans la feuille, ce qui rend la navigation au clavier impraticable. | extrait : outline: none;\nC029 [a11y/critique] index.html:19 A11Y-07 : Le bouton burger est un <div> avec onclick, sans role, sans tabindex ni gestion clavier, donc le menu est inutilisable au clavier et sans nom accessible. | extrait : <div class=\"burger\" onclick=\"basculerMenu()\">☰</div>\nC030 [a11y/critique] index.html:50 A11Y-07 : Les flèches du carrousel (carrouselPrecedent/carrouselSuivant) sont des <div> cliquables inaccessibles au clavier et sans nom accessible. | extrait : <div class=\"fleche gauche\" onclick=\"carrouselPrecedent()\">‹</div>\nC031 [security/critique] admin.html:19 SEC-10 : Le tableau de bord admin n'est masqué que par l'attribut `hidden` côté client (retirable via les outils de développement ou en appelant directement js/admin.js), et les liens d'export des adhérents et certificats médicaux (lignes 21-22) pointent vers des URL d'API fixes sans aucune preuve d'authentification visible : les données personnelles et médicales sont atteignables sans contrôle d'accès serveur. | extrait : <section id=\"tableau-bord\" hidden>\nC032 [security/critique] js/admin.js:6 SEC-10 : L'authentification de l'espace bénévoles est faite côté client en comparant la saisie à CONFIG.motDePasseBenevoles, mot de passe en clair dans js/config.js lisible par tout visiteur, donc l'accès admin est contournable sans prérequis. | extrait : if (saisie === CONFIG.motDePasseBenevoles) {\nC033 [security/critique] js/admin.js:14 SEC-10 : Le drapeau localStorage « benevole » suffit à afficher le tableau de bord : n'importe quel visiteur peut le définir depuis la console (localStorage.setItem) ou retirer l'attribut hidden, contournant totalement le contrôle d'accès. | extrait : if (localStorage.getItem(\"benevole\") === \"oui\") {\nC034 [security/critique] js/config.js:9 SEC-01 : Le mot de passe de l'espace bénévoles est en clair dans CONFIG (js/config.js), un fichier JS public lisible par tout visiteur, ce qui donne accès à admin.html sans prérequis. | extrait : motDePasseBenevoles: \"Tilleuls93!\"\nC035 [security/critique] js/main.js:28 SEC-06 : Le paramètre d'URL `q` lu dans `afficherRecherche` est injecté tel quel dans `innerHTML` : un lien `index.html?q=<img src=x onerror=...>` exécute du JavaScript chez la victime (XSS réfléchi). | extrait : trouvees.length + \" résultat(s) pour <strong>\" + q + \"</strong>\";\nC036 [security/critique] nginx.conf:9 LEARNED-05 : Le listage des répertoires est activé (`autoindex on`) sur une racine web `/var/www/club-tilleuls` qui est le dossier du dépôt, sans aucune règle refusant les fichiers cachés ni les fichiers de projet : `/.git/`, `package.json`, `README.md` et le contenu de `js/` sont énumérables et téléchargeables publiquement. | extrait : autoindex on;\nC037 [a11y/majeure] css/style.css:71 LEARNED-52 : Sous 700px, la media query masque `#menu` avec `display:none`, donc la navigation disparaît au zoom 200 % si chaque page ne fournit pas un `<button>` natif pour la basculer (`.burger` n'est stylé que comme un élément cliquable). | extrait : #menu { display: none; }\nC038 [a11y/majeure] css/style.css:143 A11Y-12 : Le texte `.scores` en #aaa sur le fond blanc de la page a un contraste d'environ 2.3:1, inférieur au minimum de 4.5:1. | extrait : color: #aaa;\nC039 [a11y/majeure] css/style.css:181 A11Y-12 : Le texte des `input::placeholder` en #ccc sur fond blanc a un contraste d'environ 1.6:1, quasi illisible. | extrait : color: #ccc;\nC040 [a11y/majeure] css/style.css:239 LEARNED-08 : Les `.mentions` (#555) et leurs liens `.mentions a` (#666) sont probablement placés dans `.pied` au fond #333, avec un contraste d'environ 1.7:1 et 2.2:1, très en dessous de 4.5:1. | extrait : color: #555;\nC041 [a11y/majeure] index.html:18 A11Y-10 : Le lien du logo n'a aucun texte accessible puisque l'image n'a pas d'alt, ce qui rend le lien sans nom. | extrait : <a href=\"index.html\"><img src=\"img/logo.png\" class=\"logo\"></a>\nC042 [a11y/majeure] index.html:31 A11Y-15 : La vidéo du hero démarre en autoplay et boucle sans contrôle de pause ni piste <track> de sous-titres. | extrait : <video src=\"https://media.club-tilleuls.example/video/presentation-saison-4k.mp4\" autoplay loop mute\nC043 [a11y/majeure] index.html:69 LEARNED-70 : La zone #scores-direct est réécrite périodiquement par un script de récupération de scores, sans contrôle pour mettre en pause la mise à jour ni aria-live. | extrait : <p id=\"scores-direct\" class=\"scores\"></p>\nC044 [a11y/majeure] inscription.html:2 A11Y-04 : La page est en français mais déclare lang=\"en\", ce qui fait lire le contenu avec la mauvaise voix de synthèse. | extrait : <html lang=\"en\">\nC045 [a11y/majeure] inscription.html:28 A11Y-13 : Le caractère obligatoire des champs n'est indiqué que par la couleur rouge (classe obligatoire) et n'est exposé ni par texte ni par l'attribut required/aria-required. | extrait : <p>Les champs en <span class=\"rouge\">rouge</span> sont obligatoires.</p>\nC046 [a11y/majeure] inscription.html:33 A11Y-02 : Les champs nom, prénom, date de naissance, e-mail, téléphone et adresse n'ont ni <label for> ni aria-label : le placeholder disparaît à la saisie et n'est pas un label fiable. | extrait : <input type=\"text\" name=\"nom\" placeholder=\"Nom\" class=\"obligatoire\">\nC047 [a11y/majeure] inscription.html:62 LEARNED-33 : Le paragraphe message-formulaire, rempli par JS après l'envoi, n'a ni role=\"status\"/\"alert\" ni aria-live : le résultat ou l'erreur n'est pas annoncé aux lecteurs d'écran. | extrait : <p id=\"message-formulaire\"></p>\nC048 [security/majeure] contact.html:37 SEC-15 : Le formulaire de contact envoie nom, e-mail et message en clair via HTTP vers l'API, donc interceptables ou modifiables par un attaquant réseau. | extrait : action=\"http://api.club-tilleuls.example/contact\"\nC049 [security/majeure] js/config.js:3 SEC-15 : CONFIG.apiUrl utilise HTTP en clair alors que l'API transporte les inscriptions (données personnelles) et les actualités, ce qui permet l'interception ou la modification par un attaquant sur le réseau. | extrait : apiUrl: \"http://api.club-tilleuls.example\"\nC050 [green/majeure] index.html:9 LEARNED-74 : La feuille Bootstrap 3 complète et non minifiée est chargée alors que le balisage n'utilise qu'une seule classe du framework (`container`), le reste venant de `css/style.css`. | extrait : <link rel=\"stylesheet\" href=\"https://cdnjs.cloudflare.com/ajax/libs/twitter-bootstrap/3.3.7/css/boot\nC051 [green/majeure] index.html:11 GREEN-05 : jQuery non minifié est chargé de façon bloquante dans le `<head>` alors que la page n'utilise que des `onclick` inline et du DOM simple, jQuery n'étant utile qu'à Bootstrap JS. | extrait : <script src=\"https://cdnjs.cloudflare.com/ajax/libs/jquery/3.4.1/jquery.js\"></script>\nC052 [green/majeure] index.html:13 GREEN-05 : Lodash complet non minifié est chargé de façon bloquante dans le `<head>` pour des usages vraisemblablement triviaux (page statique avec un carrousel et une recherche). | extrait : <script src=\"https://cdnjs.cloudflare.com/ajax/libs/lodash.js/4.17.15/lodash.js\"></script>\nC053 [green/majeure] index.html:14 GREEN-05 : moment-with-locales.js embarque toutes les langues et n'est pas minifié, pour un simple affichage de dates d'actualités, et bloque le rendu car chargé sans `defer`. | extrait : <script src=\"https://cdnjs.cloudflare.com/ajax/libs/moment.js/2.29.1/moment-with-locales.js\"></scrip\nC054 [green/majeure] index.html:31 GREEN-04 : La vidéo 4K du hero démarre automatiquement en boucle sans `preload` ni `poster`, ce qui télécharge et décode un flux très lourd à chaque visite de l'accueil. | extrait : <video src=\"https://media.club-tilleuls.example/video/presentation-saison-4k.mp4\" autoplay loop mute\nC055 [green/majeure] inscription.html:8 LEARNED-74 : La feuille Bootstrap 3.3.7 complète et non minifiée est chargée alors que le balisage n'utilise aucune classe Bootstrap (seulement `container` éventuellement, `entete`, `btn-principal`, etc. sont propres au site). | extrait : https://cdnjs.cloudflare.com/ajax/libs/twitter-bootstrap/3.3.7/css/bootstrap.css\nC056 [green/majeure] inscription.html:10 GREEN-05 : jQuery complet non minifié est chargé de façon bloquante dans le head pour une page qui ne contient qu'un simple formulaire géré par js/inscription.js. | extrait : <script src=\"https://cdnjs.cloudflare.com/ajax/libs/jquery/3.4.1/jquery.js\"></script>\nC057 [green/majeure] inscription.html:11 GREEN-05 : moment-with-locales (toutes les locales, non minifié) est chargé de façon bloquante pour au plus valider une date de naissance dans le formulaire. | extrait : <script src=\"https://cdnjs.cloudflare.com/ajax/libs/moment.js/2.29.1/moment-with-locales.js\"></scrip\nC058 [green/majeure] js/config.js:7 GREEN-12 : L'intervalle de rafraîchissement des scores est fixé à 2 s, ce qui déclenche un polling réseau très fréquent (< 10 s) pour des scores qui changent rarement. | extrait : rafraichissementScores: 2000,\nC059 [green/majeure] js/inscription.js:31 GREEN-05 : La bibliothèque moment (lourde) est envoyée au navigateur pour un seul usage trivial : parser et reformater la date de naissance dans le message de confirmation. | extrait : var naissance = moment(donnees.get(\"naissance\"), \"DD/MM/YYYY\");\nC060 [green/majeure] js/main.js:3 GREEN-05 : La bibliothèque moment (lourde avec ses locales) n'est utilisée que pour un format de date à la ligne 56, alors que formaterDate() fait déjà ce travail nativement. | extrait : moment.locale(\"fr\");\nC061 [green/majeure] js/main.js:24 GREEN-05 : Lodash est chargé pour seulement trois usages triviaux (_.filter, _.flatten, _.sortBy) remplaçables par les méthodes natives. | extrait : var trouvees = _.filter(actualites, function (a) {\nC062 [green/majeure] js/main.js:34 GREEN-11 : chargerActualites() appelle le même endpoint /actualites une fois par catégorie de CONFIG.categories, puis filtre côté client, ce qui répète la même requête N fois. | extrait : return fetch(CONFIG.apiUrl + \"/actualites\")\nC063 [green/majeure] js/main.js:67 GREEN-05 : jQuery est embarqué pour un unique usage dans afficherCarrousel(), remplaçable par getElementById().innerHTML. | extrait : $(\"#carrousel-contenu\").html(\nC064 [a11y/majeure] js/inscription.js:19 LEARNED-71 : Si des champs obligatoires sont vides, la seule réaction est de colorer la bordure en #d0021b, puis `return`. Or la classe `.obligatoire` impose déjà `border: 2px solid #d0021b` au chargement (css/style.css:189) : rien ne change à l'écran. Il n'y a ni texte d'erreur, ni aria-invalid, ni déplacement du focus. L'utilisateur clique sur « Envoyer » et rien ne se passe, ni à l'écran ni au lecteur d'écran (WCAG 3.3.1, 4.1.3). | extrait : $(\".obligatoire\").css(\"border-color\", \"#d0021b\");\nC065 [a11y/majeure] index.html:76 LEARNED-63 : index.html charge Bootstrap 3.3.7, dont la couleur de lien par défaut est #337ab7. `.section-carte` a un fond #f4f4f4 et aucune couleur de lien n'est redéfinie. Le contraste est d'environ 4.1:1, sous le minimum de 4.5:1, pour les liens des trois cartes (lignes 76, 81 et 86) (WCAG 1.4.3). | extrait : <a href=\"contact.html\">En savoir plus</a>\nC066 [a11y/majeure] css/style.css:93 A11Y-12 : Le texte du bandeau (.hero-texte : h1, paragraphe en police Pacifico) est blanc et posé en position absolue directement sur une vidéo en lecture. Aucun voile ni fond semi-opaque ne garantit le contraste. Sur les images claires de la vidéo, le texte passe sous 4.5:1 (WCAG 1.4.3). | extrait : color: #fff;\nC067 [green/majeure] index.html:12 GREEN-05 : Le fichier bootstrap.js complet et non minifié est chargé de façon bloquante dans le <head> de l'accueil, alors que la page n'utilise aucun composant JS de Bootstrap : on ne trouve dans le dépôt ni attribut data-*, ni modal, collapse ou tooltip. C'est aussi lui qui oblige à charger jQuery. | extrait : twitter-bootstrap/3.3.7/js/bootstrap.js\nC068 [a11y/mineure] contact.html:32 A11Y-14 : L'iframe de la carte Google Maps n'a pas d'attribut title ni d'alternative textuelle à côté (lien direct), donc son nom accessible est absent. | extrait : <iframe class=\"carte\"\nC069 [a11y/mineure] contact.html:39 LEARNED-46 : Les champs `contact-nom` et `contact-email` collectent des données personnelles sans attribut autocomplete (WCAG 1.3.5). | extrait : <input type=\"text\" id=\"contact-nom\" name=\"nom\">\nC070 [a11y/mineure] index.html:47 LEARNED-01 : La zone #resultat-recherche est remplie par JS après la recherche sans role=\"status\" ni aria-live, le résultat n'est donc pas annoncé. | extrait : <p id=\"resultat-recherche\"></p>\nC071 [a11y/mineure] index.html:57 A11Y-06 : La hiérarchie des titres est cassée : deux <h1> (lignes 33 et 40), saut h1 → h3 puis h3 → h5 (ligne 74). | extrait : <h3>Prochains matchs</h3>\nC072 [a11y/mineure] index.html:60 A11Y-17 : Le tableau des matchs n'a aucune cellule <th> : les en-têtes sont de simples <td><b> non reconnus comme en-têtes. | extrait : <td><b>Date</b></td>\nC073 [a11y/mineure] inscription.html:11 LEARNED-41 : Moment est chargé avec les locales, mais rien ne garantit une locale française explicite ; non vérifiable dans ce fichier. | extrait : <script src=\"https://cdnjs.cloudflare.com/ajax/libs/moment.js/2.29.1/moment-with-locales.js\"></scrip\nC074 [a11y/mineure] inscription.html:33 LEARNED-46 : Les champs de données personnelles (nom, prénom, e-mail, téléphone, adresse) n'ont pas d'attribut autocomplete (WCAG 1.3.5). | extrait : <input type=\"text\" name=\"nom\" placeholder=\"Nom\" class=\"obligatoire\">\nC075 [security/mineure] admin.html:4 LEARNED-04 : La page d'administration, qui donne accès à des données personnelles et médicales, ne définit aucune Content-Security-Policy et charge des scripts (config.js, admin.js) sans restriction d'origine. | extrait : <meta charset=\"utf-8\">\nC076 [security/mineure] contact.html:32 LEARNED-47 : L'iframe Google Maps et les polices Google se chargent automatiquement à l'ouverture de la page, ce qui transmet l'IP du visiteur à Google sans consentement. | extrait : <iframe class=\"carte\"\nC077 [security/mineure] galerie.html:7 LEARNED-47 : Les polices Google Fonts sont chargées automatiquement à l'ouverture de la page, ce qui transmet l'IP du visiteur à Google sans consentement (RGPD). | extrait : <link rel=\"stylesheet\" href=\"https://fonts.googleapis.com/css2?family=Montserrat:wght@100..900&famil\nC078 [security/mineure] galerie.html:38 LEARNED-10 : Le lien externe vers Facebook utilise target=\"_blank\" sans rel=\"noopener noreferrer\", ce qui laisse la page ouverte accéder à window.opener et reçoit le référent. | extrait : <a href=\"https://www.facebook.com/\" target=\"_blank\">\nC079 [security/mineure] index.html:4 LEARNED-04 : La page charge quatre scripts tiers (jQuery, Bootstrap, lodash, moment) et plusieurs scripts locaux sans aucune Content-Security-Policy (ni meta ni en-tête visible), donc rien ne limite l'impact d'une XSS ou d'un CDN compromis. | extrait : <meta charset=\"utf-8\">\nC080 [security/mineure] index.html:11 SEC-16 : Versions anciennes à avis connus chargées (jQuery 3.4.1, Bootstrap 3.3.7 abandonné, lodash 4.17.15, moment 2.29.1), mais ce fichier n'appelle aucune fonction vulnérable (.html(), _.template, moment(chaîne)) avec une donnée externe. | extrait : https://cdnjs.cloudflare.com/ajax/libs/jquery/3.4.1/jquery.js\nC081 [security/mineure] inscription.html:10 LEARNED-04 : La page charge des scripts tiers (jQuery, moment) et traite des données de santé sans aucune Content-Security-Policy (ni meta ni en-tête visible), donc rien ne limite l'impact d'un script compromis ou d'une XSS. | extrait : <script src=\"https://cdnjs.cloudflare.com/ajax/libs/jquery/3.4.1/jquery.js\"></script>\nC082 [security/mineure] inscription.html:11 SEC-16 : Versions anciennes et avec avis connus (moment 2.29.1 sujet au ReDoS avant 2.29.4, jQuery 3.4.1, Bootstrap 3.3.7), mais ce fichier n'appelle aucune de leurs fonctions vulnérables avec une donnée externe (la saisie de `naissance` n'est traitée que dans js/inscription.js, non fourni). | extrait : <script src=\"https://cdnjs.cloudflare.com/ajax/libs/moment.js/2.29.1/moment-with-locales.js\"></scrip\nC083 [security/mineure] js/main.js:68 SEC-06 : Dans `afficherCarrousel`, `a.image` et `a.titre` provenant de l'API sont concaténés dans du HTML passé à `$.html()`, ce qui permet un XSS stocké si une actualité contient du balisage ; aucun déclencheur contrôlé par un attaquant n'est visible dans ce fichier. | extrait : '<img src=\"' + a.image + '\" alt=\"\">' +\nC084 [security/mineure] nginx.conf:8 LEARNED-06 : `server_tokens on` divulgue la version de nginx, et la configuration ne définit aucun en-tête de sécurité (X-Frame-Options/frame-ancestors, X-Content-Type-Options nosniff, Referrer-Policy, Content-Security-Policy). Le serveur écoute aussi uniquement en HTTP sur le port 80, sans TLS ni HSTS. | extrait : server_tokens on;\nC085 [security/mineure] nginx.conf:12 LEARNED-54 : `Access-Control-Allow-Origin *` est appliqué globalement dans `location /`, ce qui rend lisibles depuis n'importe quelle origine tous les fichiers servis, dont `js/config.js` et les listings générés par `autoindex`. | extrait : add_header Access-Control-Allow-Origin *;\nC086 [security/mineure] package.json:6 LEARNED-68 : Le script `start` sert la racine du dépôt (`.`) en statique avec http-server, qui active le listage des répertoires par défaut : `.git/`, `package.json`, `nginx.conf` et le code source sont donc téléchargeables. | extrait : \"start\": \"http-server -p 8080 .\"\nC087 [green/mineure] contact.html:7 LEARNED-67 : L'URL Google Fonts demande 4 familles dont Montserrat sur toute la plage 100..900 et Open Sans en 300..800, soit de nombreux fichiers de police téléchargés en plus. | extrait : family=Montserrat:wght@100..900&family=Open+Sans:wght@300..800&family=Bebas+Neue&family=Pacifico\nC088 [green/mineure] contact.html:32 LEARNED-50 : L'iframe Google Maps, placée sous la ligne de flottaison, est chargée immédiatement sans loading=\"lazy\" et télécharge le SDK de cartes dès l'ouverture de la page. | extrait : <iframe class=\"carte\"\nC089 [green/mineure] css/style.css:20 GREEN-08 : La feuille s'appuie sur quatre familles de polices tierces (Open Sans, Montserrat, Bebas Neue, Pacifico), dont deux ne servent qu'à `h5` et `.hero-texte`, chacune étant un téléchargement supplémentaire. | extrait : font-family: \"Open Sans\", sans-serif;\nC090 [green/mineure] css/style.css:46 LEARNED-49 : La règle `.logo` affiche l'image à 56 px de haut alors que `img/logo.png` pèse environ 878 Ko : l'image matricielle est très surdimensionnée par rapport à son affichage. | extrait : height: 56px;\nC091 [green/mineure] galerie.html:7 LEARNED-67 : L'URL Google Fonts demande la plage complète 100..900 pour Montserrat et 300..800 pour Open Sans, avec quatre familles au total, ce qui multiplie les fichiers de police téléchargés. | extrait : family=Montserrat:wght@100..900&family=Open+Sans:wght@300..800&family=Bebas+Neue&family=Pacifico\nC092 [green/mineure] galerie.html:28 GREEN-02 : Les quatre photos de la galerie (galerie-1 à galerie-4) sont servies en PNG, un format sans perte inadapté aux photographies, alors que WebP ou AVIF serait bien plus léger. | extrait : <img src=\"img/galerie-1.png\">\nC093 [green/mineure] galerie.html:29 GREEN-03 : Les images de la galerie n'ont ni width/height ni loading=\"lazy\", si bien que galerie-2, 3 et 4, hors écran au chargement, sont téléchargées immédiatement. | extrait : <img src=\"img/galerie-2.png\">\nC094 [green/mineure] index.html:8 LEARNED-67 : L'URL Google Fonts demande quatre familles dont Montserrat sur toute la plage 100..900 et Open Sans en 300..800, ce qui multiplie les fichiers de police téléchargés. | extrait : family=Montserrat:wght@100..900&family=Open+Sans:wght@300..800&family=Bebas+Neue&family=Pacifico\nC095 [green/mineure] inscription.html:7 LEARNED-67 : La requête Google Fonts demande quatre familles dont deux en plage complète de graisses (Montserrat 100..900, Open Sans 300..800), ce qui télécharge beaucoup de variantes inutiles pour un formulaire. | extrait : family=Montserrat:wght@100..900&family=Open+Sans:wght@300..800&family=Bebas+Neue&family=Pacifico\nC096 [green/mineure] js/inscription.js:23 OTHER : Un `console.log` sérialise tout le formulaire d'inscription à chaque soumission, travail inutile en production (et données personnelles exposées en console). | extrait : console.log(\"Inscription :\", Object.fromEntries(donnees));\nC097 [green/mineure] js/main.js:96 GREEN-14 : Le handler de scroll exécute à chaque évènement querySelectorAll et getBoundingClientRect sur toutes les cartes, sans throttle, forçant des recalculs de layout. | extrait : window.addEventListener(\"scroll\", function () {\nC098 [green/mineure] js/main.js:105 GREEN-12 : rafraichirScores est appelé en boucle par setInterval sans pause quand l'onglet est masqué, ce qui continue à émettre des requêtes inutiles. | extrait : setInterval(rafraichirScores, CONFIG.rafraichissementScores);\nC099 [green/mineure] nginx.conf:17 GREEN-16 : Le bloc `location /img/` impose `no-store` : les images, très lourdes, sont retéléchargées intégralement à chaque page vue et à chaque visite. | extrait : add_header Cache-Control \"no-store\";\nC100 [green/mineure] nginx.conf:20 GREEN-16 : La compression gzip est explicitement désactivée, donc HTML, CSS et JS sont envoyés non compressés à chaque visite. | extrait : gzip off;\nC101 [green/mineure] package.json:10 GREEN-05 : Quatre bibliothèques lourdes (jquery, bootstrap, lodash, moment) sont déclarées alors que le site est une vitrine dont les scripts JS font quelques Ko au total et que package.json n'a aucun bundler, donc leur usage réel est très probablement trivial voire nul. | extrait : \"jquery\": \"3.4.1\",\nC102 [security/mineure] js/main.js:56 LEARNED-75 : La date de chaque actualité reçue de l'API (en HTTP en clair, voir F044) est passée à moment() sans format strict, avec moment 2.29.1 chargé par index.html. Avant 2.29.4, l'analyse RFC2822 est sujette à un ReDoS (CVE-2022-31129). Une valeur longue injectée dans l'API ou sur le réseau fige l'onglet de chaque visiteur. L'impact reste côté client, d'où la sévérité mineure. | extrait : moment(a.date).format(\"dddd D MMMM YYYY\")\nC103 [green/mineure] index.html:97 LEARNED-07 : js/ancien-carrousel.js (le carrousel de la saison 2022) est chargé sur l'accueil, mais CarrouselEquipes.demarrer n'est jamais appelé : aucune autre référence à CarrouselEquipes n'existe dans le dépôt. C'est du code mort téléchargé et analysé à chaque visite. | extrait : <script src=\"js/ancien-carrousel.js\"></script>\nC104 [green/mineure] index.html:42 LEARNED-56 : Le formulaire de recherche n'a ni action ni gestionnaire submit avec preventDefault. Chaque recherche recharge donc toute l'accueil (vidéo 4K, Bootstrap, jQuery, lodash, moment, 5 appels /actualites) pour filtrer côté client des actualités déjà en mémoire (afficherRecherche lit ?q=). | extrait : <form id=\"recherche\" class=\"recherche\" role=\"search\">\nC105 [green/mineure] js/main.js:68 GREEN-03 : L'image du carrousel des actualités est injectée sans width/height. Elle vient de l'API, son poids et son format ne sont pas maîtrisés, et rien n'est prévu (srcset, dimensions) pour la redimensionner selon sa taille d'affichage. | extrait : '<img src=\"' + a.image + '\" alt=\"\">' +",
+  "response": {
+    "groups": [
+      {
+        "ids": [
+          "C003",
+          "C004",
+          "C005",
+          "C006"
+        ],
+        "axis": "a11y",
+        "severity": "majeure",
+        "description": "Les quatre photos de galerie.html (lignes 28 à 31) n'ont pas d'attribut `alt`. Les lecteurs d'écran ne peuvent donc pas restituer leur contenu.",
+        "fix": "Ajouter à chaque `<img>` de la galerie un `alt` qui décrit la photo, par exemple `alt=\"Équipe U13 lors du tournoi de printemps\"`."
+      },
+      {
+        "ids": [
+          "C009",
+          "C041"
+        ],
+        "axis": "a11y",
+        "severity": "majeure",
+        "description": "Le logo de index.html:18 n'a pas d'`alt`. Le lien vers l'accueil qui l'entoure n'a donc aucun nom accessible.",
+        "fix": "Ajouter `alt=\"Club des Tilleuls – accueil\"` à l'image du logo pour nommer à la fois l'image et le lien."
+      },
+      {
+        "ids": [
+          "C029",
+          "C030",
+          "C037"
+        ],
+        "axis": "a11y",
+        "severity": "critique",
+        "description": "Le bouton burger (index.html:19) et les flèches du carrousel (index.html:50) sont des `<div onclick>` sans rôle, sans focus et sans nom accessible. Comme `#menu` est masqué sous 700 px (css/style.css:71), la navigation devient inaccessible au clavier dès qu'on zoome.",
+        "fix": "Remplacer ces `<div>` par des `<button type=\"button\">` natifs avec un `aria-label` (« Ouvrir le menu », « Actualité précédente », « Actualité suivante ») et ajouter `aria-expanded`/`aria-controls` sur le burger."
+      },
+      {
+        "ids": [
+          "C069",
+          "C074"
+        ],
+        "axis": "a11y",
+        "severity": "mineure",
+        "description": "Les champs de données personnelles de contact.html (nom, e-mail) et d'inscription.html (nom, prénom, e-mail, téléphone, adresse) n'ont pas d'attribut `autocomplete` (WCAG 1.3.5).",
+        "fix": "Ajouter les jetons appropriés : `autocomplete=\"family-name\"`, `\"given-name\"`, `\"email\"`, `\"tel\"`, `\"street-address\"`, `\"bday\"`, `\"name\"`."
+      },
+      {
+        "ids": [
+          "C031",
+          "C032",
+          "C033",
+          "C034"
+        ],
+        "axis": "security",
+        "severity": "critique",
+        "description": "L'espace bénévoles n'est protégé que côté client. Le mot de passe est en clair dans js/config.js:9, la comparaison se fait dans js/admin.js:6, le drapeau localStorage « benevole » suffit (js/admin.js:14) et l'attribut `hidden` de admin.html:19 est retirable. Les exports d'adhérents et de certificats médicaux sont ainsi accessibles sans aucun contrôle serveur.",
+        "fix": "Supprimer le mot de passe et la logique d'accès du JS client, changer le mot de passe exposé et protéger admin.html ainsi que les routes d'export côté serveur (session authentifiée, vérification du rôle à chaque requête d'API)."
+      },
+      {
+        "ids": [
+          "C036",
+          "C086"
+        ],
+        "axis": "security",
+        "severity": "critique",
+        "description": "La racine du dépôt est servie avec le listage des répertoires actif, par nginx (`autoindex on`, nginx.conf:9) comme par `http-server .` (package.json:6). `.git/`, la configuration et le code source sont donc énumérables et téléchargeables publiquement.",
+        "fix": "Servir uniquement un dossier public dédié, désactiver `autoindex` (`http-server -d false`) et refuser les fichiers cachés et de projet (`location ~ /\\. { deny all; }`)."
+      },
+      {
+        "ids": [
+          "C010",
+          "C080",
+          "C082",
+          "C102"
+        ],
+        "axis": "security",
+        "severity": "mineure",
+        "description": "Des versions anciennes de lodash 4.17.15, moment 2.29.1, bootstrap 3.3.7 et jQuery 3.4.1 sont déclarées dans package.json:11 et chargées par index.html:11 et inscription.html:11. Les fonctions vulnérables à fort impact (_.template, moment.locale avec une entrée) ne sont pas appelées avec une donnée externe. Seul le ReDoS de moment sur les dates de l'API (js/main.js:56) est atteignable, et il suppose de contrôler l'API ou le réseau, pour un impact limité au client.",
+        "fix": "Mettre à jour vers lodash ≥ 4.17.21, moment ≥ 2.29.4, jQuery ≥ 3.5 et Bootstrap 5 (ou retirer ces bibliothèques) et parser les dates avec un format strict."
+      },
+      {
+        "ids": [
+          "C015",
+          "C016",
+          "C017",
+          "C018",
+          "C019",
+          "C020"
+        ],
+        "axis": "security",
+        "severity": "mineure",
+        "description": "Les scripts tiers chargés depuis cdnjs dans index.html (lignes 11 à 14) et inscription.html (lignes 10 et 11) n'ont pas d'attribut `integrity` (SRI).",
+        "fix": "Ajouter `integrity=\"sha384-…\"` et `crossorigin=\"anonymous\"` à chaque `<script>` CDN, ou héberger les fichiers localement."
+      },
+      {
+        "ids": [
+          "C048",
+          "C049"
+        ],
+        "axis": "security",
+        "severity": "majeure",
+        "description": "Les données personnelles transitent en HTTP en clair vers l'API, aussi bien depuis le formulaire de contact (contact.html:37) que pour les inscriptions et les actualités (`CONFIG.apiUrl`, js/config.js:3). Elles sont interceptables et modifiables sur le réseau.",
+        "fix": "Passer l'API et le formulaire en `https://` et rediriger HTTP vers HTTPS côté serveur avec HSTS."
+      },
+      {
+        "ids": [
+          "C075",
+          "C079",
+          "C081"
+        ],
+        "axis": "security",
+        "severity": "mineure",
+        "description": "admin.html, index.html et inscription.html ne définissent aucune Content-Security-Policy, alors qu'elles chargent des scripts tiers et traitent des données personnelles.",
+        "fix": "Définir une CSP dans nginx (`add_header Content-Security-Policy \"default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com; …\"`) puis retirer les `onclick` inline."
+      },
+      {
+        "ids": [
+          "C011",
+          "C012",
+          "C013",
+          "C014",
+          "C092"
+        ],
+        "axis": "green",
+        "severity": "majeure",
+        "description": "Les quatre photos de la galerie (img/galerie-1 à 4.png, de 2,2 à 2,9 Mo chacune) sont servies en PNG, un format sans perte inadapté aux photographies.",
+        "fix": "Convertir en WebP ou AVIF, redimensionner à la taille d'affichage (autour de 1600 px maximum) et fournir un `srcset`, pour viser moins de 200 Ko par image."
+      },
+      {
+        "ids": [
+          "C024",
+          "C090"
+        ],
+        "axis": "green",
+        "severity": "mineure",
+        "description": "img/logo.png pèse environ 0,9 Mo alors qu'il est affiché à 56 px de haut (css/style.css:46).",
+        "fix": "Remplacer le logo par un SVG ou par un PNG ou WebP redimensionné à 112 px de haut (2x), de quelques Ko."
+      },
+      {
+        "ids": [
+          "C022",
+          "C023",
+          "C025",
+          "C026",
+          "C027",
+          "C087",
+          "C089",
+          "C091",
+          "C094",
+          "C095",
+          "C077"
+        ],
+        "axis": "green",
+        "severity": "mineure",
+        "description": "Toutes les pages (index.html, contact.html, galerie.html, inscription.html) chargent depuis Google Fonts quatre familles, dont Montserrat 100..900 et Open Sans 300..800, utilisées par css/style.css. Cela ajoute des requêtes tierces et de nombreux fichiers de police, et transmet l'IP des visiteurs à Google sans consentement.",
+        "fix": "Auto-héberger uniquement les graisses réellement utilisées en WOFF2 avec `font-display: swap`, ou réduire à une ou deux familles et recourir aux polices système."
+      },
+      {
+        "ids": [
+          "C050",
+          "C055"
+        ],
+        "axis": "green",
+        "severity": "majeure",
+        "description": "La feuille Bootstrap 3.3.7 complète et non minifiée est chargée sur index.html:9 et inscription.html:8, alors que le balisage n'utilise au plus que la classe `container`.",
+        "fix": "Retirer bootstrap.css et définir `.container` dans css/style.css."
+      },
+      {
+        "ids": [
+          "C051",
+          "C056",
+          "C063"
+        ],
+        "axis": "green",
+        "severity": "majeure",
+        "description": "jQuery non minifié est chargé de façon bloquante sur index.html:11 et inscription.html:10 pour un seul usage trivial (`$(...).html()` dans js/main.js:67).",
+        "fix": "Remplacer cet usage par `document.getElementById(...)` en JS natif et retirer jQuery (et bootstrap.js qui en dépend)."
+      },
+      {
+        "ids": [
+          "C052",
+          "C061"
+        ],
+        "axis": "green",
+        "severity": "majeure",
+        "description": "Lodash complet et non minifié est chargé de façon bloquante (index.html:13) pour trois appels (`_.filter`, `_.flatten`, `_.sortBy`, js/main.js:24) qui ont un équivalent natif.",
+        "fix": "Utiliser `Array.prototype.filter`, `flat` et `sort` puis supprimer le script lodash."
+      },
+      {
+        "ids": [
+          "C053",
+          "C057",
+          "C059",
+          "C060"
+        ],
+        "axis": "green",
+        "severity": "majeure",
+        "description": "moment-with-locales, non minifié et avec toutes les langues, est chargé de façon bloquante sur index.html:14 et inscription.html:11. Il ne sert qu'à formater une date d'actualité (js/main.js) et la date de naissance (js/inscription.js:31).",
+        "fix": "Utiliser `Intl.DateTimeFormat('fr-FR', …)` ou la fonction `formaterDate()` existante et retirer moment."
+      },
+      {
+        "ids": [
+          "C058",
+          "C098"
+        ],
+        "axis": "green",
+        "severity": "majeure",
+        "description": "Les scores sont interrogés toutes les 2 s (`rafraichissementScores: 2000`, js/config.js:7) par un `setInterval` (js/main.js:105) qui continue de tourner quand l'onglet est masqué.",
+        "fix": "Porter l'intervalle à 30–60 s (ou utiliser SSE) et suspendre le polling sur `document.visibilitychange` quand `document.hidden` vaut vrai."
+      }
+    ],
+    "severity_changes": [],
+    "not_findings": [
+      {
+        "id": "C073",
+        "reason": "Le choix de locale de moment n'est lié à aucun critère WCAG A/AA en échec, et le constat se dit lui-même non vérifiable. Ce n'est pas un constat d'accessibilité."
+      }
+    ]
+  },
+  "error": null
+}

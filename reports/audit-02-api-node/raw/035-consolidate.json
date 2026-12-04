@@ -1,0 +1,179 @@
+{
+  "label": "consolidate",
+  "backend": "claude",
+  "model": "opus",
+  "tools": null,
+  "seconds": 68.0,
+  "cost_usd": 0.2531,
+  "prompt": "Tu consolides le rapport d'audit d'un dépôt (accessibilité, sécurité, green IT). Les constats ci-dessous sont tous vérifiés dans le code, mais ils ont été produits fichier par fichier : une même cause racine apparaît souvent plusieurs fois.\n\n1. `groups` : regroupe les constats qui ont la MÊME cause racine (même problème sur plusieurs lignes ou fichiers ; une dépendance signalée dans le manifeste et à son import ; un secret dans un fichier de config et dans le code qui le lit ; une même configuration signalée dans deux axes). Ne regroupe pas deux problèmes différents qui partagent seulement un fichier ou un thème. Pour chaque groupe (au moins 2 ids) : un seul axe (celui de l'impact principal), la sévérité selon le barème, une `description` d'une ou deux phrases qui couvre tous les emplacements, et une `fix` concrète.\n2. `severity_changes` : pour un constat NON regroupé dont la sévérité contredit le barème, donne la sévérité juste et la raison. N'en mets pas si la sévérité est défendable.\n3. `not_findings` : les constats que le barème exclut EXPLICITEMENT de leur axe (bonne pratique sans critère WCAG A/AA en échec, mise en cache présentée comme un gaspillage, erreur avalée sans impact de sécurité, corollaire d'un autre constat qui a la même correction). Sois strict : dans le doute, garde le constat.\nNe crée aucun constat et n'invente aucun emplacement. Écris en français.\n\nBarème de sévérité :\nAccessibilité :\n- critique : un utilisateur est bloqué : action inutilisable au clavier (div/span cliquable), focus visible supprimé sans remplacement sur les liens et boutons, formulaire essentiel inutilisable au lecteur d'écran.\n- majeure : champ sans label, image porteuse de sens sans alt, contraste de texte < 4.5:1, `lang` absent, zoom bloqué, information essentielle donnée par la couleur seule, contenu animé sans pause.\n- mineure : hiérarchie de titres, lien générique (le contexte du même `<li>`/paragraphe suffit à WCAG 2.4.4), iframe sans title, image décorative sans `alt=\"\"`, landmarks, faux bouton `<a href=\"#\">` activable à Entrée, titre de page non distinctif.\n- Un élément masqué (`display:none`, `hidden`) n'a pas d'impact a11y. Une bonne pratique absente sans critère WCAG A/AA en échec n'est pas un constat. Un lien ou une route inexistante (bug fonctionnel) n'est pas de l'a11y.\n\nSécurité :\n- critique : exploitable sans prérequis avec un impact grave : injection SQL/commande, eval ou désérialisation sur une entrée, path traversal, XSS atteinte par une entrée ou l'URL, secret de production commité (.env, clé privée, mot de passe), contournement d'authentification, fichiers sensibles servis publiquement.\n- majeure : exploitable sous condition ou impact limité : IDOR, hash MD5/SHA1 de mot de passe, CSRF sur une action sensible, CORS `*` avec credentials, dépendance avec un avis élevé dans un composant utilisé, cookie de session non protégé, ressource partagée épuisable par un seul compte, stack traces renvoyées au client.\n- mineure : durcissement : en-têtes absents (CSP, HSTS), SRI, lockfile, Docker en root, rate limit absent sur la connexion, validation de type/longueur sans exploit, jeton prévisible jamais utilisé, compte de démo dans un script de seed, JWT trop long.\n- Un constat sécurité nomme un déclencheur contrôlé par l'attaquant, un chemin atteignable et un impact concret dans CE dépôt ; sinon mineure au plus. Une erreur avalée sans impact de sécurité n'est pas un constat sécurité.\n\nGreen IT :\n- critique : gaspillage massif et permanent seulement : boucle de requêtes sans fin (effet sans dépendances qui recharge), plusieurs Mo téléchargés à chaque page sans usage.\n- majeure : image ou vidéo > 1 Mo affichée, polling < 10 s, requête N+1 (réseau ou SQL) sur une route fréquente, bibliothèque lourde envoyée au navigateur pour un usage trivial, widget ou carte chargé sur toutes les pages sans être affiché, dossier de build commité.\n- mineure : image de 200 Ko à 1 Mo, polling de 10 à 60 s ou qui continue onglet masqué, dépendance lourde côté serveur, compression ou cache HTTP absents, `SELECT *` sur peu de colonnes, lazy-loading absent hors écran, polices tierces, `console.log`.\n- Les middlewares statiques envoient ETag/Last-Modified par défaut (pas de « retéléchargé à chaque visite »). Pas de lazy-loading au-dessus de la ligne de flottaison. Mettre en cache est un gain, pas un problème.\n\nConstats :\nC001 [security/critique] .env SEC-02 : Fichier d'environnement commité dans le dépôt. | extrait : \nC002 [security/critique] .env:3 SEC-01 : Secret (mot de passe, clé, token) en dur dans le code. | extrait : JWT_SECRET=vB9!***\nC003 [security/critique] .env:6 SEC-01 : Secret (mot de passe, clé, token) en dur dans le code. | extrait : SMTP_PASSWORD=Mair***\nC004 [a11y/majeure] src/templates/confirmation.html:2 A11Y-04 : `<html>` sans attribut `lang`. | extrait : <html>\nC005 [a11y/majeure] src/templates/confirmation.html:10 A11Y-01 : Image sans attribut `alt`. | extrait : <img src=\"https://reservsalles.villebrune.example/img/logo-mairie.png\" width=\"180\">\nC006 [security/majeure] package.json:17 SEC-16 : 11 dépendances avec des avis de sécurité connus (npm audit, versions résolues depuis package.json) : `lodash` (6 avis, dont Prototype Pollution in lodash, GHSA-jf85-cpcp-j695, critical); `morgan` (4 avis, dont Code Injection in morgan, GHSA-gwg9-rgvj-4h5j, critical); `node-serialize` (1 avis, dont Code Execution through IIFE in node-serialize, GHSA-q4v7-4rhw-9hqm, critical); `nodemailer` (23 avis, dont Command injection in nodemailer, GHSA-48ww-j4fc-435p, critical); `nodemon` (3 avis, dont cross-spawn: Command injection on Windows when spawning batch files, GHSA-ghv9-86vm-4v8m, critical); `request` (8 avis, dont form-data uses unsafe random function in form-data for choosing boundary, GHSA-fjxv-7rqg-78g4, critical); `sqlite3` (31 avis, dont node-tar: Decompression/parse DoS via unlimited input, GHSA-23hp-3jrh-7fpw, critical); `body-parser` (5 avis, dont body-parser vulnerable to denial of service when url encoding is enabled, GHSA-qwcr-r2fm-qrc7, high); `express` (9 avis, dont body-parser vulnerable to denial of service when url encoding is enabled, GHSA-qwcr-r2fm-qrc7, high); `jsonwebtoken` (3 avis, dont jsonwebtoken unrestricted key type could lead to legacy keys usage , GHSA-8cf7-32gw-wr33, high); `moment` (2 avis, dont Path Traversal: 'dir/../../filename' in moment.locale, GHSA-8hfj-j24r-96c4, high). Vérifier pour chacune que le composant vulnérable est utilisé. | extrait : \"lodash\": \"4.17.11\",\nC007 [security/majeure] package.json:23 SEC-16 : Dépendance `request` abandonnée / dépréciée. | extrait : \"request\": \"2.88.0\"\nC008 [security/mineure] Dockerfile SEC-19 : Le conteneur tourne en root (aucune instruction `USER`). | extrait : \nC009 [security/mineure] package.json SEC-17 : Aucun lockfile (package-lock.json, yarn.lock…) : les dépendances transitives ne sont pas figées, builds non reproductibles. | extrait : \nC010 [security/critique] src/middleware/authentification.js:8 OTHER : `authentifier` utilise `jwt.decode` qui ne vérifie pas la signature : un attaquant peut forger un jeton non signé avec `role: \"admin\"` et passer `authentifier` puis `exigerAdmin`, d'où un contournement total de l'authentification. | extrait : const charge = jwt.decode(jeton);\nC011 [security/critique] src/routes/auth.js:29 SEC-04 : La requête de connexion concatène `email` issu de req.body, ce qui permet une injection SQL (ex. `' OR 1=1 --`) et un contournement d'authentification sans mot de passe. | extrait : const sql = \"SELECT * FROM utilisateurs WHERE email = '\" + email + \"' AND mot_de_passe = '\" + hacher\nC012 [security/critique] src/routes/salles.js:25 SEC-04 : Le paramètre `req.query.q` est concaténé directement dans la requête SQL de la route GET /recherche, sans authentification, ce qui permet à n'importe quel visiteur d'injecter du SQL (UNION pour lire d'autres tables comme les utilisateurs, etc.). | extrait : db.all(\"SELECT * FROM salles WHERE nom LIKE '%\" + q + \"%'\", function (err, salles) {\nC013 [security/critique] src/utils/mail.js:10 SEC-01 : Un mot de passe SMTP en dur sert de valeur de repli dans le transport nodemailer, donc il est publié dans le dépôt et utilisé si SMTP_PASSWORD est absent. | extrait : pass: process.env.SMTP_PASSWORD || \"Mair***\",\nC014 [security/critique] src/utils/preferences.js:8 SEC-07 : Le cookie `prefs`, entièrement contrôlé par le client, est décodé en base64 puis passé à `serialize.unserialize` de node-serialize, ce qui permet d'exécuter du code arbitraire à distance via une fonction IIFE sérialisée, sans authentification, car `lire` s'exécute sur chaque requête. | extrait : req.preferences = serialize.unserialize(brut);\nC015 [a11y/majeure] src/templates/confirmation.html:18 A11Y-13 : Le statut de la demande n'est exprimé que par un carré orange vide, sans valeur textuelle (le libellé « Statut de la demande » ne dit pas l'état), donc l'information est perdue pour les lecteurs d'écran et les daltoniens. | extrait : <span style=\"display:inline-block;width:12px;height:12px;background:#f39c12;\"></span>\nC016 [a11y/majeure] src/templates/confirmation.html:25 A11Y-12 : Le pied de message est en gris #bbbbbb sur fond blanc (contraste d'environ 1,9:1) avec une police de 10px, bien en dessous des 4,5:1 requis. | extrait : color:#bbbbbb;font-size:10px;\nC017 [security/majeure] Dockerfile:4 LEARNED-15 : Le dépôt contient un fichier `.env` et aucun `.dockerignore` n'existe, donc `COPY . .` embarque `.env` (secrets) et le dossier `.git` dans l'image, lisibles par quiconque récupère l'image. | extrait : COPY . .\nC018 [security/majeure] src/routes/auth.js:8 SEC-01 : Si JWT_SECRET est absent, `SECRET` retombe sur une valeur en dur publique et faible, permettant à un attaquant de forger des jetons (y compris avec role admin). | extrait : const SECRET = process.env.JWT_SECRET || \"reservsalles-secret\";\nC019 [security/majeure] src/routes/auth.js:11 SEC-14 : La fonction `hacher` stocke les mots de passe en MD5 sans sel, trivialement cassables en cas de fuite de la base. | extrait : return crypto.createHash(\"md5\").update(motDePasse).digest(\"hex\");\nC020 [security/majeure] src/routes/auth.js:21 SEC-14 : Le mot de passe en clair est transmis à `mail.bienvenue`, ce qui l'expose dans un e-mail (et potentiellement dans des logs). | extrait : mail.bienvenue({ id: this.lastID, email, association, motDePasse });\nC021 [security/majeure] src/routes/auth.js:39 LEARNED-88 : La route /login renvoie au client la ligne complète `utilisateur` (SELECT *), y compris le hash MD5 du mot de passe. | extrait : res.json({ jeton, utilisateur });\nC022 [security/majeure] src/routes/export.js:23 SEC-09 : `nom` provenant de `req.query.nom` sert aussi à construire le chemin d'écriture du CSV, permettant d'écrire un fichier hors de `exports/` via `../`. | extrait : fs.writeFileSync(path.join(DOSSIER, nom + \".csv\"), csv);\nC023 [security/majeure] src/routes/export.js:24 SEC-05 : Le paramètre `req.query.nom` est concaténé sans validation dans la commande shell passée à `exec`, ce qui permet une injection de commande (ex. `; cmd`) par un administrateur ou via un compte admin compromis/CSRF. | extrait : exec(\"cd \" + DOSSIER + \" && zip \" + nom + \".zip \" + nom + \".csv\", function (err2) {\nC024 [security/majeure] src/routes/export.js:32 SEC-09 : La route `/fichier` joint `req.query.nom` à `DOSSIER` sans contrôle, donc `../../.env` permet de lire n'importe quel fichier du serveur (accessible aux seuls admins, et plante si `nom` est absent). | extrait : const fichier = path.join(DOSSIER, req.query.nom);\nC025 [security/majeure] src/routes/reservations.js:40 OTHER : Affectation de masse : tout le corps de la requête écrase la réservation, ce qui permet à un utilisateur de changer `statut`, `tarif` (par ex. le mettre à 0) ou `utilisateur_id` (réattribuer la réservation) via le PUT. | extrait : const maj = Object.assign(resa, req.body);\nC026 [security/majeure] src/routes/reservations.js:53 SEC-10 : Les routes GET /:id, PUT /:id et DELETE /:id n'ont qu'une authentification : aucun contrôle que la réservation appartient à req.utilisateur (ou rôle admin), donc tout compte peut lire, modifier ou supprimer les réservations des autres (IDOR). | extrait : db.run(\"DELETE FROM reservations WHERE id = ?\", [req.params.id], function (err) {\nC027 [security/majeure] src/routes/salles.js:8 LEARNED-11 : La route GET / renvoie publiquement, sans middleware d'authentification, toutes les lignes de `reservations` (SELECT *) rattachées à chaque salle, ce qui expose les données de réservation des utilisateurs. | extrait : router.get(\"/\", function (req, res, next) {\nC028 [security/majeure] src/server.js:28 LEARNED-31 : Le dossier exports est servi publiquement sans authentification avec listage des répertoires (serveIndex), donc tous les exports générés par les routes d'export sont listables et téléchargeables par n'importe qui. | extrait : app.use(\"/exports\", express.static(path.join(__dirname, \"../exports\")), serveIndex(path.join(__dirna\nC029 [security/majeure] src/server.js:41 SEC-12 : Le middleware d'erreur final renvoie err.message et err.stack au client, divulguant chemins, structure du code et détails internes. | extrait : res.status(500).json({ erreur: err.message, pile: err.stack });\nC030 [security/majeure] src/utils/mail.js:20 LEARNED-13 : La fonction bienvenue journalise l'objet utilisateur entier, qui peut contenir le hash du mot de passe et des données personnelles (e-mail, association). | extrait : console.log(\"Nouveau compte :\", JSON.stringify(utilisateur));\nC031 [green/majeure] src/jobs/rappels.js:7 GREEN-13 : verifier() charge toute la table reservations (SELECT * sans WHERE) à chaque exécution, et le filtrage sur debut et rappel_envoye est fait en JS ensuite. | extrait : db.all(\"SELECT * FROM reservations\", function (err, resas) {\nC032 [green/majeure] src/jobs/rappels.js:10 GREEN-13 : Dans verifier(), une requête SELECT utilisateurs est exécutée pour chaque réservation (N+1), alors que seul l'email est utilisé, et ce toutes les 10 s. | extrait : db.get(\"SELECT * FROM utilisateurs WHERE id = ?\", [resa.utilisateur_id], function (err2, utilisateur\nC033 [green/majeure] src/routes/export.js:16 GREEN-15 : La route /archive charge toutes les lignes de la table reservations en mémoire d'un coup (SELECT * sans LIMIT ni pagination), ce qui coûte de plus en plus de mémoire et de CPU quand la table grossit. | extrait : db.all(\"SELECT * FROM reservations\", function (err, lignes) {\nC034 [green/majeure] src/routes/salles.js:9 GREEN-15 : La route GET / renvoie toutes les salles avec toutes leurs réservations sans pagination ni LIMIT, la réponse grossit avec l'historique. | extrait : db.all(\"SELECT * FROM salles\", function (err, salles) {\nC035 [green/majeure] src/routes/salles.js:14 GREEN-13 : La route GET / exécute une requête SQL sur reservations pour chaque salle dans salles.forEach (N+1), alors qu'une seule requête suffirait. | extrait : db.all(\"SELECT * FROM reservations WHERE salle_id = \" + salle.id, function (err2, resas) {\nC036 [security/majeure] src/routes/reservations.js:20 LEARNED-75 : req.body.debut et req.body.fin sont passés à moment() sans format strict alors que package.json fige moment 2.24.0 (< 2.29.4, CVE-2022-31129, ReDoS dans le parsing RFC 2822). Une seule requête POST /api/reservations avec une longue chaîne bloque la boucle d'événements et donc toute l'API. Il suffit d'être « authentifié », ce qui ne demande aucun prérequis puisque authentifier se contente de jwt.decode (F010) : n'importe qui peut forger un jeton. | extrait : const debut = moment(req.body.debut);\nC037 [a11y/mineure] src/templates/confirmation.html:7 LEARNED-16 : Ce tableau sert uniquement à la mise en page mais n'a pas `role=\"presentation\"`, les lecteurs d'écran l'annoncent donc comme un tableau de données. | extrait : <table width=\"600\" cellpadding=\"0\" cellspacing=\"0\" align=\"center\" style=\"background:#ffffff;\">\nC038 [a11y/mineure] src/templates/confirmation.html:15 LEARNED-16 : Le titre principal du message est un `<p>` stylé en gras grande taille au lieu d'un élément de titre, il n'est donc pas exposé comme titre. | extrait : <p style=\"font-size:20px;font-weight:bold;\">Réservation n°{{numero}}</p>\nC039 [security/mineure] Dockerfile:1 SEC-17 : L'image de base `node:latest` n'est pas figée : les builds ne sont pas reproductibles et une montée de version majeure ou une image compromise peut s'introduire silencieusement. | extrait : FROM node:latest\nC040 [security/mineure] Dockerfile:8 LEARNED-64 : Le conteneur démarre le script de développement (`npm run dev`) au lieu du script de production, ce qui expose un outillage de dev (rechargement, devDependencies installées par `npm install`) sur le port 3000 publié. | extrait : CMD [\"npm\", \"run\", \"dev\"]\nC041 [security/mineure] package.json:22 OTHER : L'outil de développement `nodemon` est déclaré dans `dependencies` au lieu de `devDependencies`, donc installé en production par `npm install` avec toute sa chaîne de dépendances (cross-spawn, etc.) et sa surface d'attaque. | extrait : \"nodemon\": \"2.0.2\"\nC042 [security/mineure] src/routes/auth.js:15 SEC-08 : Les champs de req.body sont utilisés sans validation de type ni de longueur ; un `motDePasse` absent fait lever une exception dans `hacher`. | extrait : const { email, motDePasse, association, telephone } = req.body;\nC043 [security/mineure] src/routes/auth.js:27 LEARNED-14 : Les routes /login, /register et /mot-de-passe-oublie n'ont aucune limitation de débit, d'où un risque de brute force et de spam d'e-mails. | extrait : router.post(\"/login\", function (req, res, next) {\nC044 [security/mineure] src/routes/auth.js:34 LEARNED-37 : Les messages d'erreur distincts de /login permettent d'énumérer les comptes existants par e-mail. | extrait : res.status(401).json({ erreur: existe ? \"Mot de passe incorrect\" : \"Aucun compte pour cet e-mail\" })\nC045 [security/mineure] src/routes/auth.js:38 LEARNED-24 : Le JWT est signé sans option `expiresIn`, donc il n'expire jamais et ne peut être révoqué que en changeant SECRET. | extrait : const jeton = jwt.sign({ id: utilisateur.id, email: utilisateur.email, role: utilisateur.role }, SEC\nC046 [security/mineure] src/routes/auth.js:45 LEARNED-76 : Le jeton de réinitialisation n'est ni enregistré ni vérifié, et l'e-mail est envoyé à n'importe quelle adresse sans contrôle d'existence du compte, d'où un envoi de mails arbitraires et un flux inopérant. | extrait : mail.reinitialisation(req.body.email, jeton);\nC047 [security/mineure] src/routes/export.js:21 LEARNED-58 : Les champs saisis par les utilisateurs comme `l.motif` sont écrits dans le CSV sans guillemets ni neutralisation des préfixes = + - @, d'où une injection de formule à l'ouverture dans Excel et un CSV cassé par les `;` ou sauts de ligne. | extrait : csv = csv + [l.id, l.salle_id, l.utilisateur_id, l.debut, l.fin, l.motif, l.statut, l.tarif].join(\";\nC048 [security/mineure] src/routes/reservations.js:20 SEC-08 : Les champs debut, fin, salle_id et motif de req.body ne sont validés ni en type ni en longueur : une date invalide donne un NaN qui passe le contrôle des 72 h (toISOString renvoie null), et fin avant debut est accepté. | extrait : const debut = moment(req.body.debut);\nC049 [security/mineure] src/routes/reservations.js:26 LEARNED-23 : La route POST / ne limite ni le nombre de réservations par utilisateur ni les chevauchements sur une même salle, donc un seul compte peut bloquer tous les créneaux d'une salle. | extrait : \"INSERT INTO reservations (salle_id, utilisateur_id, debut, fin, motif) VALUES (?, ?, ?, ?, ?)\",\nC050 [security/mineure] src/server.js:23 SEC-08 : La limite de corps de 50 Mo sur bodyParser.json et urlencoded permet à un client d'envoyer de gros corps et de consommer la mémoire du serveur. | extrait : app.use(bodyParser.json({ limit: \"50mb\" }));\nC051 [security/mineure] src/server.js:36 OTHER : La route publique /api/sante expose la version de l'application et de Node, ce qui aide un attaquant à cibler des vulnérabilités connues. | extrait : res.json({ statut: \"ok\", version: require(\"../package.json\").version, node: process.version });\nC052 [green/mineure] Dockerfile:1 OTHER : L'image de base `node:latest` est une image Debian complète, volumineuse et non épinglée, donc lourde à télécharger et non reproductible. | extrait : FROM node:latest\nC053 [green/mineure] Dockerfile:4 OTHER : Le `COPY . .` placé avant `npm install` copie tout le contexte (node_modules locaux, .env, exports) dans l'image et invalide le cache de la couche d'installation à chaque modification de code. | extrait : COPY . .\nC054 [green/mineure] Dockerfile:5 GREEN-07 : `npm install` installe aussi les devDependencies dans l'image de production, ce qui alourdit l'image et son transfert. | extrait : RUN npm install\nC055 [green/mineure] Dockerfile:8 OTHER : Le conteneur démarre avec le script `dev` (probablement avec rechargement à chaud/watchers), qui consomme du CPU et de la mémoire inutilement en production. | extrait : CMD [\"npm\", \"run\", \"dev\"]\nC056 [green/mineure] package.json:22 GREEN-07 : nodemon, outil de rechargement réservé au développement (script `dev`), est déclaré dans `dependencies` et sera donc installé et embarqué en production. | extrait : \"nodemon\": \"2.0.2\",\nC057 [green/mineure] src/db.js:27 LEARNED-38 : La table reservations a des colonnes salle_id, utilisateur_id et debut (filtre/tri temporel) sans aucun CREATE INDEX, ce qui impose un parcours complet de la table à chaque requête. | extrait : db.run(`CREATE TABLE IF NOT EXISTS reservations (\nC058 [green/mineure] src/jobs/rappels.js:1 GREEN-05 : moment, bibliothèque lourde, n'est utilisé que pour un calcul de différence d'heures (ligne 12) dans verifier(). | extrait : const moment = require(\"moment\");\nC059 [green/mineure] src/jobs/rappels.js:23 GREEN-12 : demarrer() lance verifier() toutes les 10 s, ce qui rescanne toute la table reservations alors qu'un rappel à la veille n'a besoin que d'une vérification peu fréquente. | extrait : setInterval(verifier, 10 * 1000);\nC060 [green/mineure] src/routes/auth.js:29 GREEN-13 : La requête de `/login` utilise `SELECT *` alors que seuls `id`, `email` et `role` servent à signer le jeton, et tout l'objet `utilisateur` est ensuite lu en base puis renvoyé dans la réponse JSON. | extrait : SELECT * FROM utilisateurs WHERE email = '\nC061 [green/mineure] src/routes/export.js:21 GREEN-14 : La concaténation répétée de la chaîne csv dans la boucle sur toutes les réservations recrée une chaîne de plus en plus grande et alourdit mémoire et CPU. | extrait : csv = csv + [l.id, l.salle_id, l.utilisateur_id, l.debut, l.fin, l.motif, l.statut, l.tarif].join(\";\nC062 [green/mineure] src/routes/export.js:23 LEARNED-77 : Le CSV et le zip sont régénérés à chaque appel de /archive, écrits sur le disque via writeFileSync (bloquant) et jamais supprimés, donc ils s'accumulent dans exports/. | extrait : fs.writeFileSync(path.join(DOSSIER, nom + \".csv\"), csv);\nC063 [green/mineure] src/routes/export.js:33 OTHER : La route /fichier lit tout le fichier en mémoire de façon synchrone (bloquant la boucle d'événements) avant de l'envoyer avec res.send, sans flux ni en-têtes de cache. | extrait : const contenu = fs.readFileSync(fichier);\nC064 [green/mineure] src/routes/reservations.js:2 GREEN-05 : La bibliothèque lourde `moment` est importée uniquement pour parser deux dates, calculer un écart en heures et appeler `toISOString()` dans la route POST. | extrait : const moment = require(\"moment\");\nC065 [green/mineure] src/routes/salles.js:17 LEARNED-61 : lodash n'est importé que pour un tri sur le résultat d'une requête SQL (_.sortBy), ce qui peut se faire en base. | extrait : res.json(_.sortBy(salles, \"nom\"));\nC066 [green/mineure] src/routes/salles.js:25 LEARNED-60 : La recherche utilise un LIKE à joker initial construit depuis q, ce qui force un parcours complet de la table salles sans LIMIT à chaque appel. | extrait : db.all(\"SELECT * FROM salles WHERE nom LIKE '%\" + q + \"%'\", function (err, salles) {\nC067 [green/mineure] src/server.js:21 GREEN-16 : Aucun middleware de compression (gzip/brotli) n'est déclaré dans l'application Express, donc les réponses JSON (liste des salles avec leurs réservations) sont envoyées non compressées. | extrait : app.use(cors({ origin: \"*\", credentials: true }));\nC068 [green/mineure] src/server.js:22 OTHER : Le logger morgan en format \"dev\" écrit une ligne console à chaque requête, y compris sur /api/sante, ce qui coûte des E/S inutiles en production. | extrait : app.use(morgan(\"dev\"));\nC069 [security/mineure] src/server.js:23 OTHER : La limite de corps à 50 Mo sur bodyParser.json et urlencoded permet de faire parser et mettre en mémoire d'énormes payloads pour une API dont les corps sont de petits JSON. | extrait : app.use(bodyParser.json({ limit: \"50mb\" }));\nC070 [security/mineure] src/server.js:28 GREEN-16 : Le dossier exports est servi sans option de cache (`maxAge`) et avec serveIndex qui régénère un listing du répertoire à chaque requête. | extrait : app.use(\"/exports\", express.static(path.join(__dirname, \"../exports\")), serveIndex(path.join(__dirna\nC071 [security/mineure] src/utils/mail.js:20 OTHER : La fonction bienvenue sérialise et journalise l'objet utilisateur complet à chaque création de compte, ce qui consomme du CPU et du stockage de logs sans utilité. | extrait : console.log(\"Nouveau compte :\", JSON.stringify(utilisateur));\nC072 [green/mineure] src/utils/mail.js:26 OTHER : La fonction confirmation relit de façon synchrone le même gabarit confirmation.html sur le disque à chaque envoi, ce qui bloque la boucle d'événements et refait des E/S inutiles. | extrait : const modele = fs.readFileSync(path.join(__dirname, \"../templates/confirmation.html\"), \"utf8\");\nC073 [green/mineure] package.json:23 GREEN-06 : La dépendance `request` (bibliothèque HTTP dépréciée, avec un arbre de sous-dépendances lourd) est déclarée mais n'est importée nulle part dans src/. Elle est quand même installée dans l'image Docker à chaque build. | extrait : \"request\": \"2.88.0\"\nC074 [green/mineure] src/server.js:4 GREEN-06 : `body-parser` est déclaré et importé séparément alors qu'Express 4.16 fournit déjà `express.json()` et `express.urlencoded()`. C'est une dépendance en double dans le manifeste et l'image. | extrait : const bodyParser = require(\"body-parser\");",
+  "response": {
+    "groups": [
+      {
+        "ids": [
+          "C001",
+          "C002",
+          "C003",
+          "C013"
+        ],
+        "axis": "security",
+        "severity": "critique",
+        "description": "Le fichier `.env` est commité avec les secrets de production (JWT_SECRET, SMTP_PASSWORD), et le même mot de passe SMTP est recopié en dur comme valeur de repli dans `src/utils/mail.js:10`.",
+        "fix": "Retirer `.env` du dépôt et de l'historique (git filter-repo), l'ajouter au `.gitignore`, fournir un `.env.example` sans valeurs, supprimer la valeur de repli dans mail.js (échouer au démarrage si la variable manque), puis changer le secret JWT et le mot de passe SMTP."
+      },
+      {
+        "ids": [
+          "C011",
+          "C012"
+        ],
+        "axis": "security",
+        "severity": "critique",
+        "description": "Des entrées utilisateur sont concaténées dans des requêtes SQL : `email` dans la requête de connexion (`src/routes/auth.js:29`, contournement d'authentification) et `req.query.q` dans la recherche publique (`src/routes/salles.js:25`, lecture d'autres tables par UNION).",
+        "fix": "Utiliser partout des requêtes paramétrées (`db.get(\"... WHERE email = ?\", [email])`, `db.all(\"... WHERE nom LIKE ?\", ['%' + q + '%'])`) et ne plus construire de SQL par concaténation."
+      },
+      {
+        "ids": [
+          "C022",
+          "C024"
+        ],
+        "axis": "security",
+        "severity": "critique",
+        "description": "`req.query.nom` est joint à `DOSSIER` sans contrôle, ce qui permet de sortir de `exports/` par `../` : écriture arbitraire dans `/archive` (`export.js:23`) et lecture de n'importe quel fichier, dont `.env`, dans `/fichier` (`export.js:32`). Le contrôle admin ne protège rien, car n'importe qui peut forger un jeton admin (C010).",
+        "fix": "Valider `nom` avec une liste blanche (`/^[a-z0-9_-]{1,50}$/i`), puis vérifier que `path.resolve(DOSSIER, nom)` commence bien par `path.resolve(DOSSIER) + path.sep` ; renvoyer 400 sinon."
+      },
+      {
+        "ids": [
+          "C017",
+          "C053"
+        ],
+        "axis": "security",
+        "severity": "majeure",
+        "description": "Le `COPY . .` du Dockerfile, sans `.dockerignore`, embarque `.env`, `.git`, `node_modules` et `exports` dans l'image. Comme il est placé avant `npm install`, il invalide aussi le cache de la couche d'installation à chaque modification.",
+        "fix": "Ajouter un `.dockerignore` (`.env`, `.git`, `node_modules`, `exports`), copier d'abord `package*.json`, lancer l'installation, puis faire `COPY src ./src`."
+      },
+      {
+        "ids": [
+          "C021",
+          "C060"
+        ],
+        "axis": "security",
+        "severity": "majeure",
+        "description": "La route `/login` lit la ligne utilisateur complète (`SELECT *`) et la renvoie telle quelle au client, hash MD5 du mot de passe compris (`src/routes/auth.js:29` et `:39`).",
+        "fix": "Sélectionner seulement les colonnes utiles (`id, email, role, association`) et renvoyer un objet explicite `{ id, email, role }` sans `mot_de_passe`."
+      },
+      {
+        "ids": [
+          "C030",
+          "C071"
+        ],
+        "axis": "security",
+        "severity": "majeure",
+        "description": "`bienvenue` (`src/utils/mail.js:20`) journalise l'objet utilisateur complet. Cet objet contient le mot de passe en clair transmis depuis `/register`, ainsi que l'e-mail et l'association, qui se retrouvent dans les logs à chaque inscription.",
+        "fix": "Supprimer ce `console.log`, ou ne journaliser que l'`id` au travers d'un logger à niveaux désactivé en production."
+      },
+      {
+        "ids": [
+          "C050",
+          "C069"
+        ],
+        "axis": "security",
+        "severity": "mineure",
+        "description": "La limite de corps à 50 Mo sur `bodyParser.json` et `urlencoded` (`src/server.js:23`) permet de faire analyser et garder en mémoire des charges énormes, alors que l'API n'attend que de petits JSON.",
+        "fix": "Revenir à la limite par défaut ou la réduire explicitement (`{ limit: \"100kb\" }`) sur les deux parseurs."
+      },
+      {
+        "ids": [
+          "C039",
+          "C052"
+        ],
+        "axis": "security",
+        "severity": "mineure",
+        "description": "`FROM node:latest` (`Dockerfile:1`) n'est pas figée. L'image est donc non reproductible, exposée à des changements silencieux, et lourde, car basée sur une Debian complète.",
+        "fix": "Figer une image légère et versionnée, par exemple `FROM node:20.11-alpine` (idéalement épinglée par digest)."
+      },
+      {
+        "ids": [
+          "C040",
+          "C055"
+        ],
+        "axis": "security",
+        "severity": "mineure",
+        "description": "Le conteneur démarre avec `npm run dev` (`Dockerfile:8`). L'outillage de développement (nodemon et ses watchers) tourne donc en production, ce qui élargit la surface d'attaque et consomme du CPU et de la mémoire pour rien.",
+        "fix": "Remplacer par `CMD [\"node\", \"src/server.js\"]` (ou `npm start` avec un script de production)."
+      },
+      {
+        "ids": [
+          "C041",
+          "C056"
+        ],
+        "axis": "green",
+        "severity": "mineure",
+        "description": "`nodemon`, outil réservé au développement, est déclaré dans `dependencies` (`package.json:22`). Il est donc installé en production avec toute sa chaîne de dépendances.",
+        "fix": "Déplacer `nodemon` dans `devDependencies` et installer en production avec `npm ci --omit=dev`."
+      },
+      {
+        "ids": [
+          "C007",
+          "C073"
+        ],
+        "axis": "green",
+        "severity": "mineure",
+        "description": "La dépendance `request` (`package.json:23`), dépréciée et au lourd arbre de sous-dépendances, n'est importée nulle part dans `src/`, mais elle est installée à chaque build.",
+        "fix": "Supprimer `request` du `package.json` (et du lockfile une fois celui-ci ajouté)."
+      },
+      {
+        "ids": [
+          "C058",
+          "C064"
+        ],
+        "axis": "green",
+        "severity": "mineure",
+        "description": "La bibliothèque lourde `moment` est importée dans `src/jobs/rappels.js:1` et `src/routes/reservations.js:2` seulement pour analyser des dates et calculer des écarts en heures.",
+        "fix": "Remplacer par `Date` natif (`(new Date(fin) - new Date(debut)) / 36e5`, `toISOString()`) et retirer `moment` du manifeste, ce qui supprime aussi la version vulnérable."
+      },
+      {
+        "ids": [
+          "C042",
+          "C048"
+        ],
+        "axis": "security",
+        "severity": "mineure",
+        "description": "Les champs de `req.body` ne sont validés ni en type ni en longueur, ni dans `/register` (`auth.js:15`, exception si `motDePasse` manque) ni dans `POST /reservations` (`reservations.js:20`, date invalide qui passe le contrôle des 72 h, `fin` antérieure à `debut` acceptée).",
+        "fix": "Ajouter une validation par schéma (zod ou joi) sur ces routes : types, longueurs maximales, dates ISO strictes, `fin > debut`, et renvoyer 400 en cas d'échec."
+      }
+    ],
+    "severity_changes": [
+      {
+        "id": "C023",
+        "severity": "critique",
+        "reason": "Le barème classe l'injection de commande en critique. Le prérequis « admin » n'en est pas un, puisque `authentifier` se contente de `jwt.decode` (C010) et que n'importe qui peut forger un jeton admin."
+      },
+      {
+        "id": "C028",
+        "severity": "critique",
+        "reason": "Ce sont des fichiers sensibles servis publiquement, avec listage : les exports contiennent toutes les réservations (utilisateurs, motifs, tarifs) et sont accessibles sans authentification."
+      },
+      {
+        "id": "C049",
+        "severity": "majeure",
+        "reason": "C'est une ressource partagée épuisable par un seul compte (tous les créneaux d'une salle), cas que le barème classe en majeure."
+      },
+      {
+        "id": "C034",
+        "severity": "mineure",
+        "reason": "L'absence de pagination n'est pas un cas majeur du barème. Le problème majeur de cette route est le N+1 (C035), déjà signalé à part."
+      },
+      {
+        "id": "C033",
+        "severity": "mineure",
+        "reason": "Un export d'archive charge par nature toute la table, et la route est rare, réservée à l'admin. Ce n'est ni un N+1 ni un gaspillage sur une route fréquente."
+      }
+    ],
+    "not_findings": [
+      {
+        "id": "C070",
+        "reason": "Les middlewares statiques envoient ETag/Last-Modified par défaut, donc l'absence de `maxAge` n'est pas un gaspillage. Le reste (serveIndex sur exports) est un corollaire de C028, qui a la même correction : retirer le service public et le listage."
+      }
+    ]
+  },
+  "error": null
+}

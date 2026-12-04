@@ -1,0 +1,76 @@
+{
+  "label": "consolidate",
+  "backend": "claude",
+  "model": "opus",
+  "tools": null,
+  "seconds": 19.8,
+  "cost_usd": 0.1049,
+  "prompt": "Tu consolides le rapport d'audit d'un dépôt (accessibilité, sécurité, green IT). Les constats ci-dessous sont tous vérifiés dans le code, mais ils ont été produits fichier par fichier : une même cause racine apparaît souvent plusieurs fois.\n\n1. `groups` : regroupe les constats qui ont la MÊME cause racine (même problème sur plusieurs lignes ou fichiers ; une dépendance signalée dans le manifeste et à son import ; un secret dans un fichier de config et dans le code qui le lit ; une même configuration signalée dans deux axes). Ne regroupe pas deux problèmes différents qui partagent seulement un fichier ou un thème. Pour chaque groupe (au moins 2 ids) : un seul axe (celui de l'impact principal), la sévérité selon le barème, une `description` d'une ou deux phrases qui couvre tous les emplacements, et une `fix` concrète.\n2. `severity_changes` : pour un constat NON regroupé dont la sévérité contredit le barème, donne la sévérité juste et la raison. N'en mets pas si la sévérité est défendable.\n3. `not_findings` : les constats que le barème exclut EXPLICITEMENT de leur axe (bonne pratique sans critère WCAG A/AA en échec, mise en cache présentée comme un gaspillage, erreur avalée sans impact de sécurité, corollaire d'un autre constat qui a la même correction). Sois strict : dans le doute, garde le constat.\nNe crée aucun constat et n'invente aucun emplacement. Écris en français.\n\nBarème de sévérité :\nAccessibilité :\n- critique : un utilisateur est bloqué : action inutilisable au clavier (div/span cliquable), focus visible supprimé sans remplacement sur les liens et boutons, formulaire essentiel inutilisable au lecteur d'écran.\n- majeure : champ sans label, image porteuse de sens sans alt, contraste de texte < 4.5:1, `lang` absent, zoom bloqué, information essentielle donnée par la couleur seule, contenu animé sans pause.\n- mineure : hiérarchie de titres, lien générique (le contexte du même `<li>`/paragraphe suffit à WCAG 2.4.4), iframe sans title, image décorative sans `alt=\"\"`, landmarks, faux bouton `<a href=\"#\">` activable à Entrée, titre de page non distinctif.\n- Un élément masqué (`display:none`, `hidden`) n'a pas d'impact a11y. Une bonne pratique absente sans critère WCAG A/AA en échec n'est pas un constat. Un lien ou une route inexistante (bug fonctionnel) n'est pas de l'a11y.\n\nSécurité :\n- critique : exploitable sans prérequis avec un impact grave : injection SQL/commande, eval ou désérialisation sur une entrée, path traversal, XSS atteinte par une entrée ou l'URL, secret de production commité (.env, clé privée, mot de passe), contournement d'authentification, fichiers sensibles servis publiquement.\n- majeure : exploitable sous condition ou impact limité : IDOR, hash MD5/SHA1 de mot de passe, CSRF sur une action sensible, CORS `*` avec credentials, dépendance avec un avis élevé dans un composant utilisé, cookie de session non protégé, ressource partagée épuisable par un seul compte, stack traces renvoyées au client.\n- mineure : durcissement : en-têtes absents (CSP, HSTS), SRI, lockfile, Docker en root, rate limit absent sur la connexion, validation de type/longueur sans exploit, jeton prévisible jamais utilisé, compte de démo dans un script de seed, JWT trop long.\n- Un constat sécurité nomme un déclencheur contrôlé par l'attaquant, un chemin atteignable et un impact concret dans CE dépôt ; sinon mineure au plus. Une erreur avalée sans impact de sécurité n'est pas un constat sécurité.\n\nGreen IT :\n- critique : gaspillage massif et permanent seulement : boucle de requêtes sans fin (effet sans dépendances qui recharge), plusieurs Mo téléchargés à chaque page sans usage.\n- majeure : image ou vidéo > 1 Mo affichée, polling < 10 s, requête N+1 (réseau ou SQL) sur une route fréquente, bibliothèque lourde envoyée au navigateur pour un usage trivial, widget ou carte chargé sur toutes les pages sans être affiché, dossier de build commité.\n- mineure : image de 200 Ko à 1 Mo, polling de 10 à 60 s ou qui continue onglet masqué, dépendance lourde côté serveur, compression ou cache HTTP absents, `SELECT *` sur peu de colonnes, lazy-loading absent hors écran, polices tierces, `console.log`.\n- Les middlewares statiques envoient ETag/Last-Modified par défaut (pas de « retéléchargé à chaque visite »). Pas de lazy-loading au-dessus de la ligne de flottaison. Mettre en cache est un gain, pas un problème.\n\nConstats :\nC001 [a11y/majeure] index.html:2 A11Y-04 : `<html>` sans attribut `lang`. | extrait : <html>\nC002 [a11y/majeure] index.html:13 A11Y-01 : Image sans attribut `alt`. | extrait : <img src=\"img/logo.png\" class=\"logo\">\nC003 [green/majeure] img/devanture.png GREEN-01 : Image de 4.0 Mo en PNG. | extrait : \nC004 [security/mineure] index.html:9 SEC-18 : Script tiers chargé depuis un CDN sans `integrity` (SRI). | extrait : <script src=\"https://code.jquery.com/jquery-3.7.1.js\"></script>\nC005 [green/mineure] img/logo.png GREEN-01 : Image de 0.8 Mo en PNG. | extrait : \nC006 [green/mineure] index.html:7 GREEN-08 : Police chargée depuis Google Fonts (requêtes tierces, RGPD). | extrait : <link rel=\"stylesheet\" href=\"https://fonts.googleapis.com/css2?family=Playfair+Display:wght@100..900\nC007 [a11y/critique] index.html:40 A11Y-07 : Le bouton « Commander » est un <div> cliquable sans role, sans tabindex et sans gestion clavier, donc inutilisable au clavier et au lecteur d'écran. | extrait : <div class=\"bouton\" onclick=\"ouvrirCommande()\">Commander</div>\nC008 [a11y/critique] style.css:64 A11Y-09 : La règle `input:focus, button:focus { outline: none; }` supprime l'indicateur de focus des champs et boutons sans style de remplacement, ce qui bloque la navigation au clavier. | extrait : outline: none;\nC009 [security/critique] script.js:13 SEC-06 : Le paramètre d'URL `prenom` est concaténé sans échappement puis injecté via innerHTML, ce qui permet une XSS réfléchie avec un lien du type index.html?prenom=<img src=x onerror=...>. | extrait : document.getElementById(\"message-accueil\").innerHTML =\nC010 [a11y/majeure] index.html:49 A11Y-02 : Le champ e-mail de la newsletter n'a pour seul label que son placeholder, sans <label>, aria-label ni aria-labelledby. | extrait : <input type=\"email\" name=\"email\" placeholder=\"Votre e-mail\">\nC011 [a11y/majeure] style.css:28 A11Y-12 : Le texte `.slogan` (#c9bfb3) sur le fond de page #fffaf2 a un contraste d'environ 1,74:1, très inférieur à 4,5:1. Le conteneur `header` n'a pas de fond propre, donc le fond est bien celui du body. | extrait : color: #c9bfb3;\nC012 [a11y/majeure] style.css:78 LEARNED-08 : Le texte `.mentions` du pied de page (#d8d0c6) sur le fond #fffaf2 (le `footer` n'a pas de fond propre) a un contraste d'environ 1,47:1, très inférieur à 4,5:1. | extrait : color: #d8d0c6;\nC013 [green/majeure] index.html:9 GREEN-05 : jQuery est chargé en version non minifiée, de façon bloquante dans le <head>, alors que index.html n'en utilise aucune API (le seul handler est un onclick natif `ouvrirCommande()`). | extrait : <script src=\"https://code.jquery.com/jquery-3.7.1.js\"></script>\nC014 [green/majeure] script.js:31 GREEN-05 : jQuery est embarqué dans le navigateur pour seulement 3 usages triviaux (.text, .removeAttr, .on) dans rafraichirStatut, ouvrirCommande et le handler de #form-newsletter. | extrait : $(\"#statut-ouverture\").text(data.ouvert ? \"Ouvert en ce moment\" : \"Fermé en ce moment\");\nC015 [green/majeure] script.js:59 GREEN-12 : rafraichirStatut() refait un fetch de horaires.json chaque seconde, y compris onglet masqué, alors que les horaires d'ouverture changent très rarement. | extrait : setInterval(rafraichirStatut, 1000);\nC016 [a11y/mineure] index.html:24 A11Y-06 : Saut de niveau de titre : le h1 est suivi directement d'un h4 pour « Bienvenue ». | extrait : <h4>Bienvenue</h4>\nC017 [a11y/mineure] index.html:33 LEARNED-01 : Le statut d'ouverture est modifié par JS après chargement, mais l'élément n'a ni role=\"status\" ni aria-live, donc le changement n'est pas annoncé. | extrait : <p id=\"statut-ouverture\">Chargement…</p>\nC018 [a11y/mineure] index.html:40 LEARNED-02 : Le contrôle qui révèle #panneau-commande n'expose ni aria-expanded ni aria-controls. | extrait : <div class=\"bouton\" onclick=\"ouvrirCommande()\">Commander</div>\nC019 [a11y/mineure] index.html:49 LEARNED-46 : Le champ e-mail collecte une donnée personnelle sans attribut autocomplete. | extrait : <input type=\"email\" name=\"email\" placeholder=\"Votre e-mail\">\nC020 [a11y/mineure] index.html:56 LEARNED-03 : Le conteneur de carte rempli par un script n'a ni nom accessible ni alternative textuelle (adresse ou lien) à proximité. | extrait : <div id=\"carte\"></div>\nC021 [security/mineure] index.html:9 LEARNED-04 : La page charge jQuery depuis un CDN tiers et des polices Google, et exécute un gestionnaire inline (onclick), sans aucune Content-Security-Policy (meta http-equiv) : rien ne limite l'impact d'un script tiers compromis ou d'une XSS. | extrait : <script src=\"https://code.jquery.com/jquery-3.7.1.js\"></script>\nC022 [security/mineure] script.js:60 LEARNED-47 : chargerCarte() est appelée automatiquement au chargement et injecte le script Google Maps, ce qui transmet l'IP du visiteur à Google sans clic ni consentement. | extrait : chargerCarte();\nC023 [green/mineure] index.html:7 LEARNED-67 : L'URL Google Fonts demande trois familles, dont Playfair Display sur toute la plage 100..900 et Roboto en 6 graisses, ce qui multiplie les fichiers de police téléchargés. | extrait : family=Playfair+Display:wght@100..900&family=Lobster&family=Roboto:wght@100;300;400;500;700;900\nC024 [green/mineure] index.html:20 GREEN-02 : La photo de devanture est servie en PNG, format inadapté à une photographie alors que WebP ou AVIF réduirait fortement les octets transférés (idem pour img/logo.png, qui pourrait être en SVG ou WebP). | extrait : <img src=\"img/devanture.png\" alt=\"La devanture de la boulangerie, rue des Lilas\">\nC025 [green/mineure] script.js:60 LEARNED-50 : Le SDK Google Maps est chargé immédiatement au chargement de la page via chargerCarte(), alors que la carte (plan d'accès) n'est pas en haut de page. | extrait : chargerCarte();\nC026 [green/mineure] style.css:24 LEARNED-49 : La règle `.logo` affiche l'image à 120 px de large alors que `img/logo.png` pèse environ 794 Ko, ce qui est très surdimensionné pour cet affichage. | extrait :   width: 120px;\nC027 [security/mineure] README.md:10 LEARNED-68 : La commande de lancement sert la racine du dépôt en statique, donc /.git/ (config, objets, historique), README.md et tous les fichiers du projet sont téléchargeables par quiconque atteint le port. Avec http.server, tout l'historique git peut être reconstruit. Le README précise bien « ne pas déployer », d'où la sévérité mineure. | extrait : python -m http.server 8080",
+  "response": {
+    "groups": [
+      {
+        "ids": [
+          "C013",
+          "C014"
+        ],
+        "axis": "green",
+        "severity": "majeure",
+        "description": "jQuery 3.7.1 est chargé en version non minifiée et bloquante dans le <head> d'index.html (ligne 9), alors que script.js ne s'en sert que pour trois appels triviaux (.text, .removeAttr, .on) dans rafraichirStatut, ouvrirCommande et le handler de #form-newsletter.",
+        "fix": "Supprimer la balise <script> jQuery d'index.html et remplacer les trois appels de script.js par leurs équivalents natifs : textContent, removeAttribute et addEventListener."
+      },
+      {
+        "ids": [
+          "C003",
+          "C024"
+        ],
+        "axis": "green",
+        "severity": "majeure",
+        "description": "La photo de devanture img/devanture.png, affichée dans index.html:20, pèse 4,0 Mo parce qu'elle est servie en PNG, un format inadapté à une photographie.",
+        "fix": "Convertir la photo en WebP ou AVIF, la redimensionner à sa taille d'affichage réelle et proposer des variantes via srcset/sizes, pour viser moins de 200 Ko."
+      },
+      {
+        "ids": [
+          "C005",
+          "C026"
+        ],
+        "axis": "green",
+        "severity": "mineure",
+        "description": "Le logo img/logo.png pèse environ 0,8 Mo alors que la règle .logo de style.css:24 ne l'affiche qu'à 120 px de large.",
+        "fix": "Fournir le logo en SVG, ou en WebP redimensionné à 120 px (et 240 px pour les écrans haute densité), pour qu'il pèse quelques Ko."
+      },
+      {
+        "ids": [
+          "C006",
+          "C023"
+        ],
+        "axis": "green",
+        "severity": "mineure",
+        "description": "index.html:7 charge depuis Google Fonts trois familles de polices, dont Playfair Display sur toute la plage 100..900 et Roboto en 6 graisses. Cela ajoute des requêtes tierces et multiplie les fichiers de police téléchargés.",
+        "fix": "Héberger les polices localement en WOFF2, ne garder que les familles et graisses réellement utilisées (ou passer à une pile de polices système) et ajouter font-display: swap."
+      },
+      {
+        "ids": [
+          "C022",
+          "C025"
+        ],
+        "axis": "green",
+        "severity": "mineure",
+        "description": "chargerCarte() est appelée automatiquement au chargement (script.js:60). Elle injecte le SDK Google Maps pour une carte située hors du haut de page, et transmet au passage l'IP du visiteur à Google sans clic ni consentement.",
+        "fix": "Charger le SDK seulement au clic sur un bouton « Afficher la carte » ou quand le conteneur #carte devient visible (IntersectionObserver), et afficher en attendant l'adresse en texte avec un lien vers la carte."
+      },
+      {
+        "ids": [
+          "C011",
+          "C012"
+        ],
+        "axis": "a11y",
+        "severity": "majeure",
+        "description": "Deux textes gris clair sont posés sur le fond de page #fffaf2 avec un contraste très inférieur à 4,5:1 : .slogan (#c9bfb3, environ 1,74:1, style.css:28) et .mentions (#d8d0c6, environ 1,47:1, style.css:78).",
+        "fix": "Foncer les couleurs de .slogan et de .mentions pour atteindre au moins 4,5:1 sur #fffaf2, par exemple #6b5f53 ou plus foncé."
+      }
+    ],
+    "severity_changes": [],
+    "not_findings": []
+  },
+  "error": null
+}

@@ -15,6 +15,19 @@ Hackathon Epitech × onepoint. Un workflow d'agents qui audite seul un dépôt d
 
 Chaque dossier contient aussi `findings.json` (même contenu, exploitable par machine). Notes et scores de tous les dépôts : [reports/README.md](reports/README.md).
 
+**Prompts et résultats des agents** : `reports/<dépôt>/raw/` contient un fichier JSON par appel LLM, dans l'ordre d'exécution. Chaque fichier contient :
+- le `label` de l'appel, qui indique son rôle :
+  - `audit-<axe>-<fichier>` : un appel de l'auditeur ;
+  - `crossfile` : le contrôle de cohérence entre fichiers ;
+  - `critic-<axe>` : un agent critique ;
+  - `consolidate` : la consolidation finale ;
+- le modèle et les outils autorisés ;
+- le **prompt exact** envoyé ;
+- la **réponse brute** du modèle, avant la vérification des extraits ;
+- la durée et le coût.
+
+Les secrets y sont masqués comme dans les rapports.
+
 ## Le workflow
 
 Fusion des workflows de Leo (`leo-audit`) et de Guillaume (`audit-agents-gaulaume`). Le comparatif détaillé et les choix sont dans [COMPARAISON.md](COMPARAISON.md).
