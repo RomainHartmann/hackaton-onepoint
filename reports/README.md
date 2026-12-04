@@ -9,4 +9,4 @@ Produits par `agent/improve.py`. Détail de la méthode dans chaque rapport.
 | [audit-02-api-node](audit-02-api-node/report.md) | **C** (52) | 60 | 78 (0 critiques) | 0 (7 critiques) | 78 (0 critiques) |
 | [audit-04-spa-react](audit-04-spa-react/report.md) | **E** (14) | 66 | 2 (2 critiques) | 15 (3 critiques) | 25 (1 critiques) |
 | [audit-05-piscine](audit-05-piscine/report.md) | **A** (86) | 18 | 83 (0 critiques) | 79 (0 critiques) | 96 (0 critiques) |
-| [audit-finale](audit-finale/report.md) | **D** (36) | 51 | 44 (1 critiques) | 0 (5 critiques) | 63 (0 critiques) |
+| [audit-finale](audit-finale/report.md) | **D** (32) | 59 | 37 (1 critiques) | 0 (5 critiques) | 59 (0 critiques) |

@@ -4,116 +4,104 @@
     "files": 20,
     "llm_calls": 29,
     "llm_failed": 0,
-    "dropped_unverified": 1,
+    "dropped_unverified": 0,
     "regex_hints": 23,
     "discarded": [
       {
         "line": 10,
         "rule": "GREEN-05",
-        "reason": "axios est une dépendance côté serveur (app Express/EJS, rien n'est envoyé au navigateur). Ce fichier seul ne permet pas de compter ses usages réels, donc rien de concret à signaler.",
+        "reason": "axios est une dépendance serveur légère. Le package.json ne permet pas de compter ses usages réels, donc rien de concret à signaler.",
         "file": "package.json",
         "axis": "green"
       },
       {
         "line": 15,
         "rule": "GREEN-05",
-        "reason": "moment est utilisé côté serveur (rendu EJS), pas livré au navigateur. Son usage réel n'est pas vérifiable depuis package.json, et une dépendance lourde côté serveur reste au mieux mineure et spéculative.",
+        "reason": "moment est côté serveur (dépendance serveur, mineure au mieux). Son usage réel (require dans server.js, routes ou vues) n'est pas visible dans ce fichier, et signaler sans compter les imports serait une supposition.",
         "file": "package.json",
         "axis": "green"
       },
       {
         "line": 76,
+        "reason": "Piste outline-none retenue comme constat réel (A11Y-09), pas écartée.",
         "rule": "outline-none",
-        "reason": "Retenu comme constat A11Y-09 (pas de style de remplacement) : voir findings.",
         "file": "public/css/style.css",
         "axis": "a11y"
       },
       {
         "line": 45,
+        "reason": "Piste retenue : aucun fond défini sur body/.trajet, le fond blanc est bien celui de la page (constat A11Y-12).",
         "rule": "low-contrast-inherited-bg",
-        "reason": "Confirmé : `.trajet` n'a pas de fond, donc le fond est bien blanc ; retenu comme constat A11Y-12.",
         "file": "public/css/style.css",
         "axis": "a11y"
       },
       {
-        "line": 17,
-        "rule": "sql-concat",
-        "reason": "Même problème d'injection SQL que celui signalé l.18 : l'entrée utilisateur `ville` est concaténée à la ligne suivante, un seul constat est conservé.",
-        "file": "routes/trajets.js",
-        "axis": "security"
+        "line": 12,
+        "rule": "select-star",
+        "reason": "Gardé comme constat mineur GREEN-13 : la ligne entière est mise en session, ce qui dépasse le besoin réel.",
+        "file": "routes/compte.js",
+        "axis": "green"
       },
       {
         "line": 38,
         "rule": "select-star",
-        "reason": "`SELECT * FROM commentaires WHERE trajet_id = ?` porte sur une table de peu de colonnes (trajet_id, auteur, texte), filtrée par clé paramétrée : impact négligeable.",
+        "reason": "SELECT * sur la table commentaires, qui a peu de colonnes (id, trajet_id, auteur, texte) et est filtrée par trajet_id : impact négligeable.",
         "file": "routes/trajets.js",
         "axis": "green"
       },
       {
         "line": 3,
         "rule": "full-lib-import",
-        "reason": "Import côté serveur, donc non envoyé au navigateur ; signalé seulement en mineure (GREEN-05) puisqu'il n'y a qu'un seul usage.",
+        "reason": "Repris dans le constat GREEN-05 sur moment (usage unique), pas de doublon.",
         "file": "routes/trajets.js",
+        "axis": "green"
+      },
+      {
+        "line": 9,
+        "reason": "Doublon du constat ligne 9 déjà retenu (placeholder seul = pas de label), signalé une seule fois sous A11Y-02 au lieu de A11Y-03.",
+        "rule": "A11Y-03",
+        "file": "views/index.ejs",
+        "axis": "a11y"
+      },
+      {
+        "line": 25,
+        "reason": "Absence d'alt déjà signalée par le scanner déterministe.",
+        "rule": "A11Y-01",
+        "file": "views/index.ejs",
+        "axis": "a11y"
+      },
+      {
+        "line": 4,
+        "rule": "img-no-lazy",
+        "reason": "L'image d'accroche est en haut de page, au-dessus de la ligne de flottaison : le lazy-loading ne s'applique pas (le format est signalé à part).",
+        "file": "views/index.ejs",
         "axis": "green"
       },
       {
         "line": 4,
         "rule": "img-no-lazy",
-        "reason": "L'image d'accroche est en haut de page (au-dessus de la ligne de flottaison) : loading=\"lazy\" n'y est pas attendu, seul son format est un problème.",
-        "file": "views/index.ejs",
-        "axis": "green"
-      },
-      {
-        "line": 22,
-        "rule": "xss-sink",
-        "reason": "Non écarté : confirmé comme vrai problème (SEC-06).",
-        "file": "views/trajet.ejs",
-        "axis": "security"
-      },
-      {
-        "line": 14,
-        "reason": "`onclick=\"reserver(<%= trajet.id %>)\"` : valeur échappée par `<%=` et id numérique issu de la base ; pas de déclencheur exploitable visible dans ce fichier.",
-        "file": "views/trajet.ejs",
-        "axis": "security"
-      },
-      {
-        "line": 16,
-        "reason": "iframe OpenStreetMap en HTTPS avec URL fixe ; l'absence de sandbox est un durcissement sans exploit concret.",
-        "file": "views/trajet.ejs",
-        "axis": "security"
-      },
-      {
-        "line": 4,
-        "rule": "GREEN-03",
-        "reason": "L'avatar est en haut de page, au-dessus de la ligne de flottaison : pas de lazy-loading à exiger. Son poids est déjà couvert par le scanner.",
+        "reason": "L'avatar du conducteur est en haut de page, au-dessus de la ligne de flottaison, donc pas de lazy-loading à exiger ; le poids des PNG est déjà couvert par le scanner.",
         "file": "views/trajet.ejs",
         "axis": "green"
-      },
-      {
-        "line": 12,
-        "rule": "no-main-landmark",
-        "reason": "Le <main> peut se trouver dans les vues qui incluent ce partiel ; l'absence dans l'en-tête seul n'est pas un défaut vérifiable ici.",
-        "file": "views/partials/entete.ejs",
-        "axis": "a11y"
       },
       {
         "line": 7,
         "rule": "stylesheet-cdn-no-sri",
-        "reason": "Même problème de SRI que le constat du scanner déterministe (l.10) pour la même source unpkg ; une feuille de style a un impact bien plus faible, pas de constat distinct.",
+        "reason": "Même cause racine que l'absence de SRI déjà signalée par le scanner ligne 10 (ressource Leaflet du même CDN unpkg) ; SEC-18 vise les scripts, et une feuille de style à version figée présente un risque moindre, à corriger en même temps que la ligne 10.",
         "file": "views/partials/entete.ejs",
         "axis": "security"
       },
       {
         "line": 8,
         "rule": "stylesheet-cdn-no-sri",
-        "reason": "Feuille de style Font Awesome depuis cdnjs sans SRI : durcissement de même nature que la SRI déjà signalée, pas de constat séparé.",
+        "reason": "Feuille de style Font Awesome à version figée sur cdnjs : SEC-18 vise les scripts, et l'absence de SRI relève de la même cause racine que le constat déjà émis ligne 10 ; pas de constat distinct.",
         "file": "views/partials/entete.ejs",
         "axis": "security"
       },
       {
         "line": 14,
-        "rule": "GREEN-03",
-        "reason": "Le logo SVG a déjà width/height et se trouve dans l'en-tête, au-dessus de la ligne de flottaison : pas de lazy-loading à exiger.",
+        "rule": "img-no-lazy",
+        "reason": "Logo SVG de 276 octets, situé dans l'en-tête au-dessus de la ligne de flottaison, avec width et height déjà renseignés : le lazy-loading n'apporterait rien.",
         "file": "views/partials/entete.ejs",
         "axis": "green"
       }
@@ -125,8 +113,8 @@
         "file": "public/js/carte.js",
         "line": 18,
         "snippet": "fetch(\"/api/reserver/\" + id, { method: \"POST\" })",
-        "description": "Aucune route POST /api/reserver/:id n'est déclarée côté serveur. Seules GET /api/places/:id et les routes de trajets/compte existent. La réservation, fonction principale d'une appli de covoiturage, est donc impossible. Le serveur répond 404, et comme le .then() recharge la page quoi qu'il arrive, l'utilisateur ne voit aucune erreur : la réservation semble ne rien faire.",
-        "fix": "Ajouter dans routes/trajets.js une route router.post(\"/api/reserver/:id\", ...) qui enregistre la réservation et répond en JSON. Côté front, vérifier response.ok avant location.reload() et afficher un message d'erreur en cas d'échec.",
+        "description": "Aucune route POST /api/reserver/:id n'est déclarée (seule GET /api/places/:id existe sous /api, et le dossier statique ne gère pas les POST). L'appel renvoie une 404, puis la page se recharge sans erreur visible : l'utilisateur croit avoir réservé mais rien n'est enregistré. La réservation d'une place, fonction centrale du covoiturage, est inutilisable.",
+        "fix": "Ajouter dans routes/trajets.js `router.post(\"/api/reserver/:id\", ...)` qui enregistre la réservation (en vérifiant la session), et ne recharger la page que si la réponse est ok (`res.ok`), sinon afficher une erreur.",
         "rule_id": "CROSS-01",
         "source": "crossfile"
       },
@@ -135,23 +123,144 @@
         "severity": "majeure",
         "file": "views/partials/entete.ejs",
         "line": 17,
-        "snippet": "<a href=\"/compte\"",
-        "description": "Le lien d'en-tête vers /compte, présent sur toutes les pages, pointe vers une route GET inexistante. Le routeur compte, monté sur /compte, ne déclare que des POST (/connexion, /mot-de-passe-oublie, /:id/profil), et le routeur trajets monté sur / n'a pas de GET /compte. L'utilisateur arrive sur une 404 et ne peut pas accéder à son espace compte.",
-        "fix": "Ajouter router.get(\"/\", ...) dans routes/compte.js pour afficher la page de compte (ou le formulaire de connexion). Sinon, faire pointer le lien vers une page existante.",
+        "snippet": "href=\"/compte\"",
+        "description": "Le routeur compte est monté sur /compte mais ne déclare aucun GET \"/\" (seulement POST /connexion, POST /mot-de-passe-oublie, POST /:id/profil), et aucun fichier statique `compte` n'existe. Le lien « compte » de l'en-tête, présent sur toutes les pages, mène à une 404 : impossible d'accéder à son espace personnel.",
+        "fix": "Ajouter `router.get(\"/\", ...)` dans routes/compte.js qui affiche la page du compte (ou redirige vers la connexion si non connecté), avec la vue correspondante.",
         "rule_id": "CROSS-01",
         "source": "crossfile"
       }
     ],
+    "profile": {
+      "langages": [
+        "CSS",
+        "HTML (EJS)",
+        "JavaScript"
+      ],
+      "frameworks": [
+        "Express"
+      ],
+      "gabarits": [
+        "EJS"
+      ],
+      "données": [
+        "SQLite"
+      ],
+      "sécurité déjà en place": [
+        "express-session"
+      ],
+      "outillage déclaré": [],
+      "conventions (fichiers)": [
+        ".gitignore"
+      ],
+      "node": null,
+      "langue du site": [
+        "non déclarée"
+      ],
+      "contexte README": [
+        "pédagogique / démo",
+        "ne pas déployer"
+      ],
+      "référentiels": {
+        "a11y": [
+          [
+            "RGAA 4.1",
+            "https://accessibilite.numerique.gouv.fr/"
+          ],
+          [
+            "WCAG 2.2 (A/AA)",
+            "https://www.w3.org/TR/WCAG22/"
+          ],
+          [
+            "MDN Accessibilité",
+            "https://developer.mozilla.org/fr/docs/Web/Accessibility"
+          ]
+        ],
+        "security": [
+          [
+            "OWASP Top 10:2025",
+            "https://top10.owasp.org/2025/"
+          ],
+          [
+            "gitleaks (secrets)",
+            "https://github.com/gitleaks/gitleaks"
+          ],
+          [
+            "Semgrep (règles du langage)",
+            "https://semgrep.dev/docs/"
+          ],
+          [
+            "OWASP Cheat Sheet Nodejs Security",
+            "https://cheatsheetseries.owasp.org/cheatsheets/Nodejs_Security_Cheat_Sheet.html"
+          ],
+          [
+            "OWASP Cheat Sheet NPM Security",
+            "https://cheatsheetseries.owasp.org/cheatsheets/NPM_Security_Cheat_Sheet.html"
+          ],
+          [
+            "OWASP Cheat Sheet Input Validation",
+            "https://cheatsheetseries.owasp.org/cheatsheets/Input_Validation_Cheat_Sheet.html"
+          ],
+          [
+            "OWASP Cheat Sheet Session Management",
+            "https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html"
+          ],
+          [
+            "OWASP Cheat Sheet Cross-Site Request Forgery Prevention",
+            "https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html"
+          ],
+          [
+            "OWASP Cheat Sheet Password Storage",
+            "https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html"
+          ],
+          [
+            "OWASP Cheat Sheet SQL Injection Prevention",
+            "https://cheatsheetseries.owasp.org/cheatsheets/SQL_Injection_Prevention_Cheat_Sheet.html"
+          ],
+          [
+            "OWASP Cheat Sheet Cross Site Scripting Prevention",
+            "https://cheatsheetseries.owasp.org/cheatsheets/Cross_Site_Scripting_Prevention_Cheat_Sheet.html"
+          ],
+          [
+            "OWASP Cheat Sheet Content Security Policy",
+            "https://cheatsheetseries.owasp.org/cheatsheets/Content_Security_Policy_Cheat_Sheet.html"
+          ],
+          [
+            "OWASP Cheat Sheet REST Security",
+            "https://cheatsheetseries.owasp.org/cheatsheets/REST_Security_Cheat_Sheet.html"
+          ],
+          [
+            "OWASP Cheat Sheet Secrets Management",
+            "https://cheatsheetseries.owasp.org/cheatsheets/Secrets_Management_Cheat_Sheet.html"
+          ]
+        ],
+        "green": [
+          [
+            "RGESN",
+            "https://ecoresponsable.numerique.gouv.fr/publications/referentiel-general-ecoconception/"
+          ],
+          [
+            "115 bonnes pratiques CNUMR",
+            "https://github.com/cnumr/best-practices"
+          ],
+          [
+            "EcoIndex (pages web)",
+            "https://www.ecoindex.fr/"
+          ]
+        ]
+      }
+    },
     "consolidation": {
-      "groups": 16,
+      "groups": 14,
       "severity_changes": 1,
       "dropped": []
     },
-    "critic_removed": 5,
-    "critic_added": 14,
+    "critic_removed": 11,
+    "critic_added": 12,
     "critic_moved": 0,
-    "seconds": 166.71733212471008,
-    "cost_usd": 2.0738926
+    "rounds": 3,
+    "stop": "plus aucune information nouvelle sur aucun axe",
+    "seconds": 283.48671889305115,
+    "cost_usd": 6.4227473
   },
   "findings": [
     {
@@ -159,29 +268,44 @@
       "severity": "critique",
       "line": 76,
       "snippet": "outline: 0;",
-      "description": "Les règles `button:focus`, `.bouton:focus` et `a:focus` suppriment l'outline sans aucun style de remplacement, donc le focus clavier est invisible sur tous les liens et boutons.",
-      "fix": "Supprimer `outline: 0` ou le remplacer par un style `:focus-visible` explicite, par exemple `outline: 3px solid #1a237e; outline-offset: 2px`.",
+      "description": "La règle `button:focus, .bouton:focus, a:focus` supprime l'outline sans aucun style de remplacement, donc le focus clavier est invisible sur tous les liens et boutons du site.",
+      "fix": "Supprimer `outline: 0` ou le remplacer par un indicateur `:focus-visible` explicite, par ex. `outline: 3px solid #1a237e; outline-offset: 2px;`.",
+      "reference": "WCAG 2.4.7 / RGAA 10.7",
       "axis": "a11y",
       "file": "public/css/style.css",
       "source": "llm",
       "id": "F001"
     },
     {
-      "rule_id": "A11Y-13",
+      "rule_id": "A11Y-12",
       "severity": "majeure",
-      "line": 58,
-      "snippet": "background: #4caf50;",
-      "description": "Les places libres et prises sont des <span> vides (views/trajet.ejs:10) que seule la couleur de fond distingue (style.css:58). Aucune information textuelle n'est donnée aux personnes daltoniennes ni aux lecteurs d'écran.",
-      "fix": "Ajouter un texte explicite, par exemple « 2 places libres sur 4 », visible ou en texte masqué visuellement, ou un role=\"img\" avec aria-label sur le groupe. Ajouter aussi une différence non colorimétrique (icône ou motif).",
+      "line": 45,
+      "snippet": "color: #a8a8a8;",
+      "description": "`.details` utilise #a8a8a8 en 0.8rem sur le fond blanc de la page (aucun fond défini sur `body` ni `.trajet`), soit un contraste d'environ 2.38:1, inférieur à 4.5:1.",
+      "fix": "Assombrir la couleur de `.details`, par ex. #595959 (7:1) ou au minimum #767676 (4.5:1).",
+      "reference": "WCAG 1.4.3 / RGAA 3.2",
       "axis": "a11y",
       "file": "public/css/style.css",
       "source": "llm",
-      "id": "F002",
+      "id": "F002"
+    },
+    {
+      "rule_id": "A11Y-13",
+      "severity": "majeure",
+      "line": 62,
+      "snippet": "background: #e53935;",
+      "description": "Le nombre de places libres ou prises n'est indiqué que par la couleur (vert #4caf50 ou rouge #e53935) de spans vides générés dans la boucle de views/trajet.ejs:10 et stylés dans public/css/style.css:62. Cette information est inaccessible aux lecteurs d'écran et aux personnes daltoniennes.",
+      "fix": "Ajouter un texte explicite, par exemple « 2 places libres sur 4 » dans un élément visible ou un `<span class=\"sr-only\">` par pastille (« libre », « prise »), et différencier aussi les pastilles par la forme (pastille pleine ou vide, icône) en plus de la couleur.",
+      "reference": "WCAG 1.4.1 / RGAA 3.1",
+      "axis": "a11y",
+      "file": "public/css/style.css",
+      "source": "llm",
+      "id": "F003",
       "locations": [
         {
           "file": "public/css/style.css",
-          "line": 58,
-          "snippet": "background: #4caf50;"
+          "line": 62,
+          "snippet": "background: #e53935;"
         },
         {
           "file": "views/trajet.ejs",
@@ -197,39 +321,29 @@
       "file": "public/css/style.css",
       "line": 69,
       "snippet": "color: #fff;",
-      "description": "Plusieurs couleurs de texte de la feuille de style n'atteignent pas le contraste minimal de 4.5:1 : `.bouton` (#fff sur #8bc34a, 2.10:1, ligne 69) et `.details` (#a8a8a8 sur blanc, 2.38:1, ligne 45).",
-      "fix": "Foncer les couleurs : par exemple un fond de bouton #33691e sous du texte blanc, et #595959 ou plus foncé pour `.details`. Vérifier chaque paire avec un outil de contraste.",
-      "source": "llm+scanner",
-      "id": "F003",
-      "locations": [
-        {
-          "file": "public/css/style.css",
-          "line": 69,
-          "snippet": "color: #fff;"
-        },
-        {
-          "file": "public/css/style.css",
-          "line": 45,
-          "snippet": "color: #a8a8a8;"
-        }
-      ]
+      "description": "Contraste insuffisant, calculé : `.bouton` : #fff sur #8bc34a = 2.10:1 (minimum 4.5:1).",
+      "fix": "Assombrir le texte ou éclaircir le fond pour atteindre le ratio WCAG 1.4.3.",
+      "source": "scanner",
+      "reference": "RGAA 3.2, WCAG 1.4.3",
+      "id": "F004"
     },
     {
       "rule_id": "LEARNED-33",
       "severity": "majeure",
-      "line": 81,
-      "snippet": "background: #e53935;",
-      "description": "Le message d'erreur `.message-erreur` est un <p> vide (index.ejs:19), affiché comme une simple barre rouge de 4px (style.css:81). L'erreur n'est transmise que par la couleur et n'est jamais annoncée.",
-      "fix": "Rendre le texte de l'erreur dans le <p>, ajouter role=\"alert\" (ou aria-live) et ne rendre l'élément que lorsqu'une erreur existe.",
+      "line": 79,
+      "snippet": ".message-erreur {",
+      "description": "Le message d'erreur `<p class=\"message-erreur\"></p>` (views/index.ejs:19) est rendu vide et réduit en CSS à un bandeau rouge de 4px (public/css/style.css:79). L'erreur n'est signalée que par la couleur et n'est jamais annoncée.",
+      "fix": "Rendre un texte d'erreur explicite dans l'élément, lui donner `role=\"alert\"` (ou `aria-live=\"assertive\"`) et remplacer le bandeau de 4px par un bloc lisible dont le texte a un contraste suffisant.",
+      "reference": "WCAG 3.3.1 / RGAA 11.10",
       "axis": "a11y",
       "file": "public/css/style.css",
       "source": "llm",
-      "id": "F004",
+      "id": "F005",
       "locations": [
         {
           "file": "public/css/style.css",
-          "line": 81,
-          "snippet": "background: #e53935;"
+          "line": 79,
+          "snippet": ".message-erreur {"
         },
         {
           "file": "views/index.ejs",
@@ -243,12 +357,13 @@
       "severity": "majeure",
       "line": 9,
       "snippet": "<input type=\"text\" name=\"ville\" value=\"<%= ville %>\" placeholder=\"Ville de départ\">",
-      "description": "Les champs du formulaire de recherche de index.ejs (input « ville » ligne 9 et <select name=\"filtre\"> ligne 10) n'ont pas de label associé.",
-      "fix": "Ajouter un <label for> visible à chaque champ, avec des id correspondants sur l'input et le select.",
+      "description": "Les deux champs du formulaire de recherche de views/index.ejs (input « ville » l.9 et select « filtre » l.10) n'ont aucun label associé. Le champ texte ne s'appuie que sur un placeholder.",
+      "fix": "Ajouter un `<label for=\"ville\">Ville de départ</label>` et un `<label for=\"filtre\">…</label>` (visibles ou en classe sr-only), avec les `id` correspondants sur l'input et le select.",
+      "reference": "WCAG 1.3.1 / 3.3.2 / 4.1.2 ; RGAA 11.1",
       "axis": "a11y",
       "file": "views/index.ejs",
       "source": "llm",
-      "id": "F005",
+      "id": "F006",
       "locations": [
         {
           "file": "views/index.ejs",
@@ -272,7 +387,8 @@
       "description": "Image sans attribut `alt`.",
       "fix": "Ajouter un `alt` descriptif (ou `alt=\"\"` si décorative).",
       "source": "scanner",
-      "id": "F006"
+      "reference": "RGAA 1.1, WCAG 1.1.1",
+      "id": "F007"
     },
     {
       "rule_id": "A11Y-04",
@@ -284,79 +400,99 @@
       "description": "`<html>` sans attribut `lang`.",
       "fix": "Ajouter `lang=\"fr\"`.",
       "source": "scanner",
-      "id": "F007"
+      "reference": "RGAA 8.3, WCAG 3.1.1",
+      "id": "F008"
     },
     {
       "rule_id": "A11Y-10",
       "severity": "majeure",
       "line": 16,
       "snippet": "<a href=\"/\"><i class=\"fa-solid fa-car\"></i></a>",
-      "description": "Les liens de navigation de l'en-tête (entete.ejs:16 et 17) ne contiennent qu'une icône Font Awesome, donc leur nom accessible est vide.",
-      "fix": "Ajouter un texte masqué visuellement (par exemple <span class=\"sr-only\">Accueil</span> et « Mon compte ») ou un aria-label sur chaque lien, et aria-hidden=\"true\" sur les <i>.",
+      "description": "Les deux liens de la navigation (accueil l.16 et compte l.17) ne contiennent qu'une icône Font Awesome sans texte ni aria-label, donc ils n'ont pas de nom accessible pour un lecteur d'écran.",
+      "fix": "Ajouter un texte masqué visuellement (ex. <span class=\"sr-only\">Trajets</span>) ou un aria-label (« Trajets », « Mon compte ») sur chaque <a>, et mettre aria-hidden=\"true\" sur les <i>.",
+      "reference": "WCAG 2.4.4 / 4.1.2 / RGAA 6.1",
       "axis": "a11y",
       "file": "views/partials/entete.ejs",
       "source": "llm",
-      "id": "F008",
-      "locations": [
-        {
-          "file": "views/partials/entete.ejs",
-          "line": 16,
-          "snippet": "<a href=\"/\"><i class=\"fa-solid fa-car\"></i></a>"
-        },
-        {
-          "file": "views/partials/entete.ejs",
-          "line": 17,
-          "snippet": "<a href=\"/compte\"><i class=\"fa-solid fa-user\"></i></a>"
-        }
-      ]
+      "id": "F009"
+    },
+    {
+      "severity": "mineure",
+      "file": "public/css/style.css",
+      "line": 58,
+      "snippet": "background: #4caf50;",
+      "description": "Les pastilles de places libres (`.place.libre`, rond plein de 1.5rem sans bordure) sont vert #4caf50 sur le fond blanc de la page, soit environ 2.8:1. C'est en dessous du minimum de 3:1 exigé pour un objet graphique nécessaire à la compréhension (WCAG 1.4.11 Contraste du contenu non textuel, RGAA 3.3). Ce problème s'ajoute à l'information transmise par la couleur seule (F003/F013) : une personne malvoyante distingue mal la pastille verte du fond.",
+      "fix": "Foncer le vert, par exemple #2e7d32 (environ 5.1:1 sur blanc), ou ajouter une bordure sombre d'au moins 3:1 autour de chaque pastille, en plus d'un texte ou d'une icône qui indique l'état.",
+      "rule_id": "A11Y-12",
+      "reference": "WCAG 2.2 – 1.4.11 Contraste du contenu non textuel (AA) ; RGAA 4.1 critère 3.3",
+      "axis": "a11y",
+      "source": "critic",
+      "id": "F010"
     },
     {
       "severity": "mineure",
       "file": "public/js/carte.js",
       "line": 18,
-      "snippet": "then(function () { location.reload(); });",
+      "snippet": "location.reload(); });",
+      "description": "reserver() envoie la réservation puis recharge la page sans aucun message de succès ou d'échec, et la promesse n'a même pas de catch. L'utilisateur de lecteur d'écran ne sait pas si sa réservation a réussi, et le focus revient en haut de page (WCAG 4.1.3 Messages d'état, 3.3.1).",
+      "fix": "Ne pas recharger la page. Tester r.ok, écrire « Réservation confirmée » ou le message d'erreur dans une zone role=\"status\" (ou role=\"alert\") placée près du bouton, puis mettre à jour les places.",
       "rule_id": "LEARNED-84",
-      "description": "reserver() ne donne aucun retour : ni message de succès, ni message d'échec, même pour une réponse non ok ou une exception. La page est simplement rechargée et le focus revient en haut du document. Le résultat de la réservation n'est donc jamais annoncé (WCAG 4.1.3 / 3.3.1).",
-      "fix": "Vérifier r.ok et écrire un message textuel (succès ou cause de l'échec) dans une zone role=\"status\"/\"alert\" placée près du bouton Réserver, sans recharger la page.",
+      "reference": "WCAG 2.2 — 4.1.3 Status Messages (AA), 3.3.1 Error Identification (A)",
       "axis": "a11y",
       "source": "critic",
-      "id": "F009"
+      "id": "F011"
+    },
+    {
+      "severity": "mineure",
+      "file": "routes/trajets.js",
+      "line": 27,
+      "snippet": "moment(trajet.date).format(\"dddd D MMMM [à] HH[h]mm\")",
+      "description": "La date des trajets est formatée avec moment, avec les noms de jour et de mois, sans locale. Aucun moment.locale('fr') n'existe dans le dépôt. La page française affiche donc « Monday 3 March à 08h00 » : un passage en anglais qui n'est pas balisé comme tel (WCAG 3.1.2).",
+      "fix": "Ajouter require('moment/locale/fr') et moment.locale('fr'), ou appeler .locale('fr') avant .format().",
+      "rule_id": "LEARNED-110",
+      "reference": "WCAG 2.2 — 3.1.2 Language of Parts (AA) ; RGAA 4.1 critère 8.7",
+      "axis": "a11y",
+      "source": "critic",
+      "id": "F012"
     },
     {
       "rule_id": "A11Y-06",
       "severity": "mineure",
       "line": 27,
       "snippet": "<h3><%= t.depart %> → <%= t.arrivee %></h3>",
-      "description": "Saut de niveau de titre : le h3 des trajets suit directement le h1 sans h2 intermédiaire.",
-      "fix": "Remplacer le h3 par un h2 (ou ajouter un h2 « Trajets disponibles » avant la liste).",
+      "description": "Saut de niveau de titre : le <h3> des trajets suit directement le <h1> sans <h2>.",
+      "fix": "Remplacer le <h3> par un <h2> (et garder le <h2> « Se connecter » au même niveau).",
+      "reference": "WCAG 1.3.1 / RGAA 9.1",
       "axis": "a11y",
       "file": "views/index.ejs",
       "source": "llm",
-      "id": "F010"
+      "id": "F013"
     },
     {
+      "rule_id": "LEARNED-87",
       "severity": "mineure",
-      "file": "views/partials/entete.ejs",
       "line": 6,
       "snippet": "<title>Covoit'Campus</title>",
-      "rule_id": "A11Y-05",
-      "description": "Le <title> est écrit en dur dans le partiel inclus par toutes les pages. La page de détail d'un trajet a donc le même titre que l'accueil : le titre ne décrit pas la page (WCAG 2.4.2).",
-      "fix": "Passer une variable titre au partiel (<title><%= titre %> – Covoit'Campus</title>), par exemple « Rennes → Beaulieu – Covoit'Campus ».",
+      "description": "Le <title> est un texte littéral dans le partiel d'en-tête inclus par toutes les pages (index, trajet), donc toutes les pages ont le même titre non distinctif.",
+      "fix": "Rendre le titre dynamique, par exemple <title><%= typeof titre !== 'undefined' ? titre + ' – ' : '' %>Covoit'Campus</title>, avec une variable `titre` passée par chaque route.",
+      "reference": "WCAG 2.4.2 / RGAA 8.6",
       "axis": "a11y",
-      "source": "critic",
-      "id": "F011"
+      "file": "views/partials/entete.ejs",
+      "source": "llm",
+      "id": "F014"
     },
     {
-      "rule_id": "A11Y-07",
+      "rule_id": "OTHER",
       "severity": "mineure",
       "line": 14,
       "snippet": "<a href=\"#\" class=\"bouton\" onclick=\"reserver(<%= trajet.id %>); return false;\">Réserver</a>",
-      "description": "L'action « Réserver » est un faux bouton <a href=\"#\"> avec onclick : il a le rôle lien et ne s'active pas à la barre Espace.",
-      "fix": "Remplacer par <button type=\"button\" class=\"bouton\" data-trajet=\"<%= trajet.id %>\"> qui appelle reserver(), sans href=\"#\".",
+      "description": "Le lien `<a href=\"#\">` fait office de bouton d'action (appel de `reserver()`), ce qui expose un rôle « lien » au lieu de « bouton » aux technologies d'assistance.",
+      "fix": "Remplacer par `<button type=\"button\" class=\"bouton\" onclick=\"reserver(<%= trajet.id %>)\">Réserver</button>`.",
+      "reference": "WCAG 4.1.2 / RGAA 7.1",
       "axis": "a11y",
       "file": "views/trajet.ejs",
       "source": "llm",
-      "id": "F012"
+      "id": "F015"
     },
     {
       "rule_id": "A11Y-14",
@@ -368,19 +504,21 @@
       "description": "`<iframe>` sans `title`.",
       "fix": "Ajouter un `title` explicite.",
       "source": "scanner",
-      "id": "F013"
+      "reference": "RGAA 2.1",
+      "id": "F016"
     },
     {
       "rule_id": "LEARNED-46",
       "severity": "mineure",
       "line": 28,
       "snippet": "<input type=\"text\" id=\"auteur\" name=\"auteur\">",
-      "description": "Le champ « Votre prénom » collecte une donnée personnelle sans attribut autocomplete (WCAG 1.3.5).",
-      "fix": "Ajouter autocomplete=\"given-name\" sur l'input #auteur.",
+      "description": "Le champ « Votre prénom » collecte une donnée personnelle sans attribut `autocomplete`, ce qui empêche la saisie automatique.",
+      "fix": "Ajouter `autocomplete=\"given-name\"` à l'input `#auteur`.",
+      "reference": "WCAG 1.3.5 / RGAA 11.13",
       "axis": "a11y",
       "file": "views/trajet.ejs",
       "source": "llm",
-      "id": "F014"
+      "id": "F017"
     },
     {
       "rule_id": "SEC-02",
@@ -389,10 +527,10 @@
       "file": ".env",
       "line": null,
       "snippet": "",
-      "description": "Le fichier .env, non exclu par le .gitignore, est commité avec le secret de session (SESSION_SECRET) et la clé de production de l'API de géocodage payante (GEOCODAGE_CLE). En plus, server.js:14 reprend la même valeur de secret en dur comme valeur de repli.",
-      "fix": "Révoquer la clé de géocodage et changer le secret de session. Retirer .env du dépôt et purger l'historique (git filter-repo). Ajouter .env* et *.db au .gitignore et fournir un .env.example sans valeurs. Dans server.js, supprimer la valeur de repli et faire échouer le démarrage si SESSION_SECRET est absent.",
+      "description": "Le fichier .env est commité avec le SESSION_SECRET et la clé d'API de géocodage de production, car le .gitignore n'exclut que node_modules/. server.js:14 reprend en plus le secret de session en dur comme valeur de repli, lisible publiquement via /server.js.",
+      "fix": "Révoquer et régénérer SESSION_SECRET et GEOCODAGE_CLE. Retirer .env de l'historique (git rm --cached puis git filter-repo) et ajouter `.env*`, `*.pem`, `*.key` et `*.db` au .gitignore. Supprimer le repli en dur dans server.js et faire échouer le démarrage si SESSION_SECRET est absent ou trop court.",
       "source": "critic+llm+scanner",
-      "id": "F015",
+      "id": "F018",
       "locations": [
         {
           "file": ".env",
@@ -412,7 +550,7 @@
         {
           "file": "server.js",
           "line": 14,
-          "snippet": "secret: process.env.SESSION_SECRET || \"covo***\""
+          "snippet": "secret: process.env.SESSION_SECRET || \"covo***\","
         },
         {
           "file": ".gitignore",
@@ -426,48 +564,52 @@
       "severity": "critique",
       "line": 18,
       "snippet": "\"WHERE t.depart LIKE '%\" + ville + \"%' ORDER BY t.date\";",
-      "description": "La variable `ville`, issue de `req.query.ville`, est concaténée dans la requête SQL passée à `db.all`, ce qui permet une injection SQL (lecture de toute la base, y compris les données des membres).",
-      "fix": "Utiliser une requête paramétrée : `WHERE t.depart LIKE ?` avec `[\"%\" + ville + \"%\"]` passé à `db.all`.",
+      "description": "La variable `ville` issue de `req.query.ville` est concaténée dans la requête `sql` passée à `db.all`, ce qui permet sans authentification une injection SQL (par exemple un UNION SELECT sur la table `membres`) et l'extraction de toute la base.",
+      "fix": "Utiliser une requête paramétrée `WHERE t.depart LIKE ?` avec `db.all(sql, ['%' + ville + '%'], ...)` après avoir vérifié que `ville` est une chaîne de longueur bornée.",
+      "reference": "OWASP A05:2025 Injection / OWASP Cheat Sheet SQL Injection Prevention (Defense Option 1 : Prepared Statements)",
       "axis": "security",
       "file": "routes/trajets.js",
       "source": "llm",
-      "id": "F016"
+      "id": "F019"
     },
     {
       "rule_id": "SEC-07",
       "severity": "critique",
       "line": 23,
       "snippet": "return eval(req.query.filtre);",
-      "description": "Le paramètre `req.query.filtre` est exécuté tel quel par `eval` dans la route GET /, ce qui permet à n'importe quel visiteur d'exécuter du code JavaScript arbitraire sur le serveur.",
-      "fix": "Supprimer `eval` et remplacer le filtre libre par des critères validés (par exemple `places_min` converti en nombre) appliqués dans le `filter` ou dans la requête SQL.",
+      "description": "Le paramètre d'URL `filtre` est passé tel quel à `eval` sur une route GET publique, ce qui permet à n'importe quel visiteur d'exécuter du code arbitraire dans le processus Node (lecture du .env, de la base, exécution de commandes).",
+      "fix": "Supprimer `eval` et remplacer `req.query.filtre` par une liste blanche de filtres nommés (ex. `places`, `date`) appliqués par des fonctions de comparaison écrites en dur.",
+      "reference": "OWASP A05:2025 Injection / OWASP Cheat Sheet Nodejs Security (Do not use dangerous functions : eval)",
       "axis": "security",
       "file": "routes/trajets.js",
       "source": "llm",
-      "id": "F017"
+      "id": "F020"
     },
     {
       "rule_id": "LEARNED-31",
       "severity": "critique",
       "line": 12,
       "snippet": "app.use(express.static(__dirname));",
-      "description": "express.static(__dirname) sert la racine du projet : server.js, db.js, package.json, routes/, .git/ (dossier caché servi) et toute base *.db créée par db.js sont téléchargeables publiquement.",
-      "fix": "Servir uniquement le dossier public avec express.static(path.join(__dirname, 'public')).",
+      "description": "`express.static(__dirname)` sert la racine du projet sans authentification : `/server.js`, `/db.js`, `/routes/compte.js`, `/package.json`, le contenu de `.git/` et tout fichier de données créé à la racine (base SQLite ouverte par `db.js`) sont téléchargeables par n'importe quel visiteur (`/.env` reste refusé par défaut, pas `/.git/config`).",
+      "fix": "Servir uniquement le dossier public avec `express.static(path.join(__dirname, \"public\"), { dotfiles: \"deny\" })` et placer la base SQLite hors de tout dossier servi.",
+      "reference": "OWASP A01:2025 Broken Access Control / A02:2025 Security Misconfiguration",
       "axis": "security",
       "file": "server.js",
       "source": "llm",
-      "id": "F018"
+      "id": "F021"
     },
     {
       "rule_id": "SEC-06",
       "severity": "critique",
       "line": 22,
       "snippet": "<p><%- c.texte %></p>",
-      "description": "Le commentaire `c.texte`, saisi librement via le formulaire de la ligne 30, est affiché sans échappement (`<%-`), ce qui permet un XSS stocké exécuté chez chaque visiteur de la page.",
-      "fix": "Remplacer `<%- c.texte %>` par `<%= c.texte %>` pour échapper le HTML du commentaire.",
+      "description": "Le commentaire `c.texte` est rendu avec la balise EJS non échappée `<%-`, alors qu'il provient du champ `texte` du formulaire anonyme de la ligne 26 : un visiteur peut publier un `<script>` qui s'exécute chez tous les lecteurs du trajet (XSS stockée, vol de session ou actions au nom de la victime).",
+      "fix": "Remplacer `<%- c.texte %>` par `<%= c.texte %>` pour échapper le HTML, comme c'est déjà fait pour `c.auteur`.",
+      "reference": "OWASP A05:2025 Injection / OWASP Cheat Sheet Cross Site Scripting Prevention (Output Encoding for HTML Contexts)",
       "axis": "security",
       "file": "views/trajet.ejs",
       "source": "llm",
-      "id": "F019"
+      "id": "F022"
     },
     {
       "rule_id": "SEC-16",
@@ -506,84 +648,124 @@
           "snippet": "\"moment\": \"2.29.3\","
         }
       ],
-      "id": "F020"
+      "reference": "OWASP A03:2025",
+      "id": "F023"
     },
     {
       "rule_id": "SEC-14",
       "severity": "majeure",
       "line": 8,
       "snippet": "return crypto.createHash(\"sha1\").update(mdp).digest(\"hex\");",
-      "description": "La fonction hacher() stocke et compare les mots de passe avec un SHA1 rapide et sans sel, ce qui permet de retrouver les mots de passe par table arc-en-ciel ou force brute en cas de fuite de la base.",
-      "fix": "Remplacer hacher() par bcrypt ou argon2 (hachage salé et coûteux) et comparer avec bcrypt.compare().",
+      "description": "La fonction hacher() stocke et compare les mots de passe en SHA-1 sans sel ni étirement, donc une fuite de la table membres permet de retrouver les mots de passe par tables précalculées ou force brute GPU.",
+      "fix": "Remplacer hacher() par argon2id ou bcrypt (hash salé par membre, vérification via compare) et migrer les hashs existants à la prochaine connexion.",
+      "reference": "OWASP A04:2025 Cryptographic Failures / OWASP Cheat Sheet Password Storage",
       "axis": "security",
       "file": "routes/compte.js",
       "source": "llm",
-      "id": "F021"
+      "id": "F024"
     },
     {
+      "rule_id": "LEARNED-88",
       "severity": "majeure",
-      "file": "routes/compte.js",
       "line": 16,
       "snippet": "req.session.membre = membre;",
-      "description": "Après la connexion, l'identifiant de session n'est pas régénéré (pas de req.session.regenerate). Combiné à saveUninitialized: true (un cookie est posé dès la première visite), à httpOnly: false et à la XSS stockée des commentaires, un attaquant peut fixer l'ID de session d'une victime puis la réutiliser une fois qu'elle s'est connectée. En plus, toute la ligne SQL est stockée en session, y compris le hash SHA1 mot_de_passe et jeton_reinit.",
-      "fix": "Appeler req.session.regenerate() avant d'enregistrer l'identité, puis ne stocker que { id, prenom } en session.",
-      "rule_id": "SEC-13",
+      "description": "La connexion enregistre la ligne complète issue de SELECT * (hash mot_de_passe et jeton_reinit compris) dans la session sans appeler req.session.regenerate(), ce qui permet une fixation de session et diffuse le hash dans le magasin de sessions.",
+      "fix": "Appeler req.session.regenerate() puis ne stocker que { id, prenom } du membre dans la session.",
+      "reference": "OWASP A07:2025 Authentication Failures / OWASP Cheat Sheet Session Management",
       "axis": "security",
-      "source": "critic",
-      "id": "F022"
+      "file": "routes/compte.js",
+      "source": "llm",
+      "id": "F025"
     },
     {
       "rule_id": "SEC-10",
       "severity": "majeure",
       "line": 30,
       "snippet": "[req.body.prenom, req.body.telephone, req.params.id], function (err) {",
-      "description": "La route POST /:id/profil vérifie seulement qu'une session existe puis met à jour le membre désigné par req.params.id, donc tout utilisateur connecté peut modifier le prénom et le téléphone de n'importe quel autre membre (IDOR).",
-      "fix": "Utiliser req.session.membre.id dans la clause WHERE à la place de req.params.id (ou refuser si les deux diffèrent).",
+      "description": "La route POST /:id/profil vérifie seulement qu'une session existe puis met à jour le membre désigné par req.params.id, si bien que tout membre connecté peut modifier le prénom et le téléphone de n'importe quel autre compte (IDOR).",
+      "fix": "Utiliser req.session.membre.id dans la clause WHERE (ou refuser en 403 si req.params.id diffère de l'identifiant de session).",
+      "reference": "OWASP A01:2025 Broken Access Control",
       "axis": "security",
       "file": "routes/compte.js",
       "source": "llm",
-      "id": "F023"
+      "id": "F026"
     },
     {
       "rule_id": "LEARNED-11",
       "severity": "majeure",
-      "line": 15,
-      "snippet": "router.get(\"/\", function (req, res, next) {",
-      "description": "La route publique GET / (routes/trajets.js:15-17) sélectionne m.telephone et m.email des conducteurs, et index.ejs:28 affiche le téléphone à tout visiteur non authentifié. La requête lit et transfère aussi ces colonnes pour rien.",
-      "fix": "Retirer telephone et email (et t.*) du SELECT de la liste et ne sélectionner que les colonnes affichées. Réserver les coordonnées aux membres connectés ayant réservé le trajet.",
+      "line": 17,
+      "snippet": "SELECT t.*, m.prenom, m.telephone, m.email, m.avatar FROM trajets t JOIN membres m",
+      "description": "La route `GET /` n'a aucun middleware d'authentification et transmet à la vue `index` le téléphone et l'e-mail de chaque conducteur, exposant ces données personnelles des membres à tout visiteur anonyme.",
+      "fix": "Retirer `m.telephone` et `m.email` du SELECT de la liste publique, ou ne les fournir qu'à un utilisateur connecté via un middleware vérifiant `req.session`.",
+      "reference": "OWASP A01:2025 Broken Access Control",
       "axis": "security",
       "file": "routes/trajets.js",
       "source": "llm",
-      "id": "F024",
+      "id": "F027"
+    },
+    {
+      "rule_id": "LEARNED-28",
+      "severity": "majeure",
+      "line": 19,
+      "snippet": "db.all(sql, async function (err, lignes) {",
+      "description": "Le callback `async` passé à `db.all` n'a aucun try/catch : une exception levée par `eval(req.query.filtre)` (un simple `?filtre=x`) ou un échec de `coordonnees()` produit un rejet non géré qui arrête le processus Node, soit un déni de service en une requête.",
+      "fix": "Entourer le corps du callback d'un `try { ... } catch (e) { next(e); }` et gérer le cas où `data.resultats` est vide dans `coordonnees`.",
+      "reference": "OWASP A10:2025 Mishandling of Exceptional Conditions / OWASP Cheat Sheet Nodejs Security (Handle uncaughtException, errors in asynchronous calls)",
+      "axis": "security",
+      "file": "routes/trajets.js",
+      "source": "llm",
+      "id": "F028"
+    },
+    {
+      "severity": "majeure",
+      "file": "routes/trajets.js",
+      "line": 20,
+      "snippet": "if (err) return next(err);",
+      "description": "Aucun middleware d'erreur final n'est enregistré dans server.js et NODE_ENV=production n'est pas garanti. Les erreurs transmises par next(err), par exemple `GET /?ville='` dans routes/trajets.js:20 ou routes/compte.js:14, renvoient donc au visiteur anonyme le message SQLite et la stack trace, ce qui sert d'oracle pour l'injection SQL.",
+      "fix": "Enregistrer avant app.listen un middleware `(err, req, res, next)` qui journalise l'erreur côté serveur et renvoie une page 500 générique, et lancer l'application avec NODE_ENV=production.",
+      "rule_id": "SEC-12",
+      "reference": "OWASP Cheat Sheet Nodejs Security",
+      "axis": "security",
+      "source": "critic+llm",
+      "id": "F029",
       "locations": [
         {
           "file": "routes/trajets.js",
-          "line": 15,
-          "snippet": "router.get(\"/\", function (req, res, next) {"
+          "line": 20,
+          "snippet": "if (err) return next(err);"
         },
         {
-          "file": "views/index.ejs",
+          "file": "server.js",
           "line": 28,
-          "snippet": "<%= t.prenom %> · <%= t.telephone %>"
-        },
-        {
-          "file": "routes/trajets.js",
-          "line": 17,
-          "snippet": "SELECT t.*, m.prenom, m.telephone, m.email, m.avatar FROM trajets t"
+          "snippet": "app.listen(process.env.PORT || 8080, function () {"
         }
       ]
+    },
+    {
+      "rule_id": "SEC-08",
+      "severity": "majeure",
+      "line": 46,
+      "snippet": "[req.params.id, req.body.auteur, req.body.texte], function () {",
+      "description": "La route `POST /trajet/:id/commentaire` insère `req.body.auteur` et `req.body.texte` sans session ni validation de type ou de longueur : un anonyme peut publier sous le nom de n'importe quel membre, inonder la table `commentaires` et y stocker du contenu arbitraire affiché ensuite par la vue `trajet`.",
+      "fix": "Exiger une session, prendre l'auteur depuis `req.session` au lieu du corps de la requête, et valider `texte` (chaîne, longueur maximale) ainsi que l'existence du trajet `req.params.id` avant l'INSERT.",
+      "reference": "OWASP A01:2025 Broken Access Control / OWASP Cheat Sheet Input Validation",
+      "axis": "security",
+      "file": "routes/trajets.js",
+      "source": "llm",
+      "id": "F030"
     },
     {
       "rule_id": "SEC-13",
       "severity": "majeure",
       "line": 17,
       "snippet": "cookie: { secure: false, httpOnly: false },",
-      "description": "Le cookie de session est configuré avec httpOnly: false, secure: false et sans SameSite (server.js:17). Aucun jeton CSRF ne protège les routes POST de /compte et des réservations, qui sont donc exposées au vol de session et au CSRF.",
-      "fix": "Configurer le cookie avec { httpOnly: true, secure: true en production, sameSite: 'lax' } et ajouter un jeton CSRF (par exemple csrf-csrf) sur les formulaires POST sensibles.",
+      "description": "Le cookie de session (server.js:17) est émis sans HttpOnly, sans Secure et sans SameSite, et aucune route POST (dont /:id/profil dans routes/compte.js:27) ne vérifie de jeton CSRF. Le cookie peut être volé par XSS, il circule en clair et les actions authentifiées sont exposées au CSRF.",
+      "fix": "Configurer `cookie: { httpOnly: true, secure: true, sameSite: 'lax' }` (avec `app.set('trust proxy', 1)` si l'application est derrière un proxy) et ajouter une protection CSRF (jeton synchronisé, par exemple csrf-csrf) sur les routes POST qui modifient l'état.",
+      "reference": "OWASP Cheat Sheet Session Management (Cookies : Secure, HttpOnly, SameSite)",
       "axis": "security",
       "file": "server.js",
       "source": "llm",
-      "id": "F025",
+      "id": "F031",
       "locations": [
         {
           "file": "server.js",
@@ -591,23 +773,11 @@
           "snippet": "cookie: { secure: false, httpOnly: false },"
         },
         {
-          "file": "server.js",
-          "line": 26,
-          "snippet": "app.use(\"/compte\", compte);"
+          "file": "routes/compte.js",
+          "line": 27,
+          "snippet": "router.post(\"/:id/profil\", function (req, res, next) {"
         }
       ]
-    },
-    {
-      "severity": "majeure",
-      "file": "server.js",
-      "line": 26,
-      "snippet": "app.use(\"/compte\", compte);",
-      "description": "Il n'y a aucun middleware d'erreur final à 4 arguments, et rien ne force NODE_ENV=production (le script start lance simplement `node server.js`). Le handler par défaut d'Express renvoie donc la stack trace et le message SQLite au client pour chaque next(err). Exemple : une erreur de syntaxe provoquée via ?ville= sur la route injectable affiche le message SQLite, ce qui facilite l'injection SQL basée sur les erreurs.",
-      "fix": "Ajouter app.use((err, req, res, next) => { console.error(err); res.status(500).send('Erreur'); }) et définir NODE_ENV=production au lancement.",
-      "rule_id": "LEARNED-32",
-      "axis": "security",
-      "source": "critic",
-      "id": "F026"
     },
     {
       "rule_id": "SEC-17",
@@ -619,144 +789,187 @@
       "description": "Aucun lockfile (package-lock.json, yarn.lock…) : les dépendances transitives ne sont pas figées, builds non reproductibles.",
       "fix": "Générer et committer le lockfile, installer avec `npm ci`.",
       "source": "scanner",
-      "id": "F027"
+      "reference": "OWASP A03:2025",
+      "id": "F032"
     },
     {
       "rule_id": "LEARNED-47",
       "severity": "mineure",
       "line": 3,
       "snippet": "L.tileLayer(\"https://tile.openstreetmap.org/{z}/{x}/{y}.png\", { maxZoom: 19 }).addTo(carte);",
-      "description": "Les cartes OpenStreetMap se chargent automatiquement, sans clic ni consentement : tuiles Leaflet dans carte.js:3 et iframe dans trajet.ejs:16. L'IP du visiteur est ainsi transmise à un tiers.",
-      "fix": "Charger la carte et l'iframe seulement après une action de l'utilisateur (bouton « Afficher la carte »), ou servir les tuiles via un proxy ou une image statique locale.",
+      "description": "Les tuiles de `tile.openstreetmap.org` sont chargées automatiquement par `L.tileLayer` dès l'exécution du script, sans clic ni consentement, ce qui transmet l'IP et le référent de chaque visiteur à un tiers.",
+      "fix": "Ne créer `L.map` et `L.tileLayer` qu'après un clic ou un consentement explicite (image statique locale en attendant), ou servir les tuiles via un proxy/cache du même domaine.",
+      "reference": "OWASP Top 10:2025 A02 Security Misconfiguration",
       "axis": "security",
       "file": "public/js/carte.js",
-      "source": "critic+llm",
-      "id": "F028",
-      "locations": [
-        {
-          "file": "public/js/carte.js",
-          "line": 3,
-          "snippet": "L.tileLayer(\"https://tile.openstreetmap.org/{z}/{x}/{y}.png\", { maxZoom: 19 }).addTo(carte);"
-        },
-        {
-          "file": "views/trajet.ejs",
-          "line": 16,
-          "snippet": "<iframe src=\"https://www.openstreetmap.org/export/embed.html"
-        }
-      ]
+      "source": "llm",
+      "id": "F033"
     },
     {
       "rule_id": "LEARNED-14",
       "severity": "mineure",
       "line": 11,
       "snippet": "router.post(\"/connexion\", function (req, res, next) {",
-      "description": "Les routes POST /connexion et /mot-de-passe-oublie n'ont aucune limitation de débit ni verrouillage après échecs, ce qui permet le brute force des mots de passe (hachés en SHA1 rapide) et le spam de la route de réinitialisation.",
-      "fix": "Ajouter un middleware express-rate-limit sur router.post(\"/connexion\") et router.post(\"/mot-de-passe-oublie\") avec un verrouillage après N échecs par e-mail/IP.",
+      "description": "Les routes POST /connexion et POST /mot-de-passe-oublie (l.21) n'ont ni limitation de débit ni verrouillage après échecs, ce qui autorise la force brute des mots de passe et l'écrasement en boucle de jeton_reinit pour un e-mail donné.",
+      "fix": "Appliquer un middleware de rate limiting (ex. express-rate-limit par IP et par e-mail) sur ces deux routes.",
+      "reference": "OWASP A07:2025 Authentication Failures",
       "axis": "security",
       "file": "routes/compte.js",
       "source": "llm",
-      "id": "F029"
+      "id": "F034"
+    },
+    {
+      "rule_id": "SEC-08",
+      "severity": "mineure",
+      "line": 12,
+      "snippet": "[req.body.email, hacher(req.body.mdp)],",
+      "description": "Les champs req.body.email et req.body.mdp ne sont pas validés : un mdp absent ou non textuel fait lever une TypeError dans hacher() (réponse 500), et prenom/telephone (l.30) sont enregistrés sans contrôle de type ni de longueur.",
+      "fix": "Valider type et longueur de email, mdp, prenom et telephone en début de handler et répondre 400 si la validation échoue.",
+      "reference": "OWASP A10:2025 Mishandling of Exceptional Conditions / OWASP Cheat Sheet Input Validation",
+      "axis": "security",
+      "file": "routes/compte.js",
+      "source": "llm",
+      "id": "F035"
+    },
+    {
+      "severity": "mineure",
+      "file": "routes/compte.js",
+      "line": 16,
+      "snippet": "req.session.membre = membre;",
+      "description": "Aucune route de déconnexion n'existe dans le projet (aucun `session.destroy`) et le cookie n'a ni `maxAge` ni expiration côté serveur. Sur un poste partagé du campus, la session reste ouverte tant que le navigateur n'est pas fermé, et un identifiant de session volé (cookie lisible en JS, XSS stockée de trajet.ejs) ne peut être révoqué qu'en redémarrant le processus.",
+      "fix": "Ajouter `POST /compte/deconnexion` qui appelle `req.session.destroy()` et `res.clearCookie('connect.sid')` ; fixer `cookie.maxAge` et une expiration d'inactivité.",
+      "rule_id": "LEARNED-123",
+      "reference": "OWASP Cheat Sheet Session Management",
+      "axis": "security",
+      "source": "critic",
+      "id": "F036"
     },
     {
       "rule_id": "LEARNED-76",
       "severity": "mineure",
       "line": 22,
       "snippet": "const jeton = Math.random().toString(36).slice(2, 10);",
-      "description": "Le jeton de réinitialisation est généré avec Math.random() (prévisible), stocké en clair sans expiration dans jeton_reinit, et aucun e-mail n'est envoyé ni aucune route ne le vérifie dans ce fichier : le flux ne protège rien.",
-      "fix": "Générer le jeton avec crypto.randomBytes(32), le stocker haché avec une date d'expiration, l'envoyer par e-mail au seul compte existant et le vérifier dans une route dédiée.",
+      "description": "Le jeton de réinitialisation est produit par Math.random() (non cryptographique, 8 caractères), enregistré en clair dans jeton_reinit sans expiration, et aucune route de ce fichier ne l'envoie ni ne le vérifie.",
+      "fix": "Générer le jeton avec crypto.randomBytes(32), n'en stocker que le hash avec une date d'expiration, et le vérifier dans une route dédiée à usage unique.",
+      "reference": "OWASP A04:2025 Cryptographic Failures / OWASP Cheat Sheet Session Management",
       "axis": "security",
       "file": "routes/compte.js",
       "source": "llm",
-      "id": "F030"
+      "id": "F037"
     },
     {
-      "rule_id": "LEARNED-28",
+      "rule_id": "LEARNED-06",
       "severity": "mineure",
-      "line": 19,
-      "snippet": "db.all(sql, async function (err, lignes) {",
-      "description": "Le callback async de `db.all` n'a aucun try/catch : si `coordonnees` lève une exception (API de géocodage en erreur ou `data.resultats` vide), le rejet n'est pas géré et peut arrêter le processus Node.",
-      "fix": "Entourer le corps du callback d'un try/catch qui appelle `next(e)` en cas d'erreur.",
+      "line": 8,
+      "snippet": "const app = express();",
+      "description": "L'application ne pose aucun en-tête de sécurité : pas de Content-Security-Policy, ni X-Frame-Options, ni X-Content-Type-Options, ni Referrer-Policy, et X-Powered-By reste actif (server.js:8). Rien ne limite donc l'impact d'une XSS ou d'un script tiers chargé depuis unpkg (entete.ejs:10).",
+      "fix": "Ajouter helmet() dans server.js avec une CSP restrictive (script-src 'self' et les CDN nécessaires, sans 'unsafe-inline'), frame-ancestors 'none' et `app.disable('x-powered-by')`.",
+      "reference": "OWASP Cheat Sheet Content Security Policy / OWASP Cheat Sheet Nodejs Security (Use appropriate security headers)",
       "axis": "security",
-      "file": "routes/trajets.js",
+      "file": "server.js",
       "source": "llm",
-      "id": "F031"
-    },
-    {
-      "rule_id": "SEC-08",
-      "severity": "mineure",
-      "line": 46,
-      "snippet": "[req.params.id, req.body.auteur, req.body.texte], function () {",
-      "description": "La route POST /trajet/:id/commentaire insère `req.body.auteur` et `req.body.texte` sans contrôle de type ni de longueur, et sans authentification, ce qui permet du spam et des commentaires démesurés ou usurpant un auteur.",
-      "fix": "Valider que `auteur` et `texte` sont des chaînes non vides de longueur bornée avant l'INSERT, et exiger un utilisateur authentifié pour déterminer l'auteur.",
-      "axis": "security",
-      "file": "routes/trajets.js",
-      "source": "llm",
-      "id": "F032"
-    },
-    {
-      "rule_id": "SEC-18",
-      "axis": "security",
-      "severity": "mineure",
-      "file": "views/partials/entete.ejs",
-      "line": 10,
-      "snippet": "<script src=\"https://unpkg.com/leaflet@1.9.4/dist/leaflet.js\"></script>",
-      "description": "Les ressources tierces de l'en-tête (script Leaflet ligne 10, CSS Leaflet ligne 7 sur unpkg, Font Awesome ligne 8 sur cdnjs) sont chargées sans attribut integrity.",
-      "fix": "Ajouter integrity=\"sha384-…\" et crossorigin=\"anonymous\" sur chaque <script> et <link>, ou héberger ces fichiers localement.",
-      "source": "critic+scanner",
-      "id": "F033",
+      "id": "F038",
       "locations": [
-        {
-          "file": "views/partials/entete.ejs",
-          "line": 10,
-          "snippet": "<script src=\"https://unpkg.com/leaflet@1.9.4/dist/leaflet.js\"></script>"
-        },
-        {
-          "file": "views/partials/entete.ejs",
-          "line": 8,
-          "snippet": "cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.css"
-        }
-      ]
-    },
-    {
-      "rule_id": "LEARNED-04",
-      "severity": "mineure",
-      "line": 10,
-      "snippet": "<script src=\"https://unpkg.com/leaflet@1.9.4/dist/leaflet.js\"></script>",
-      "description": "Aucun en-tête de sécurité n'est posé par server.js : pas de CSP, ni X-Frame-Options, nosniff ou Referrer-Policy, et X-Powered-By reste actif. Rien ne limite donc l'impact d'un script tiers compromis ou de la XSS de trajet.ejs.",
-      "fix": "Ajouter helmet() avec une Content-Security-Policy limitée à 'self' et aux CDN réellement utilisés, et désactiver X-Powered-By.",
-      "axis": "security",
-      "file": "views/partials/entete.ejs",
-      "source": "critic+llm",
-      "id": "F034",
-      "locations": [
-        {
-          "file": "views/partials/entete.ejs",
-          "line": 10,
-          "snippet": "<script src=\"https://unpkg.com/leaflet@1.9.4/dist/leaflet.js\"></script>"
-        },
-        {
-          "file": "views/trajet.ejs",
-          "line": 22,
-          "snippet": "<p><%- c.texte %></p>"
-        },
         {
           "file": "server.js",
           "line": 8,
           "snippet": "const app = express();"
+        },
+        {
+          "file": "views/partials/entete.ejs",
+          "line": 10,
+          "snippet": "<script src=\"https://unpkg.com/leaflet@1.9.4/dist/leaflet.js\"></script>"
         }
       ]
+    },
+    {
+      "rule_id": "OTHER",
+      "severity": "mineure",
+      "line": 16,
+      "snippet": "saveUninitialized: true,",
+      "description": "La configuration express-session de server.js:15-16 (`resave: true`, `saveUninitialized: true` sur le MemoryStore par défaut) crée et réécrit une session pour chaque requête anonyme, fichiers statiques compris. Un script en boucle fait croître la mémoire sans limite, et un identifiant de session est posé avant toute connexion.",
+      "fix": "Passer à `resave: false` et `saveUninitialized: false`, utiliser un store persistant avec expiration (par exemple connect-sqlite3) et déclarer express.static avant le middleware de session.",
+      "reference": "OWASP Cheat Sheet Session Management / OWASP Cheat Sheet Nodejs Security",
+      "axis": "security",
+      "file": "server.js",
+      "source": "llm",
+      "id": "F039",
+      "locations": [
+        {
+          "file": "server.js",
+          "line": 16,
+          "snippet": "saveUninitialized: true,"
+        },
+        {
+          "file": "server.js",
+          "line": 15,
+          "snippet": "resave: true,"
+        }
+      ]
+    },
+    {
+      "severity": "mineure",
+      "file": "views/partials/entete.ejs",
+      "line": 8,
+      "snippet": "cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.css",
+      "description": "Les ressources tierces de views/partials/entete.ejs (leaflet.css et leaflet.js sur unpkg, all.css de Font Awesome sur cdnjs, l.7 à 10) sont chargées sans attributs `integrity` ni `crossorigin`.",
+      "fix": "Ajouter `integrity=\"sha384-…\"` et `crossorigin=\"anonymous\"` sur chaque balise link et script tierce, ou auto-héberger ces fichiers.",
+      "rule_id": "SEC-18",
+      "reference": "OWASP Cheat Sheet Content Security Policy",
+      "axis": "security",
+      "source": "critic+scanner",
+      "id": "F040",
+      "locations": [
+        {
+          "file": "views/partials/entete.ejs",
+          "line": 8,
+          "snippet": "cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.css"
+        },
+        {
+          "file": "views/partials/entete.ejs",
+          "line": 10,
+          "snippet": "<script src=\"https://unpkg.com/leaflet@1.9.4/dist/leaflet.js\"></script>"
+        }
+      ]
+    },
+    {
+      "rule_id": "LEARNED-112",
+      "severity": "mineure",
+      "line": 14,
+      "snippet": "onclick=\"reserver(<%= trajet.id %>); return false;\"",
+      "description": "Le gestionnaire en ligne `onclick` impose `unsafe-inline` et empêche de déployer une Content-Security-Policy efficace sur cette page qui contient une XSS stockée, et il injecte `trajet.id` dans un contexte JavaScript où l'échappement HTML de `<%=` ne protège que si la valeur est un entier.",
+      "fix": "Supprimer l'attribut `onclick` et attacher l'écouteur dans `public/js/carte.js` (ou un script externe) en lisant l'identifiant depuis `data-trajet` déjà présent sur `#places`.",
+      "reference": "OWASP Cheat Sheet Content Security Policy (refactoring inline code)",
+      "axis": "security",
+      "file": "views/trajet.ejs",
+      "source": "llm",
+      "id": "F041"
+    },
+    {
+      "rule_id": "LEARNED-47",
+      "severity": "mineure",
+      "line": 16,
+      "snippet": "<iframe src=\"https://www.openstreetmap.org/export/embed.html?bbox=-1.66,48.10,-1.62,48.13\" width=\"100%\" height=\"300\"></iframe>",
+      "description": "L'iframe OpenStreetMap est chargée automatiquement à l'affichage du trajet, sans clic ni consentement et sans attributs `sandbox` / `referrerpolicy` : l'adresse IP et l'URL du trajet consulté par chaque visiteur sont transmises à un tiers.",
+      "fix": "Charger la carte seulement après un clic (image ou bouton de substitution) et ajouter `sandbox=\"allow-scripts allow-same-origin\"` et `referrerpolicy=\"no-referrer\"` à l'iframe.",
+      "reference": "OWASP A02:2025 Security Misconfiguration / OWASP Cheat Sheet Content Security Policy (frame-src)",
+      "axis": "security",
+      "file": "views/trajet.ejs",
+      "source": "llm",
+      "id": "F042"
     },
     {
       "rule_id": "LEARNED-44",
       "severity": "majeure",
       "line": 22,
       "snippet": "display: none;",
-      "description": "Leaflet (CSS et JS bloquants) est chargé sur toutes les pages via l'en-tête commun, et carte.js initialise la carte sans vérifier son conteneur. Ce conteneur `.carte-fond` est masqué (display:none), donc la bibliothèque et les tuiles sont téléchargées sans être affichées.",
-      "fix": "Retirer Leaflet de l'en-tête commun et ne l'inclure, avec defer, que sur les pages qui affichent réellement une carte. Dans carte.js, ne lancer L.map que si le conteneur existe et est visible.",
+      "description": "Le gabarit commun entete.ejs charge Leaflet (JS bloquant et CSS depuis unpkg) sur toutes les pages pour un conteneur `.carte-fond` masqué par `display: none` (public/css/style.css:22). La bibliothèque est téléchargée et initialisée sans rien afficher.",
+      "fix": "Retirer Leaflet et le conteneur #carte-fond du partiel commun. Ne charger la carte (avec `defer`) que sur la page qui l'affiche réellement, ou la supprimer si l'iframe OSM suffit.",
+      "reference": "RGESN 4.1 / CNUMR : ne charger que les ressources nécessaires",
       "axis": "green",
       "file": "public/css/style.css",
       "source": "llm",
-      "id": "F035",
+      "id": "F043",
       "locations": [
         {
           "file": "public/css/style.css",
@@ -767,26 +980,27 @@
           "file": "views/partials/entete.ejs",
           "line": 10,
           "snippet": "<script src=\"https://unpkg.com/leaflet@1.9.4/dist/leaflet.js\"></script>"
-        },
-        {
-          "file": "public/js/carte.js",
-          "line": 2,
-          "snippet": "var carte = L.map(\"carte-fond\").setView([48.1173, -1.6383], 15);"
         }
       ]
     },
     {
-      "rule_id": "GREEN-01",
-      "axis": "green",
+      "rule_id": "LEARNED-49",
       "severity": "majeure",
-      "file": "public/img/avatars/membre-1.png",
-      "line": null,
-      "snippet": "",
-      "description": "Les images ne sont pas optimisées. Les avatars membre-1/2/3.png pèsent de 0,9 à 1,3 Mo pour un affichage à 48px (style.css:39). La photo campus.png pèse 3,4 Mo, servie en PNG et sans dimensions (index.ejs:4).",
-      "fix": "Redimensionner les avatars à 96px (2x) et les convertir en WebP/AVIF, ce qui donne quelques Ko. Convertir campus.png en WebP/AVIF à la taille d'affichage, avec srcset, et ajouter width et height.",
+      "line": 39,
+      "snippet": "width: 48px;",
+      "description": "Les avatars public/img/avatars/membre-*.png pèsent de 0,9 à 1,3 Mo chacun alors qu'ils sont affichés à 48 px (public/css/style.css:39).",
+      "fix": "Redimensionner les avatars en 96×96 px (pour la double densité) et les convertir en WebP ou AVIF, ce qui les ramène à quelques Ko. Ajouter width et height dans la balise img.",
+      "reference": "RGESN 3.2 / CNUMR : adapter la taille des images à leur affichage",
+      "axis": "green",
+      "file": "public/css/style.css",
       "source": "llm+scanner",
-      "id": "F036",
+      "id": "F044",
       "locations": [
+        {
+          "file": "public/css/style.css",
+          "line": 39,
+          "snippet": "width: 48px;"
+        },
         {
           "file": "public/img/avatars/membre-1.png",
           "line": null,
@@ -798,19 +1012,28 @@
           "snippet": ""
         },
         {
-          "file": "public/img/campus.png",
-          "line": null,
-          "snippet": ""
-        },
-        {
           "file": "public/img/avatars/membre-3.png",
           "line": null,
           "snippet": ""
-        },
+        }
+      ]
+    },
+    {
+      "rule_id": "GREEN-01",
+      "axis": "green",
+      "severity": "majeure",
+      "file": "public/img/campus.png",
+      "line": null,
+      "snippet": "",
+      "description": "L'image d'accroche public/img/campus.png pèse 3,4 Mo en PNG et est affichée à chaque visite de la page d'accueil (views/index.ejs:4), sans dimensions ni srcset.",
+      "fix": "Convertir la photo en WebP ou AVIF à la largeur maximale d'affichage, fournir un srcset de plusieurs tailles et ajouter width et height (cible : moins de 200 Ko).",
+      "source": "llm+scanner",
+      "id": "F045",
+      "locations": [
         {
-          "file": "public/css/style.css",
-          "line": 39,
-          "snippet": "width: 48px;"
+          "file": "public/img/campus.png",
+          "line": null,
+          "snippet": ""
         },
         {
           "file": "views/index.ejs",
@@ -820,22 +1043,18 @@
       ]
     },
     {
-      "rule_id": "GREEN-12",
       "severity": "majeure",
-      "line": 14,
-      "snippet": "}, 2000);",
-      "description": "Le setInterval de 2 s de public/js/carte.js recharge et redessine #places en continu, même onglet masqué. Ce rafraîchissement ne peut pas être mis en pause (WCAG 2.2.2) et n'est pas annoncé.",
-      "fix": "Supprimer le polling et mettre à jour #places uniquement après une réservation. À défaut, passer à un intervalle d'au moins 30 s suspendu via visibilitychange, avec un bouton pause et aria-live=\"polite\" sur la zone.",
-      "axis": "green",
       "file": "public/js/carte.js",
+      "line": 7,
+      "snippet": "setInterval(function () {",
+      "description": "public/js/carte.js:7 lance un setInterval qui interroge /api/places toutes les 2 s en permanence, même onglet masqué. La boucle réécrit aussi les pastilles de places sans moyen de mettre en pause, ce qui enfreint WCAG 2.2.2.",
+      "fix": "Supprimer le polling, ou le porter à 60 s au minimum. Il doit s'arrêter sur `document.hidden` (événement visibilitychange) et être accompagné d'un bouton « Suspendre les mises à jour ». Une mise à jour à la demande (bouton « Actualiser ») suffit aussi.",
+      "rule_id": "LEARNED-70",
+      "reference": "WCAG 2.2 — 2.2.2 Pause, Stop, Hide (A) ; RGAA 4.1 critère 13.8",
+      "axis": "green",
       "source": "critic+llm",
-      "id": "F037",
+      "id": "F046",
       "locations": [
-        {
-          "file": "public/js/carte.js",
-          "line": 14,
-          "snippet": "}, 2000);"
-        },
         {
           "file": "public/js/carte.js",
           "line": 7,
@@ -844,28 +1063,17 @@
       ]
     },
     {
-      "rule_id": "GREEN-15",
-      "severity": "majeure",
-      "line": 19,
-      "snippet": "db.all(sql, async function (err, lignes) {",
-      "description": "La route GET / renvoie tous les trajets correspondants sans LIMIT/OFFSET, et chacun déclenche un appel de géocodage.",
-      "fix": "Ajouter une pagination (LIMIT ? OFFSET ?) à la requête `sql` et des paramètres page/taille.",
-      "axis": "green",
-      "file": "routes/trajets.js",
-      "source": "llm",
-      "id": "F038"
-    },
-    {
       "rule_id": "LEARNED-42",
       "severity": "majeure",
       "line": 26,
       "snippet": "trajet.position = await coordonnees(trajet.depart);",
-      "description": "Sur la route publique GET /, chaque trajet de la liste déclenche un appel HTTP séquentiel à l'API de géocodage payante (routes/trajets.js:26), sans cache. C'est une requête N+1 à chaque affichage de l'accueil, qui permet aussi à un seul visiteur d'épuiser le quota.",
-      "fix": "Géocoder une seule fois à la création du trajet et stocker latitude et longitude en base, ou mettre en cache par ville. Ajouter une limitation de débit sur la route.",
+      "description": "La route publique GET / (routes/trajets.js:26) appelle séquentiellement l'API de géocodage à clé pour chaque trajet, à chaque requête et sans cache, alors que `position` n'est jamais lu par views/index.ejs. Ces appels sont un N+1 réseau inutile, et un seul visiteur peut épuiser le quota ou la facture de la clé.",
+      "fix": "Supprimer l'appel à coordonnees() de la route. Si les coordonnées deviennent utiles un jour, les calculer une seule fois à la création du trajet et les stocker en base.",
+      "reference": "OWASP A06:2025 Insecure Design / OWASP Cheat Sheet REST Security (rate limiting)",
       "axis": "green",
       "file": "routes/trajets.js",
-      "source": "llm",
-      "id": "F039",
+      "source": "critic+llm",
+      "id": "F047",
       "locations": [
         {
           "file": "routes/trajets.js",
@@ -875,155 +1083,158 @@
       ]
     },
     {
+      "rule_id": "GREEN-05",
+      "severity": "majeure",
+      "line": 8,
+      "snippet": "<link rel=\"stylesheet\" href=\"https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.css\">",
+      "description": "La feuille complète all.css de Font Awesome (toutes les familles de polices d'icônes) est chargée sur chaque page alors que le gabarit n'utilise que deux icônes (fa-car et fa-user).",
+      "fix": "Remplacer les deux <i class=\"fa-solid ...\"> par deux SVG inline (ou un sprite local) et supprimer le <link> vers all.css.",
+      "axis": "green",
+      "file": "views/partials/entete.ejs",
+      "source": "llm",
+      "id": "F048"
+    },
+    {
       "rule_id": "LEARNED-38",
       "severity": "mineure",
       "line": 8,
       "snippet": "CREATE TABLE IF NOT EXISTS trajets (id INTEGER PRIMARY KEY, conducteur_id INTEGER, depart TEXT,",
-      "description": "Aucun CREATE INDEX n'existe pour trajets.conducteur_id, trajets.date, reservations.trajet_id, reservations.passager_id ni commentaires.trajet_id, donc chaque requête filtrant ou triant sur ces colonnes parcourt toute la table.",
-      "fix": "Ajouter dans db.serialize des `CREATE INDEX IF NOT EXISTS` sur trajets(conducteur_id), trajets(date), reservations(trajet_id), reservations(passager_id) et commentaires(trajet_id).",
+      "description": "Aucun CREATE INDEX n'existe pour les colonnes conducteur_id et date (trajets), trajet_id et passager_id (reservations) ni trajet_id (commentaires), donc chaque jointure ou filtre/tri sur ces colonnes parcourt toute la table.",
+      "fix": "Ajouter dans db.serialize des CREATE INDEX IF NOT EXISTS sur trajets(conducteur_id), trajets(date), reservations(trajet_id), reservations(passager_id) et commentaires(trajet_id).",
+      "reference": "RGESN 6.2 / CNUMR : optimiser les requêtes et les accès à la base de données",
       "axis": "green",
       "file": "db.js",
       "source": "llm",
-      "id": "F040"
+      "id": "F049"
     },
     {
       "severity": "mineure",
       "file": "public/js/carte.js",
       "line": 18,
       "snippet": "fetch(\"/api/reserver/\" + id, { method: \"POST\" }).then(function () { location.reload(); });",
-      "description": "Après une réservation, toute la page est rechargée : en-tête avec Leaflet et Font Awesome, iframe OSM, avatar lourd, commentaires. Seul le nombre de places change. De plus, la route /api/reserver n'existe pas dans routes/trajets.js : l'appel renvoie une 404, puis la page est rechargée quand même.",
-      "fix": "Mettre à jour les pastilles de places à partir de la réponse JSON de la réservation au lieu de recharger la page, et implémenter la route.",
+      "description": "Après la réservation, la page est entièrement rechargée (HTML, Leaflet, Font Awesome, images de plusieurs Mo si le cache est expiré, iframe de carte). Le rechargement a lieu même en cas d'échec : la route /api/reserver n'existe pas, donc la réponse est un 404. Mettre à jour les pastilles de places à partir de la réponse suffirait.",
+      "fix": "Renvoyer le nouveau nombre de places en JSON, puis mettre à jour le DOM sans recharger la page. Vérifier `r.ok` et ne rien faire en cas d'erreur.",
       "rule_id": "GREEN-11",
+      "reference": "115 bonnes pratiques CNUMR",
       "axis": "green",
       "source": "critic",
-      "id": "F041"
+      "id": "F050"
     },
     {
       "rule_id": "GREEN-13",
       "severity": "mineure",
       "line": 12,
       "snippet": "db.get(\"SELECT * FROM membres WHERE email = ? AND mot_de_passe = ?\"",
-      "description": "La requête de connexion utilise SELECT * et l'objet membre complet est ensuite stocké dans req.session.membre, ce qui rapatrie et conserve des colonnes inutiles (hash, jeton_reinit, etc.).",
-      "fix": "Sélectionner uniquement les colonnes nécessaires (id, prenom, email) dans la requête de /connexion et ne stocker que celles-ci dans req.session.membre.",
+      "description": "Le handler /connexion fait un SELECT * sur membres et stocke la ligne entière dans req.session.membre, alors que seules quelques colonnes (id, prenom) sont utiles, ce qui alourdit la lecture et la session à chaque connexion.",
+      "fix": "Sélectionner uniquement les colonnes nécessaires (par ex. `SELECT id, prenom FROM membres WHERE ...`) et ne stocker que celles-ci dans req.session.membre.",
+      "reference": "RGESN 4.1 / CNUMR : limiter les données transférées et stockées au strict nécessaire",
       "axis": "green",
       "file": "routes/compte.js",
       "source": "llm",
-      "id": "F042"
+      "id": "F051"
     },
     {
       "rule_id": "GREEN-05",
       "severity": "mineure",
       "line": 3,
       "snippet": "const moment = require(\"moment\");",
-      "description": "`moment`, bibliothèque lourde, n'est utilisée qu'une seule fois (ligne 27) pour formater une date, côté serveur.",
-      "fix": "Remplacer `moment(trajet.date).format(...)` par `Intl.DateTimeFormat('fr-FR', ...)` natif et retirer la dépendance.",
+      "description": "La bibliothèque moment, lourde, n'est utilisée qu'une seule fois (moment(trajet.date).format) dans la boucle de la route GET /.",
+      "fix": "Remplacer par Intl.DateTimeFormat natif (toLocaleString('fr-FR', ...)) et retirer la dépendance moment.",
+      "reference": "RGESN 4.x / CNUMR : limiter le nombre de dépendances",
       "axis": "green",
       "file": "routes/trajets.js",
       "source": "llm",
-      "id": "F043"
+      "id": "F052"
+    },
+    {
+      "severity": "mineure",
+      "file": "routes/trajets.js",
+      "line": 17,
+      "snippet": "SELECT t.*, m.prenom, m.telephone, m.email, m.avatar FROM trajets t",
+      "description": "La requête de la page d'accueil rapatrie `m.email` et toutes les colonnes de trajets (`t.*`, dont conducteur_id), alors que le template n'affiche ni l'email ni conducteur_id. Ces données sont lues puis gardées en mémoire pour rien à chaque recherche.",
+      "fix": "Lister seulement les colonnes affichées (t.id, t.depart, t.arrivee, t.date, t.prix, m.prenom, m.avatar).",
+      "rule_id": "LEARNED-86",
+      "reference": "RGESN",
+      "axis": "green",
+      "source": "critic",
+      "id": "F053"
     },
     {
       "rule_id": "LEARNED-60",
       "severity": "mineure",
       "line": 18,
-      "snippet": "\"WHERE t.depart LIKE '%\" + ville + \"%' ORDER BY t.date\";",
-      "description": "Le `LIKE '%...%'` construit à partir de `ville` empêche l'usage d'un index et parcourt toute la table `trajets` à chaque recherche, sans LIMIT.",
-      "fix": "Utiliser un motif par préfixe paramétré (`LIKE ?` avec `ville + '%'`) ou un index plein texte, avec un LIMIT.",
+      "snippet": "\"WHERE t.depart LIKE '%\" + ville + \"%' ORDER BY t.date\"",
+      "description": "Le motif LIKE commence par un joker construit à partir de la saisie ville, ce qui force un parcours complet de la table trajets à chaque recherche.",
+      "fix": "Utiliser un LIKE par préfixe (ville + '%') avec paramètre lié sur une colonne indexée, ainsi qu'un LIMIT.",
+      "reference": "CNUMR : optimiser les requêtes de base de données",
       "axis": "green",
       "file": "routes/trajets.js",
       "source": "llm",
-      "id": "F044"
+      "id": "F054"
     },
     {
+      "rule_id": "GREEN-15",
       "severity": "mineure",
-      "file": "routes/trajets.js",
-      "line": 23,
-      "snippet": "liste = lignes.filter(function (trajet) { return eval(req.query.filtre); });",
-      "description": "Les filtres « prix <= 3 » et « places >= 2 » portent sur des colonnes de la table `trajets`. Ils sont pourtant appliqués en JS après le rapatriement de tous les trajets correspondants, au lieu d'un WHERE en base.",
-      "fix": "Associer chaque valeur de filtre à une clause WHERE paramétrée (`AND t.prix <= ?`, `AND t.places >= ?`) et supprimer le .filter() applicatif.",
-      "rule_id": "LEARNED-45",
+      "line": 19,
+      "snippet": "db.all(sql, async function (err, lignes) {",
+      "description": "La route GET / renvoie tous les trajets correspondants sans LIMIT ni pagination, et chacun déclenche ensuite un appel de géocodage et un rendu, donc le coût croît avec les données.",
+      "fix": "Ajouter LIMIT/OFFSET à la requête sql avec des paramètres page et taille bornés, et paginer la vue index.",
+      "reference": "CNUMR : paginer les listes / RGESN 6.x (limiter les données transférées)",
       "axis": "green",
-      "source": "critic",
-      "id": "F045"
+      "file": "routes/trajets.js",
+      "source": "llm",
+      "id": "F055"
     },
     {
       "severity": "mineure",
       "file": "routes/trajets.js",
       "line": 38,
       "snippet": "db.all(\"SELECT * FROM commentaires WHERE trajet_id = ?\"",
-      "description": "Tous les commentaires d'un trajet sont chargés en `SELECT *`, sans LIMIT ni pagination. En plus, aucun index n'existe sur trajet_id, donc toute la table est parcourue à chaque affichage d'un trajet.",
-      "fix": "Sélectionner seulement `auteur, texte`, ajouter un `LIMIT`/`OFFSET` avec pagination et créer un index sur commentaires(trajet_id).",
+      "description": "La page détail d'un trajet (celle qui fait aussi le polling toutes les 2 s) rapatrie et affiche tous les commentaires du trajet, sans LIMIT ni pagination. La requête fait un SELECT * alors que le template ne lit que auteur et texte, et elle n'a pas d'index sur trajet_id. Le poids de la page et le coût de la requête augmentent avec chaque commentaire publié.",
+      "fix": "SELECT auteur, texte FROM commentaires WHERE trajet_id = ? ORDER BY id DESC LIMIT 20, avec un lien « plus de commentaires » et CREATE INDEX sur commentaires(trajet_id).",
       "rule_id": "GREEN-15",
+      "reference": "115 bonnes pratiques CNUMR",
       "axis": "green",
       "source": "critic",
-      "id": "F046"
+      "id": "F056"
     },
     {
       "rule_id": "GREEN-16",
       "severity": "mineure",
       "line": 12,
       "snippet": "app.use(express.static(__dirname));",
-      "description": "Le serveur n'active aucune compression (gzip/brotli) et n'envoie aucun Cache-Control explicite pour les ressources statiques servies par express.static.",
-      "fix": "Ajouter le middleware `compression()` avant express.static et passer `{ maxAge: '7d' }` à express.static(__dirname).",
+      "description": "Le middleware statique est servi sans compression (aucun middleware `compression`) et sans `maxAge` explicite, donc CSS/JS/SVG sont transférés non compressés et sans Cache-Control long.",
+      "fix": "Ajouter le middleware `compression()` avant `express.static` et servir uniquement `public/` avec l'option `maxAge`.",
       "axis": "green",
       "file": "server.js",
       "source": "llm",
-      "id": "F047"
-    },
-    {
-      "rule_id": "OTHER",
-      "severity": "mineure",
-      "line": 15,
-      "snippet": "resave: true,",
-      "description": "Avec resave: true et saveUninitialized: true (server.js:15-16), une session et un cookie sont créés pour chaque visiteur anonyme ou robot, et la session est réécrite dans le store mémoire à chaque requête.",
-      "fix": "Passer à resave: false et saveUninitialized: false, et utiliser un store persistant avec expiration (connect-sqlite3 par exemple) au lieu du MemoryStore.",
-      "axis": "green",
-      "file": "server.js",
-      "source": "critic+llm",
-      "id": "F048",
-      "locations": [
-        {
-          "file": "server.js",
-          "line": 15,
-          "snippet": "resave: true,"
-        }
-      ]
+      "id": "F057"
     },
     {
       "rule_id": "GREEN-03",
       "severity": "mineure",
       "line": 25,
       "snippet": "<img src=\"/public/img/avatars/<%= t.avatar %>\" class=\"avatar\">",
-      "description": "Chaque avatar de la boucle trajets.forEach est une image PNG sans width/height ni loading=\"lazy\", donc toutes les images de la liste sont chargées immédiatement même hors écran.",
-      "fix": "Ajouter loading=\"lazy\" width et height à l'<img class=\"avatar\"> et servir des avatars redimensionnés en WebP.",
+      "description": "Chaque avatar de la boucle `trajets.forEach` est un PNG chargé immédiatement, sans loading=\"lazy\" ni width/height, alors que la liste se trouve sous la ligne de flottaison.",
+      "fix": "Ajouter loading=\"lazy\" width=\"48\" height=\"48\" (taille d'affichage réelle) et servir des avatars miniatures en WebP.",
+      "reference": "RGESN 4.1 / CNUMR : chargement différé des images hors écran",
       "axis": "green",
       "file": "views/index.ejs",
       "source": "llm",
-      "id": "F049"
-    },
-    {
-      "rule_id": "GREEN-05",
-      "severity": "mineure",
-      "line": 8,
-      "snippet": "<link rel=\"stylesheet\" href=\"https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.css\">",
-      "description": "La feuille complète all.css de Font Awesome (et ses polices) est chargée pour seulement deux icônes (fa-car et fa-user) dans le menu.",
-      "fix": "Remplacer les deux icônes par des SVG inline ou un sous-ensemble, et supprimer le lien vers all.css.",
-      "axis": "green",
-      "file": "views/partials/entete.ejs",
-      "source": "llm",
-      "id": "F050"
+      "id": "F058"
     },
     {
       "rule_id": "LEARNED-50",
       "severity": "mineure",
       "line": 16,
       "snippet": "<iframe src=\"https://www.openstreetmap.org/export/embed.html?bbox=-1.66,48.10,-1.62,48.13\" width=\"100%\" height=\"300\"></iframe>",
-      "description": "L'iframe OpenStreetMap, placée sous les places et le bouton Réserver, charge immédiatement la carte et ses tuiles dès l'ouverture de la page, sans loading=\"lazy\" ni chargement à la demande.",
-      "fix": "Ajouter loading=\"lazy\" à cet iframe, ou ne le charger qu'au clic ou via un IntersectionObserver.",
+      "description": "L'iframe OpenStreetMap, placée sous le bloc des places et le bouton Réserver, charge immédiatement la page de carte et ses tuiles tierces sans attribut loading=\"lazy\".",
+      "fix": "Ajouter loading=\"lazy\" à l'iframe (ou ne la charger qu'au clic sur un bouton « Voir la carte ») pour différer le téléchargement de la carte tant qu'elle n'est pas visible.",
+      "reference": "RGESN 4.1 / CNUMR : chargement différé des contenus hors écran",
       "axis": "green",
       "file": "views/trajet.ejs",
       "source": "llm",
-      "id": "F051"
+      "id": "F059"
     }
   ]
 }
