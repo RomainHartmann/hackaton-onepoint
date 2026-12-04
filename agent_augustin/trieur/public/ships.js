@@ -1,6 +1,6 @@
-// Gros vaisseaux 3D générés en code (aucun modèle chargé) qui passent pendant l'audit :
-// chacun surgit au-dessus de la caméra, en haut de l'écran, énorme, puis file vers le centre de la scène
-// (le trieur) en rapetissant, réacteurs allumés. Coque en coin type croiseur, tour de commandement,
+// Gros vaisseaux 3D générés en code (aucun modèle chargé) qui passent pendant l'audit, de côté :
+// chacun entre par un bord de l'écran et dérive lentement, puis saute en hyperespace vers l'autre bord
+// (accélération brutale, coque étirée, traînée lumineuse). Coque en coin type croiseur, tour de commandement,
 // détails de surface et des centaines de hublots lumineux : c'est ce qui donne l'échelle.
 import * as THREE from 'three';
 
@@ -82,8 +82,23 @@ export function createShips({ scene, camera, center, palette }) {
       e.userData.plume = plume;
       return e;
     });
-    ship.add(hull, belly, ...steps, tower, neck, ...domes, ...greebles, win, ...engines);
-    ship.userData = { t: -1, from: new THREE.Vector3(), to: new THREE.Vector3(), engines, life: LIFE, size: 1 };
+    // Traînée d'hyperespace : longue bande lumineuse derrière la coque, visible seulement pendant le saut.
+    const streakTex = (() => {
+      const c = document.createElement('canvas'); c.width = 4; c.height = 128;
+      const g = c.getContext('2d');
+      const grad = g.createLinearGradient(0, 0, 0, 128);
+      grad.addColorStop(0, 'rgba(255,255,255,1)'); grad.addColorStop(1, 'rgba(255,255,255,0)');
+      g.fillStyle = grad; g.fillRect(0, 0, 4, 128);
+      return new THREE.CanvasTexture(c);
+    })();
+    const streaks = [0, Math.PI / 2].map((rz) => {
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(0.05, 1).translate(0, -0.5, 0),
+        new THREE.MeshBasicMaterial({ map: streakTex, color: glow.clone().multiplyScalar(0.35), opacity: 0, side: THREE.DoubleSide, ...additive }));
+      m.rotation.set(Math.PI / 2, rz, 0); m.position.z = -0.5;
+      return m;
+    });
+    ship.add(hull, belly, ...steps, tower, neck, ...domes, ...greebles, win, ...engines, ...streaks);
+    ship.userData = { t: -1, from: new THREE.Vector3(), to: new THREE.Vector3(), engines, streaks, life: LIFE, size: 1 };
     ship.visible = false;
     group.add(ship);
     return ship;
@@ -98,14 +113,13 @@ export function createShips({ scene, camera, center, palette }) {
     up.set(0, 1, 0).applyQuaternion(camera.quaternion).normalize();
     side.crossVectors(fwd, up).normalize();
     const u = ship.userData;
-    // Départ : au-dessus et un peu derrière la caméra, décalé à gauche ou à droite (alterné) :
-    // le vaisseau passe au-dessus de la tête et entre dans l'image par le haut, énorme.
+    // Passage de côté, alterné gauche → droite / droite → gauche, à une profondeur variable.
     flip = -flip;
-    u.from.copy(camera.position).addScaledVector(up, 0.42).addScaledVector(fwd, -0.15).addScaledVector(side, flip * (0.12 + Math.random() * 0.15));
-    // Arrivée : vers le centre de la scène (trieur), puis loin derrière lui.
-    v.copy(center).sub(camera.position).normalize();
-    u.to.copy(center).addScaledVector(v, 1.1).addScaledVector(side, flip * -0.2 * Math.random()).addScaledVector(up, 0.05);
-    u.size = 0.55 + Math.random() * 0.15;   // ~0,45 unité : plus grand que le trieur (0,34) quand il passe près
+    const depth = 0.9 + Math.random() * 0.6;
+    const height = (Math.random() - 0.3) * 0.25;
+    u.from.copy(camera.position).addScaledVector(fwd, depth).addScaledVector(side, flip * -depth * 0.55).addScaledVector(up, height);
+    u.to.copy(camera.position).addScaledVector(fwd, depth + 2.5).addScaledVector(side, flip * 6).addScaledVector(up, height + 0.2);
+    u.size = 0.4 + Math.random() * 0.15;
     u.t = 0;
     u.life = LIFE * (0.9 + Math.random() * 0.2);
     ship.scale.setScalar(u.size);
@@ -132,10 +146,16 @@ export function createShips({ scene, camera, center, palette }) {
         flying++;
         u.t += dt / u.life;
         if (u.t >= 1) { u.t = -1; ship.visible = false; continue; }
-        // Descend du haut de l'écran en restant énorme, puis glisse vers le centre en rapetissant.
-        const k = u.t * u.t * (3 - 2 * u.t);   // smoothstep : reste énorme un moment, puis glisse vers le centre
+        // Dérive lente (55 % du temps, 8 % du trajet), puis saut : accélération cubique, coque étirée le long
+        // de son axe, traînée qui s'allume et réacteurs qui s'emballent.
+        const DRIFT = 0.55;
+        const jump = u.t < DRIFT ? 0 : (u.t - DRIFT) / (1 - DRIFT);
+        const k = u.t < DRIFT ? 0.08 * (u.t / DRIFT) : 0.08 + 0.92 * jump ** 3;
         ship.position.lerpVectors(u.from, u.to, k);
-        const flick = 0.85 + Math.random() * 0.3;
+        ship.scale.set(u.size, u.size, u.size * (1 + 3 * jump * jump));
+        // Traînée fine qui s'allume au saut puis s'éteint en fin de course.
+        u.streaks.forEach((m) => { m.material.opacity = Math.min(1, jump * 4) * (1 - jump) * 0.9; m.scale.y = 0.3 + jump * 2.5; });
+        const flick = (0.85 + Math.random() * 0.3) * (1 + jump * 2.5);
         u.engines.forEach((e) => e.userData.plume.scale.setScalar(0.16 * flick));
       }
       if (!active && !flying) group.visible = false;
