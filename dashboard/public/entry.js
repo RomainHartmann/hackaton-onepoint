@@ -27,7 +27,9 @@ export function createEntry({ scene, camera, model, bands, front, facade }) {
 
   // ---- Personnage, échelle et volet de fenêtre (cachés hors animation).
   const actor = new THREE.Group(); actor.visible = false; scene.add(actor);
-  const person = new THREE.Group(); actor.add(person);
+  // flip : pivot placé aux hanches pour le salto de sortie ; le reste du temps il reste à l'origine.
+  const flip = new THREE.Group(); actor.add(flip);
+  const person = new THREE.Group(); flip.add(person);
   const jacket = flat('#e2602d'), pants = flat('#2c3442'), skin = flat('#e0ac7e'), helmet = flat('#f2c200');
   const legL = box(0.16, 0.85, 0.18, pants, -0.1, 0.43, 0, person);
   const legR = box(0.16, 0.85, 0.18, pants, 0.1, 0.43, 0, person);
@@ -138,7 +140,8 @@ export function createEntry({ scene, camera, model, bands, front, facade }) {
         if (t < 2.1) moveCamera(from, near, doorCenter, ease(t / 1.4));
         else moveCamera({ pos: near, look: doorCenter }, inside, new THREE.Vector3(doorCenter.x, doorCenter.y, -20), ease((t - 2.1) / 1));
         hinge.rotation.y = -1.7 * ease((t - 1.2) / 1);
-        if (t > 3.1) this.finish();
+        // On bascule dans la salle dès que la caméra passe la porte (sinon on voyait l'intérieur vide du modèle).
+        if (t > 2.75) this.finish();
       },
       end() { hinge.rotation.y = 0; },
     };
@@ -197,14 +200,118 @@ export function createEntry({ scene, camera, model, bands, front, facade }) {
         }
         // Fenêtre : le battant pivote vers l'extérieur.
         sash.rotation.y = 1.5 * ease((t - 4.4) / 0.7);
-        if (t > 6) this.finish();
+        // Bascule au moment où la caméra franchit la fenêtre.
+        if (t > 5.55) this.finish();
       },
       end() { actor.visible = false; sash.rotation.y = 0; },
     };
   }
 
+  // ---- Éclats de verre de la fenêtre brisée (sortie par la fenêtre).
+  const SHARDS = 60;
+  const shardGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 0.09, 0), new THREE.Vector3(-0.07, -0.06, 0), new THREE.Vector3(0.08, -0.04, 0)]);
+  shardGeo.computeVertexNormals();
+  const shardMat = new THREE.MeshStandardMaterial({ color: '#cfe4f5', metalness: 0.7, roughness: 0.1, side: THREE.DoubleSide, transparent: true, opacity: 0.9 });
+  const shards = new THREE.InstancedMesh(shardGeo, shardMat, SHARDS); shards.visible = false; scene.add(shards);
+  const shardState = Array.from({ length: SHARDS }, () => ({ p: new THREE.Vector3(), v: new THREE.Vector3(), r: new THREE.Euler(), w: new THREE.Vector3() }));
+  const dummy = new THREE.Object3D();
+  function burst(c) {
+    shards.visible = true;
+    shardState.forEach((st) => {
+      st.p.set(lerp(c.x0, c.x1, Math.random()), lerp(c.y0, c.y1, Math.random()), c.z + 0.05);
+      st.v.set((Math.random() - 0.5) * 3, Math.random() * 2.5, 2 + Math.random() * 4);
+      st.w.set(Math.random() * 12, Math.random() * 12, Math.random() * 12);
+    });
+  }
+  function stepShards(dt) {
+    if (!shards.visible) return;
+    shardState.forEach((st, k) => {
+      st.v.y -= 9.8 * dt; st.p.addScaledVector(st.v, dt);
+      if (st.p.y < 0.02) { st.p.y = 0.02; st.v.set(0, 0, 0); }   // les éclats restent au sol
+      st.r.x += st.w.x * dt; st.r.y += st.w.y * dt; st.r.z += st.w.z * dt;
+      dummy.position.copy(st.p); dummy.rotation.copy(st.r); dummy.updateMatrix(); shards.setMatrixAt(k, dummy.matrix);
+    });
+    shards.instanceMatrix.needsUpdate = true;
+  }
+
+  /**
+   * Sortie de la salle : l'ouvrier saute par la fenêtre en la brisant (étages) ou bondit par la porte
+   * (rez-de-chaussée), fait un salto arrière et retombe sur le trottoir. La chute dure selon la hauteur.
+   */
+  function exit(i, reduceMotion) {
+    if (reduceMotion) return Promise.resolve();
+    return new Promise((resolve) => {
+      const finish = () => {
+        removeEventListener('pointerdown', skip, true);
+        const a = anim; anim = null; a?.end(); resolve();
+      };
+      const skip = () => finish();
+      setTimeout(() => addEventListener('pointerdown', skip, true), 50);
+      anim = exitAnim(i);
+      anim.finish = finish;
+    });
+  }
+
+  function exitAnim(i) {
+    const door = i === 0;
+    const c = door
+      ? { x0: doorBox.min.x, x1: doorBox.max.x, y0: doorBox.min.y, y1: doorBox.max.y, z: doorBox.max.z }
+      : windowCell(i === 1 ? 'LowerGlazing' : 'UpperGlazing', lerp(facade.min.x, facade.max.x, i === 1 ? 0.28 : 0.62));
+    if (!door) fitSash(c);
+    const x = (c.x0 + c.x1) / 2, sill = door ? 0 : c.y0 + 0.05;
+    const landZ = front + 3.2;
+    // Durée de vol selon la hauteur (chute libre, ralentie d'un tiers pour qu'on profite du salto).
+    const T = Math.max(1.1, Math.sqrt((2 * (sill + 1.2)) / 9.8) * 1.35);
+    const g = 2 * 9.8 / (1.35 * 1.35) / 2;                          // gravité « ralentie » cohérente avec T
+    const vy = (0 - sill + g * T * T) / T;
+    const camPos = new THREE.Vector3(x + 7, Math.max(2.5, sill * 0.55), front + 18 + sill * 0.8);
+    const camLook = new THREE.Vector3(x, sill * 0.5 + 0.8, front + 1);
+    camera.position.copy(camPos); camera.lookAt(camLook); camera.updateMatrixWorld();
+    actor.visible = true; ladder.visible = false;
+    sash.visible = !door; hole.visible = !door; sash.rotation.y = 0;
+    person.position.set(0, -0.9, 0); person.rotation.set(0, 0, 0);
+    flip.rotation.set(0, 0, 0);
+    const t0 = performance.now(); let last = t0, broke = false;
+    return {
+      update(now) {
+        const t = (now - t0) / 1000, dt = Math.min(0.05, (now - last) / 1000); last = now;
+        // 0–0,45 s : élan depuis l'intérieur, bras en avant ; bris de la vitre (ou porte qui s'ouvre).
+        if (t < 0.45) {
+          const k = t / 0.45;
+          flip.position.set(x, sill + 0.9, lerp(c.z - 1.2, c.z + 0.4, k));
+          armL.rotation.x = armR.rotation.x = -1.4; legL.rotation.x = Math.sin(t * 20) * 0.7; legR.rotation.x = -legL.rotation.x;
+          if (door) hinge.rotation.y = -1.7 * ease(k * 2);
+          if (!door && t > 0.3 && !broke) { broke = true; sash.visible = false; burst(c); }
+        } else if (t < 0.45 + T) {
+          // Vol balistique jusqu'au trottoir, salto arrière complet, corps groupé au milieu du salto.
+          const u = t - 0.45;
+          flip.position.set(x, sill + 0.9 + vy * u - g * u * u, lerp(c.z + 0.4, landZ, u / T));
+          flip.rotation.x = -Math.PI * 2 * ease(u / T);
+          const tuck = Math.sin(Math.PI * Math.min(1, u / T));
+          legL.rotation.x = legR.rotation.x = -1.6 * tuck; armL.rotation.x = armR.rotation.x = -2.2 * tuck - 0.4;
+        } else {
+          // Réception : flexion puis redressement, bras ouverts.
+          const u = t - 0.45 - T;
+          flip.rotation.x = 0;
+          const squat = Math.sin(Math.PI * Math.min(1, u / 0.5)) * 0.35;
+          flip.position.set(x, 0.9 - squat, landZ);
+          legL.rotation.x = legR.rotation.x = 0; armL.rotation.x = armR.rotation.x = 0;
+          armL.rotation.z = Math.min(1, u * 3) * 1.2; armR.rotation.z = -armL.rotation.z;
+          if (u > 1.1) this.finish();
+        }
+        stepShards(dt);
+      },
+      end() {
+        actor.visible = false; ladder.visible = true; sash.visible = true; hole.visible = true; shards.visible = false;
+        flip.position.set(0, 0, 0); flip.rotation.set(0, 0, 0); person.position.set(0, 0, 0);
+        armL.rotation.z = armR.rotation.z = 0; hinge.rotation.y = 0;
+      },
+    };
+  }
+
   return {
     play,
+    exit,
     get running() { return Boolean(anim); },
     update(now) { anim?.update(now); },
   };
