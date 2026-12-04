@@ -222,10 +222,10 @@ export async function playBuilding(data, { reduceMotion, onFloor } = {}) {
   const ndc = new THREE.Vector2();
   const findingsOf = (key) => (data.findings ?? []).filter((f) => f.axis === key);
 
-  async function swap(fn) {
-    // Fondu au noir le temps de changer de scène.
-    stage.classList.add('is-switching');
-    await new Promise((r) => setTimeout(r, reduceMotion ? 0 : 280));
+  async function swap(fn, { fade = true } = {}) {
+    // Fondu au noir le temps de changer de scène (sauf à la fin d'une animation d'entrée : on est déjà « dedans »).
+    if (fade) stage.classList.add('is-switching');
+    await new Promise((r) => setTimeout(r, reduceMotion || !fade ? 0 : 280));
     fn();
     resize();
     stage.classList.remove('is-switching');
@@ -236,10 +236,13 @@ export async function playBuilding(data, { reduceMotion, onFloor } = {}) {
     const label = labels[i].a.label, key = KEY[label];
     // Étiquettes et bouton masqués pendant l'animation d'entrée (porte ou échelle).
     list.hidden = true; next.hidden = true;
+    // Salle préparée pendant l'animation (géométries et shaders compilés) : à la fin, on y est directement.
+    rooms[key] ??= createRoom(key, findingsOf(key), mats);
+    renderer.compile(rooms[key].scene, rooms[key].camera);
+    const played = entry.running || !reduceMotion;
     await entry.play(i, reduceMotion);
     next.hidden = false;
     swap(() => {
-      rooms[key] ??= createRoom(key, findingsOf(key), mats);
       room = rooms[key];
       stage.classList.add('in-room');
       list.hidden = true; roomUi.hidden = false;
@@ -258,7 +261,7 @@ export async function playBuilding(data, { reduceMotion, onFloor } = {}) {
       roomUi.querySelector('.room-detail').textContent = room.stations.length ? '' : 'Aucun constat sur cet axe : salle en ordre.';
       roomUi.querySelector('.room-back').focus({ preventScroll: true });
       onFloor?.(i);
-    });
+    }, { fade: !played });
   }
 
   function leaveRoom() {

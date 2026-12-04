@@ -48,13 +48,52 @@ export function createEntry({ scene, camera, model, bands, front, facade }) {
     for (let y = 0.3; y < len; y += 0.35) box(0.56, 0.05, 0.05, ladderMat, 0, y, 0, ladder);
   }
 
-  const sash = new THREE.Group(); actor.add(sash);   // battant de fenêtre, charnière à gauche
-  const glassMat = new THREE.MeshStandardMaterial({ color: '#9cc0dd', metalness: 0.6, roughness: 0.15, transparent: true, opacity: 0.85 });
-  const frameMat = flat('#3d4a48');
-  const pane = box(1.6, 2.2, 0.06, glassMat, 0.8, 0, 0, sash);
-  for (const [w, h, x, y] of [[1.7, 0.08, 0.8, 1.1], [1.7, 0.08, 0.8, -1.1], [0.08, 2.3, 0, 0], [0.08, 2.3, 1.6, 0]]) box(w, h, 0.08, frameMat, x, y, 0.02, sash);
-  const hole = box(1.6, 2.2, 0.02, new THREE.MeshBasicMaterial({ color: '#0d1014' }), 0.8, 0, -0.05, sash.parent);
-  void pane;
+  // Fenêtre : une vraie case de la verrière (entre deux montants et deux traverses du modèle), avec le verre
+  // et l'acier du bâtiment. Le battant recouvre la case, l'intérieur sombre apparaît quand il s'ouvre.
+  const sash = new THREE.Group(); actor.add(sash);
+  const hole = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ color: '#141a20' }));
+  actor.add(hole);
+  const glassMat = model.getObjectByName('LowerGlazing')?.material ?? flat('#7fa6c9');
+  const steelMat = model.getObjectByName('Mullions')?.material ?? flat('#3d4a48');
+  const instances = (name) => {
+    const im = model.getObjectByName(name); const out = [];
+    if (!im?.isInstancedMesh) return out;
+    const mtx = new THREE.Matrix4(), p = new THREE.Vector3(), q = new THREE.Quaternion(), sc = new THREE.Vector3();
+    im.updateWorldMatrix(true, false);
+    for (let k = 0; k < im.count; k++) {
+      im.getMatrixAt(k, mtx); mtx.premultiply(im.matrixWorld).decompose(p, q, sc);
+      out.push({ x: p.x, y: p.y, z: p.z, sx: sc.x, sy: sc.y });
+    }
+    return out;
+  };
+  const verticals = [...instances('Mullions'), ...instances('Pillars')];
+  const horizontals = instances('Transoms');
+  /** Case de vitrage du niveau `glazingName` la plus proche de `nearX` : { x0, x1, y0, y1, z }. */
+  function windowCell(glazingName, nearX) {
+    const g = new THREE.Box3().setFromObject(model.getObjectByName(glazingName));
+    const xs = verticals.filter((v) => v.y > g.min.y && v.y < g.max.y)
+      .map((v) => [v.x - v.sx / 2, v.x + v.sx / 2]).sort((a, b) => a[0] - b[0]);
+    const ys = [[g.min.y, g.min.y], ...horizontals.filter((h) => h.y > g.min.y + 0.2 && h.y < g.max.y - 0.2)
+      .map((h) => [h.y - h.sy / 2, h.y + h.sy / 2]), [g.max.y, g.max.y]].sort((a, b) => a[0] - b[0]);
+    let best = null;
+    for (let k = 0; k + 1 < xs.length; k++) {
+      const x0 = xs[k][1], x1 = xs[k + 1][0];
+      if (x1 - x0 < 0.4) continue;
+      const d = Math.abs((x0 + x1) / 2 - nearX);
+      if (!best || d < best.d) best = { d, x0, x1 };
+    }
+    // Rangée du bas de ce niveau : l'échelle n'a pas à monter plus haut que nécessaire.
+    const y0 = ys[0][1], y1 = ys[1][0];
+    return { x0: best?.x0 ?? nearX - 0.8, x1: best?.x1 ?? nearX + 0.8, y0, y1, z: g.max.z };
+  }
+  function fitSash(c) {
+    const w = c.x1 - c.x0, h = c.y1 - c.y0;
+    sash.clear();
+    const pane = new THREE.Mesh(new THREE.PlaneGeometry(w, h), glassMat); pane.position.set(w / 2, 0, 0); sash.add(pane);
+    for (const [bw, bh, x, y] of [[w, 0.06, w / 2, h / 2], [w, 0.06, w / 2, -h / 2], [0.06, h, 0, 0], [0.06, h, w, 0]]) box(bw, bh, 0.05, steelMat, x, y, 0.02, sash);
+    sash.position.set(c.x0, (c.y0 + c.y1) / 2, c.z + 0.03);
+    hole.scale.set(w, h, 1); hole.position.set((c.x0 + c.x1) / 2, (c.y0 + c.y1) / 2, c.z + 0.015);
+  }
 
   let anim = null;
 
@@ -107,19 +146,21 @@ export function createEntry({ scene, camera, model, bands, front, facade }) {
 
   // ---- Échelle : arrivée (0–1,6 s), pose (1,6–2,6 s), montée (2,6–4,4 s), fenêtre (4,4–5,1 s), entrée (5–6 s).
   function ladderAnim(i, from, resolve) {
-    const [y0, y1] = bands[i];
-    const winY = y0 + Math.min(2.6, (y1 - y0) * 0.55);              // milieu de la fenêtre de l'étage
-    const x = lerp(facade.min.x, facade.max.x, i === 1 ? 0.28 : 0.62);
+    const cell = windowCell(i === 1 ? 'LowerGlazing' : 'UpperGlazing', lerp(facade.min.x, facade.max.x, i === 1 ? 0.28 : 0.62));
+    fitSash(cell);
+    const winY = (cell.y0 + cell.y1) / 2;
+    const x = (cell.x0 + cell.x1) / 2;
     const baseZ = front + 1.6;                                        // pied de l'échelle sur le trottoir
-    const len = Math.hypot(winY - 1.2, baseZ - front);
-    const tilt = Math.atan2(baseZ - front, winY - 1.2);               // inclinaison contre la façade
+    // L'échelle s'appuie juste sous la case : ses montants arrivent au bas du vitrage.
+    const len = Math.hypot(cell.y0 + 0.3, baseZ - front);
+    const tilt = Math.atan2(baseZ - front, cell.y0 + 0.3);            // inclinaison contre la façade
     buildLadder(len);
     actor.visible = true;
-    sash.position.set(x - 0.8, winY, front - 0.02); sash.rotation.y = 0;
-    hole.position.set(x, winY, front - 0.06);
+    sash.rotation.y = 0;
     // Plan large : on voit le trottoir, l'échelle entière et la fenêtre visée.
     const camNear = new THREE.Vector3(x + 5, winY * 0.55, front + 26);
-    const camWin = new THREE.Vector3(x, winY + 0.2, front + 2.2);
+    // Légèrement de côté et au-dessus de l'ouvrier : la caméra ne traverse pas son casque.
+    const camWin = new THREE.Vector3(x + 0.9, winY + 0.5, front + 2.2);
     const t0 = performance.now();
     return {
       update(now) {
@@ -134,12 +175,16 @@ export function createEntry({ scene, camera, model, bands, front, facade }) {
         const stand = ease((t - 1.6) / 1);
         const climb = ease((t - 2.6) / 1.8);
         const swing = Math.sin(t * 9) * 0.5 * (t < 1.6 ? 1 : 0);
-        legL.rotation.x = swing; legR.rotation.x = -swing; armL.rotation.x = -swing; armR.rotation.x = swing;
+        legL.rotation.x = swing; legR.rotation.x = -swing;
         if (t < 2.6) {
-          // Marche le long de la façade en portant l'échelle à l'horizontale, puis la redresse.
+          // Marche en portant l'échelle sur l'épaule, les deux mains sur le montant ; puis il la redresse
+          // en la gardant en main, bras tendus vers le haut.
           person.position.set(lerp(x - 9, x, walk), 0, baseZ + 0.5);
           person.rotation.y = t < 1.6 ? Math.PI / 2 : lerp(Math.PI / 2, Math.PI, stand);
-          ladder.position.set(person.position.x, 1.3 * (1 - stand), baseZ + 0.25);
+          armR.rotation.x = lerp(-2.7, -2.4, stand); armL.rotation.x = lerp(-1.3, -2.4, stand);
+          armR.rotation.z = armL.rotation.z = 0;
+          // Échelle couchée sur l'épaule (montant à hauteur des mains), dont le bout avant dépasse devant lui.
+          ladder.position.set(person.position.x + lerp(1.2, 0, stand), lerp(1.62, 0, stand), baseZ + lerp(0.5, 0, stand));
           ladder.rotation.set(-tilt * stand, 0, (1 - stand) * Math.PI / 2);
         } else {
           // Montée le long de l'échelle (barreau après barreau : petit balancement des bras).
