@@ -1,6 +1,6 @@
 // Animation pendant l'audit (scène en mode nuit, voir post.js pour le bloom et les effets d'image) :
 // vortex de particules aux couleurs des onglets, aspirées par le trieur ; intercalaires qui ondulent ;
-// vaisseaux en hyperespace ; à la fin, un trou noir se forme, absorbe le trieur et s'effondre en flash
+// vaisseaux en hyperespace ; à la fin, un trou noir se forme, absorbe le trieur et les vaisseaux et s'effondre en flash
 // (échec : les particules retombent). Couleurs > 1 (HDR) : ce sont elles que le bloom fait briller.
 import * as THREE from 'three';
 import { createShips } from './ships.js';
@@ -79,7 +79,8 @@ export function createAuditFx({ scene, camera, sliders, center, palette }) {
     },
     progress(p) { progress = p; },
     stop(success, now, done) {
-      ships.stop();
+      if (success) ships.capture(center, DISK_TILT);   // le trou noir aspire aussi les vaisseaux
+      else ships.stop();
       ok = success; state = success ? 'hole' : 'burst'; burstT = now; onBurstEnd = done; collapsed = false; holeHeard = false;
       if (success) {
         // Chaque particule rejoint une orbite du disque d'accrétion.
