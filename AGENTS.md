@@ -27,6 +27,7 @@ Axe · sévérité (`critique` / `majeure` / `mineure`) · `fichier:ligne` · de
 - Petit modèle = petites tâches : un fichier × un axe par appel, c'est le code qui enchaîne les étapes.
 - Python 3.15, stdlib seulement de préférence (`subprocess`, `urllib`). Pas de `uv` installé.
 - Commencer petit, tester tôt : un agent qui tourne à 11h vaut mieux qu'un agent parfait à 16h.
+- Git : pousser uniquement sur le dépôt d'équipe `RomainHartmann/hackaton-onepoint`, jamais directement sur `main` (branches partant de `main`). Commits propres et explicites.
 
 ## Docs (lire seulement si besoin)
 - `docs/hackathon.md` : résumé du site (planning du jour J, règles, réglages stack locale, liens référentiels).
