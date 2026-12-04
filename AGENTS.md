@@ -41,7 +41,8 @@ audit-05 est volontairement assez propre : la précision compte plus que le volu
 - Branche `merge-gaulame-leo` = fusion des workflows de Leo et de Guillaume (choix et comparaison : `COMPARAISON.md`).
 - `agent/scan.py` : scanners déterministes et masquage des secrets (regex + valeurs vues dans le dépôt). `agent/prescan.py` : pré-scan de Guillaume (faits mesurés publiés directement, pistes regex injectées dans les prompts, `npm audit`). `agent/llm.py` : backend (`claude -p` avec `--json-schema`, ou Ollama).
 - `agent/audit.py <repo>` : audit (un fichier × un axe par appel, preuves vérifiées, cohérence front/routes, consolidation par cause racine), écrit `reports/<repo>/{report.md,findings.json}`.
-- `agent/improve.py <repos…> --rounds 1 [--commit]` : audit → 3 critiques par axe (lecture seule) → règles génériques ajoutées à `harness/learned.md` → (nouvel audit si plusieurs rounds) → consolidation. Rapport final = audit − faux positifs + oublis vérifiés. Écrit aussi `reports/README.md`.
+- `agent/improve.py <repos…> --max-rounds 5 [--commit]` : audit → critiques par axe (lecture seule) en boucle, chaque axe tant qu'il apporte du nouveau → règles génériques ajoutées à `harness/learned.md` → consolidation. Rapport final = audit − faux positifs + oublis vérifiés. Écrit aussi `reports/README.md`.
+- Pré-scan : `prescan.profile()` donne stack, conventions et référentiels du dépôt, **uniquement les sources du sujet** (docs/hackathon.md). Sécurité sur Mythos 5.2 (`SECURITY_MODEL=claude-mythos-5-2`).
 - Sévérités : un seul barème, section « Barème de sévérité » de chaque `docs/checklists/*.md`, lu par tous les agents.
 - Test : `tools/make_fixture_assets.sh && python3 agent/audit.py test-fixtures/shop-piege --out /tmp/x` (dépôt piégé, secrets factices).
 - Les `claude -p` imbriqués tournent avec `--setting-sources "" --strict-mcp-config` (sinon les hooks utilisateur polluent la sortie). `--bare` perd la connexion, ne pas l'utiliser.

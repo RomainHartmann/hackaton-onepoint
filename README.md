@@ -51,11 +51,13 @@ rapport final = audit − faux positifs + oublis vérifiés ─► consolidation
    - avis de sécurité réels via `npm audit`.
 
    Les règles regex bruyantes (injections, XSS, labels, polling…) ne deviennent pas des constats : ce sont des **pistes**.
-2. **Auditeur** (`agent/audit.py`). Une tâche courte par appel : un fichier, un axe. Il reçoit les règles de `docs/checklists/`, le barème de sévérité, les règles apprises, les pistes regex du fichier (à confirmer ou écarter, avec la raison) et le début du README pour le contexte.
+
+   Le pré-scan dresse aussi le **profil du dépôt** : stack, protections déjà en place, conventions déclarées (`.editorconfig`, ESLint et plugins, Dockerfile, CI, langue du site, contexte du README). Il en déduit les **référentiels applicables, uniquement ceux du sujet** (RGAA, WCAG 2.2, MDN ; OWASP Top 10:2025 et les fiches OWASP utiles à la stack, gitleaks, Semgrep ; RGESN, 115 bonnes pratiques CNUMR, EcoIndex). Chaque agent reçoit le profil de son axe et cite son critère dans `reference`.
+2. **Auditeur** (`agent/audit.py`). Une tâche courte par appel : un fichier, un axe. Sonnet pour l'accessibilité et le green IT, **Mythos 5.2** (`claude-mythos-5-2`) pour la sécurité. Il reçoit les règles de `docs/checklists/`, le barème de sévérité, les règles apprises, les pistes regex du fichier (à confirmer ou écarter, avec la raison) et le début du README pour le contexte.
 3. **Vérification des preuves**. Un constat n'est gardé que si son extrait (au moins 8 caractères) existe vraiment dans le fichier, et la ligne est recalée dessus. Ça élimine les hallucinations.
 4. **Cohérence entre fichiers**. Les URL appelées par le front et les routes déclarées sont extraites par le code. Un appel LLM trouve les liens, `fetch` et formulaires qui pointent vers une route ou une page inexistante.
-5. **Critiques par axe** (`agent/improve.py`). Trois agents explorent le dépôt (Glob/Grep/Read, sans écriture ni shell), un par axe, avec des consignes d'exploration ciblées (sources → sinks en sécurité, etc.). Ils renvoient les oublis, les faux positifs (les faits mesurés ne peuvent pas être retirés) et 0 à 2 règles génériques chacun.
-6. **Auto-amélioration**. Les règles génériques sont ajoutées à [`harness/learned.md`](harness/learned.md) et réinjectées dans l'auditeur. Les dépôts sont enchaînés, donc ce qui est appris sur un dépôt sert aux suivants.
+5. **Critiques par axe** (`agent/improve.py`). Trois agents explorent le dépôt (Glob/Grep/Read, sans écriture ni shell), un par axe (opus ; **Mythos 5.2** pour la sécurité), avec des consignes d'exploration ciblées (sources → sinks en sécurité, etc.). Ils renvoient les oublis, les faux positifs (les faits mesurés ne peuvent pas être retirés) et 0 à 2 règles génériques chacun.
+6. **Auto-amélioration jusqu'à épuisement**. Les critiques repassent sur le rapport corrigé, axe par axe, tant que leur axe apporte du nouveau (oubli vérifié, retrait, changement d'axe, règle) ; la boucle s'arrête quand plus aucun axe n'apporte d'information, ou à `--max-rounds` (5). Un constat retiré ne peut pas revenir. Les règles génériques sont ajoutées à [`harness/learned.md`](harness/learned.md) et réinjectées dans l'auditeur. Les dépôts sont enchaînés, donc ce qui est appris sur un dépôt sert aux suivants.
 7. **Consolidation**. Les constats de même cause racine sont regroupés en un seul, avec tous leurs emplacements vérifiés, et les sévérités sont alignées sur le barème. Le LLM ne fait que regrouper des ID : il ne crée aucun emplacement.
 8. **Rapport**. Il contient :
    - un score par axe et une note A–E, calculés par le code ;
@@ -72,7 +74,7 @@ Prérequis : Python 3 (stdlib uniquement), le CLI `claude` connecté, ou Ollama.
 ```bash
 git clone https://github.com/RoxaneGall/audit-finale targets/audit-finale
 python3 agent/audit.py targets/audit-finale                      # audit simple
-python3 agent/improve.py targets/audit-finale --rounds 1         # audit + critiques + consolidation
+python3 agent/improve.py targets/audit-finale --max-rounds 5     # audit + critiques en boucle jusqu'à épuisement + consolidation
 tools/make_fixture_assets.sh && python3 agent/audit.py test-fixtures/shop-piege --out /tmp/shop   # dépôt piégé de test
 ```
 
@@ -80,7 +82,8 @@ tools/make_fixture_assets.sh && python3 agent/audit.py test-fixtures/shop-piege 
 |---|---|---|
 | `LLM_BACKEND` | `claude` | `ollama` pour la stack locale (`qwen3.5:4b`) |
 | `AUDIT_MODEL` | `sonnet` | modèle de l'auditeur |
-| `CRITIC_MODEL` | `opus` | modèle des critiques et de la consolidation |
+| `CRITIC_MODEL` | `opus` | modèle des critiques accessibilité et green IT, et de la consolidation |
+| `SECURITY_MODEL` | `claude-mythos-5-2` | Mythos 5.2 : auditeur et critique de l'axe sécurité |
 | `AUDIT_WORKERS` | `6` | appels en parallèle |
 
 En mode `ollama`, les critiques ont besoin d'outils d'exploration : ils sont sautés (l'erreur est explicite), et l'audit vérifié et consolidé reste produit. `npm audit` est utilisé s'il est installé. Ce mode n'a pas été relancé depuis la fusion (Ollama n'était pas démarré) : à tester avant de s'en servir.
