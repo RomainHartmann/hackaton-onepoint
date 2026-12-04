@@ -9,29 +9,29 @@
     "discarded": [
       {
         "line": 14,
-        "rule": "GREEN-03",
-        "reason": "Le logo SVG est en en-tête, donc au-dessus de la ligne de flottaison : pas de lazy-loading à exiger. Il a déjà width et height.",
+        "rule": "img-no-lazy",
+        "reason": "Le logo est dans l'en-tête, au-dessus de la ligne de flottaison, et déclare width/height : pas de lazy-loading à exiger, et c'est un SVG léger.",
         "file": "public/index.html",
         "axis": "green"
       },
       {
         "line": 23,
         "rule": "SEC-06",
-        "reason": "liste.innerHTML = \"\" vide simplement la liste avec une chaîne constante : aucune donnée externe n'est injectée. Les contenus des créneaux (bassin, debut, places_restantes) sont insérés via textContent et setAttribute, ce qui est sûr.",
+        "reason": "`liste.innerHTML = \"\"` vide la liste avec une chaîne constante ; les données de l'API (c.debut, c.bassin, c.places_restantes) sont ensuite insérées via textContent, setAttribute(\"aria-label\") et createElement, donc aucun sink XSS n'est alimenté par une entrée.",
         "file": "public/js/app.js",
         "axis": "security"
       },
       {
         "line": 58,
-        "rule": "GREEN-12",
-        "reason": "Intervalle de 60 s, pas un polling court (< 10 s) : traité uniquement comme le défaut d'absence de pause onglet masqué (LEARNED-105), pas comme un second constat.",
+        "rule": "polling",
+        "reason": "Retenu comme un seul constat (LEARNED-105) : intervalle de 60 s, mineur, mais sans pause onglet masqué ; pas de doublon GREEN-12.",
         "file": "public/js/app.js",
         "axis": "green"
       },
       {
         "line": 13,
         "rule": "sql-concat",
-        "reason": "Faux positif pour l'injection : `${colonne}` ne reçoit que des valeurs de la liste blanche `TRI` ou le littéral \"debut\", et LIMIT/OFFSET sont des paramètres liés (`?`) avec `page` converti par parseInt. Seul le contournement via le prototype de `TRI` est retenu (constat SEC-08, ligne 10).",
+        "reason": "Pas d'injection SQL : `${colonne}` provient de la table de correspondance `TRI` (valeurs fixes) et non du texte saisi, LIMIT/OFFSET sont paramétrés ; le seul défaut résiduel (clés héritées du prototype provoquant une erreur 500) est signalé en mineure à la ligne 10.",
         "file": "src/routes/creneaux.js",
         "axis": "security"
       }
@@ -43,22 +43,137 @@
         "file": "public/js/app.js",
         "line": 42,
         "snippet": "window.location.href = \"connexion.html?retour=\"",
-        "description": "La redirection pointe vers connexion.html, absent du dossier public/ (seuls index.html et mentions.html existent) et aucune route serveur ne le sert. L'utilisateur non connecté qui veut réserver un créneau arrive sur une 404. Comme POST /api/auth/connexion n'a aucune page front, il ne peut jamais s'authentifier, et la réservation (route protégée par authentifier) reste inutilisable.",
-        "fix": "Créer public/connexion.html avec un formulaire qui envoie POST /api/auth/connexion puis redirige vers le paramètre `retour`. Sinon, rediriger vers une page de connexion existante.",
+        "description": "Le code redirige vers connexion.html, mais public/connexion.html n'existe pas dans le dépôt et aucune route serveur ne la sert (le static ne sert que public/). Un visiteur non connecté qui veut réserver un créneau arrive sur une 404. Comme POST /api/creneaux/:id/reservation exige une authentification, la réservation est impossible, et la route POST /api/auth/connexion n'est appelée par aucune page.",
+        "fix": "Créer public/connexion.html (formulaire envoyant un POST vers /api/auth/connexion, puis redirection vers le paramètre `retour`). Sinon, faire pointer la redirection vers une page de connexion existante.",
         "rule_id": "CROSS-01",
         "source": "crossfile"
       }
     ],
+    "profile": {
+      "langages": [
+        "CSS",
+        "HTML",
+        "JavaScript"
+      ],
+      "frameworks": [
+        "Express"
+      ],
+      "gabarits": [],
+      "données": [
+        "SQLite"
+      ],
+      "sécurité déjà en place": [
+        "bcrypt",
+        "express-rate-limit",
+        "helmet",
+        "jsonwebtoken"
+      ],
+      "outillage déclaré": [],
+      "conventions (fichiers)": [
+        ".env.example",
+        ".gitignore"
+      ],
+      "node": ">=20",
+      "langue du site": [
+        "fr"
+      ],
+      "contexte README": [
+        "pédagogique / démo",
+        "ne pas déployer"
+      ],
+      "référentiels": {
+        "a11y": [
+          [
+            "RGAA 4.1",
+            "https://accessibilite.numerique.gouv.fr/"
+          ],
+          [
+            "WCAG 2.2 (A/AA)",
+            "https://www.w3.org/TR/WCAG22/"
+          ],
+          [
+            "MDN Accessibilité",
+            "https://developer.mozilla.org/fr/docs/Web/Accessibility"
+          ]
+        ],
+        "security": [
+          [
+            "OWASP Top 10:2025",
+            "https://top10.owasp.org/2025/"
+          ],
+          [
+            "gitleaks (secrets)",
+            "https://github.com/gitleaks/gitleaks"
+          ],
+          [
+            "Semgrep (règles du langage)",
+            "https://semgrep.dev/docs/"
+          ],
+          [
+            "OWASP Cheat Sheet Nodejs Security",
+            "https://cheatsheetseries.owasp.org/cheatsheets/Nodejs_Security_Cheat_Sheet.html"
+          ],
+          [
+            "OWASP Cheat Sheet NPM Security",
+            "https://cheatsheetseries.owasp.org/cheatsheets/NPM_Security_Cheat_Sheet.html"
+          ],
+          [
+            "OWASP Cheat Sheet Input Validation",
+            "https://cheatsheetseries.owasp.org/cheatsheets/Input_Validation_Cheat_Sheet.html"
+          ],
+          [
+            "OWASP Cheat Sheet Password Storage",
+            "https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html"
+          ],
+          [
+            "OWASP Cheat Sheet SQL Injection Prevention",
+            "https://cheatsheetseries.owasp.org/cheatsheets/SQL_Injection_Prevention_Cheat_Sheet.html"
+          ],
+          [
+            "OWASP Cheat Sheet Cross Site Scripting Prevention",
+            "https://cheatsheetseries.owasp.org/cheatsheets/Cross_Site_Scripting_Prevention_Cheat_Sheet.html"
+          ],
+          [
+            "OWASP Cheat Sheet Content Security Policy",
+            "https://cheatsheetseries.owasp.org/cheatsheets/Content_Security_Policy_Cheat_Sheet.html"
+          ],
+          [
+            "OWASP Cheat Sheet REST Security",
+            "https://cheatsheetseries.owasp.org/cheatsheets/REST_Security_Cheat_Sheet.html"
+          ],
+          [
+            "OWASP Cheat Sheet Secrets Management",
+            "https://cheatsheetseries.owasp.org/cheatsheets/Secrets_Management_Cheat_Sheet.html"
+          ]
+        ],
+        "green": [
+          [
+            "RGESN",
+            "https://ecoresponsable.numerique.gouv.fr/publications/referentiel-general-ecoconception/"
+          ],
+          [
+            "115 bonnes pratiques CNUMR",
+            "https://github.com/cnumr/best-practices"
+          ],
+          [
+            "EcoIndex (pages web)",
+            "https://www.ecoindex.fr/"
+          ]
+        ]
+      }
+    },
     "consolidation": {
-      "groups": 0,
+      "groups": 1,
       "severity_changes": 0,
       "dropped": []
     },
-    "critic_removed": 0,
-    "critic_added": 5,
+    "critic_removed": 2,
+    "critic_added": 4,
     "critic_moved": 0,
-    "seconds": 92.22989749908447,
-    "cost_usd": 1.8063307
+    "rounds": 2,
+    "stop": "plus aucune information nouvelle sur aucun axe",
+    "seconds": 122.03046917915344,
+    "cost_usd": 4.8860848
   },
   "findings": [
     {
@@ -71,16 +186,18 @@
       "description": "Image sans attribut `alt`.",
       "fix": "Ajouter un `alt` descriptif (ou `alt=\"\"` si décorative).",
       "source": "scanner",
+      "reference": "RGAA 1.1, WCAG 1.1.1",
       "id": "F001"
     },
     {
       "severity": "majeure",
       "file": "public/js/app.js",
-      "line": 23,
-      "snippet": "liste.innerHTML = \"\";",
-      "description": "Le clic sur « Réserver » appelle reserver(), puis chargerCreneaux(). Cette fonction vide la liste (innerHTML = \"\") et la reconstruit. Le bouton qui avait le focus est donc supprimé du DOM et aucun focus() ne le replace : le focus retombe sur body. L'utilisateur au clavier ou au lecteur d'écran perd sa position dans la liste (WCAG 2.4.3 Parcours du focus).",
-      "fix": "Après la reconstruction, replacer le focus sur le bouton du même créneau (repéré par son id) ou sur un message de confirmation avec tabindex=\"-1\". Autre option : mettre à jour les éléments existants au lieu de tout vider.",
+      "line": 52,
+      "snippet": "  chargerCreneaux();",
+      "description": "Le clic sur un bouton « Réserver » appelle reserver(), qui relance chargerCreneaux(). Cette fonction vide la liste (liste.innerHTML = \"\") puis la reconstruit, ce qui supprime le bouton focalisé. Aucun focus() ne replace le focus ensuite. L'utilisateur clavier ou lecteur d'écran se retrouve en haut du document et perd sa position à chaque réservation (WCAG 2.4.3 Parcours du focus).",
+      "fix": "Mémoriser l'id du créneau activé. Après le re-rendu, appeler focus() sur le bouton équivalent, ou sur un message de confirmation placé près de la liste avec tabindex=\"-1\".",
       "rule_id": "LEARNED-34",
+      "reference": "WCAG 2.2 – 2.4.3 Focus Order ; RGAA 4.1 critère 12.8",
       "axis": "a11y",
       "source": "critic",
       "id": "F002"
@@ -90,20 +207,29 @@
       "file": "public/js/app.js",
       "line": 58,
       "snippet": "setInterval(chargerAffluence, 60 * 1000);",
-      "description": "Toutes les minutes, l'affluence est rechargée par fetch et réécrit le texte de #texte-affluence, qui porte aria-live=\"polite\". Aucun contrôle ne permet de mettre en pause ou d'arrêter cette mise à jour automatique. Le lecteur d'écran l'annonce donc à chaque minute (WCAG 2.2.2 Mettre en pause, arrêter, masquer).",
-      "fix": "Ajouter un <button> natif « Suspendre l'actualisation » qui appelle clearInterval, ou remplacer l'actualisation automatique par un bouton « Actualiser ».",
+      "description": "Dans public/js/app.js:58, le `setInterval(chargerAffluence, 60 * 1000)` relance la mise à jour de l'affluence sans fin et sans aucun contrôle. Le texte et la jauge, placés dans une zone aria-live, sont réécrits et réannoncés chaque minute sans possibilité de pause (WCAG 2.2.2). Le message de réservation est aussi écrasé, et les requêtes continuent quand l'onglet est masqué.",
+      "fix": "Ajouter un bouton « Mettre en pause / Reprendre l'actualisation » qui appelle clearInterval puis relance l'intervalle. Suspendre aussi le polling sur `visibilitychange` quand `document.hidden` est vrai. Ne déclencher l'annonce aria-live que si la valeur change vraiment.",
       "rule_id": "LEARNED-70",
+      "reference": "WCAG 2.2 – 2.2.2 Pause, Stop, Hide ; RGAA 4.1 critère 13.8",
       "axis": "a11y",
-      "source": "critic",
-      "id": "F003"
+      "source": "critic+llm",
+      "id": "F003",
+      "locations": [
+        {
+          "file": "public/js/app.js",
+          "line": 58,
+          "snippet": "setInterval(chargerAffluence, 60 * 1000);"
+        }
+      ]
     },
     {
       "rule_id": "LEARNED-25",
       "severity": "mineure",
       "line": 20,
       "snippet": "outline: 3px solid #f2a900;",
-      "description": "L'indicateur de focus `:focus-visible` utilise #f2a900 sur le fond de page blanc (--fond), soit un contraste d'environ 2:1, inférieur au minimum de 3:1 (WCAG 1.4.11).",
-      "fix": "Remplacer la couleur de l'outline de `:focus-visible` par une teinte plus sombre atteignant au moins 3:1 sur blanc (par exemple var(--bleu) ou #8a5a00), ou ajouter un second anneau contrasté via box-shadow.",
+      "description": "L'outline de `:focus-visible` (#f2a900) a un contraste d'environ 2:1 contre le fond de page blanc (var(--fond)), sous le seuil de 3:1 requis pour l'indicateur de focus.",
+      "fix": "Utiliser pour l'outline de `:focus-visible` une couleur d'au moins 3:1 contre #ffffff (par exemple var(--bleu) ou #8a5d00), ou ajouter un second anneau contrasté.",
+      "reference": "WCAG 1.4.11 / RGAA 10.7",
       "axis": "a11y",
       "file": "public/css/style.css",
       "source": "llm",
@@ -114,9 +240,10 @@
       "file": "public/js/app.js",
       "line": 50,
       "snippet": "document.getElementById(\"texte-affluence\").textContent =",
-      "description": "Le résultat de la réservation (« Créneau réservé. » ou « Ce créneau n'est plus disponible. ») est écrit dans la zone d'affluence, une autre section éloignée de la liste des créneaux. Le setInterval de chargerAffluence efface ensuite ce message dans la minute. Le retour de l'action n'est ni situé près du contrôle ni durable (WCAG 4.1.3 / 3.3.1).",
-      "fix": "Ajouter dans la section #creneaux une zone dédiée <p role=\"status\"> et y écrire le résultat de la réservation.",
+      "description": "Le résultat de la réservation (« Créneau réservé. » ou « Ce créneau n'est plus disponible. ») est écrit dans le paragraphe d'affluence d'une autre section, pas près du contrôle déclencheur. Le message est donc hors contexte visuellement. Il remplace l'information d'affluence et sera écrasé par le prochain rafraîchissement automatique. L'utilisateur qui réserve depuis la liste ne voit pas le retour de son action (WCAG 4.1.3 / 3.3.1).",
+      "fix": "Ajouter dans la section #creneaux un <p role=\"status\"> dédié au résultat de la réservation et y écrire le message.",
       "rule_id": "LEARNED-84",
+      "reference": "WCAG 2.2 – 4.1.3 Status Messages ; RGAA 4.1 critère 7.5",
       "axis": "a11y",
       "source": "critic",
       "id": "F005"
@@ -143,6 +270,7 @@
           "snippet": "\"express\": \"4.21.2\","
         }
       ],
+      "reference": "OWASP A03:2025",
       "id": "F006"
     },
     {
@@ -150,23 +278,25 @@
       "severity": "majeure",
       "line": 34,
       "snippet": "router.post(\"/:id/reservation\", authentifier, function (req, res) {",
-      "description": "La route de réservation ne vérifie pas qu'un nageur n'a pas déjà réservé le créneau : la transaction `reserver` décrémente `places_restantes` et insère une ligne à chaque appel, donc un seul compte authentifié peut répéter la requête et vider toutes les places de tous les créneaux (aucun quota ni rate limiting dans ce fichier).",
-      "fix": "Ajouter une contrainte UNIQUE (creneau_id, nageur_id) sur `reservations` et vérifier dans `reserver` l'absence de réservation existante (réponse 409), avec en plus un quota par utilisateur ou un rate limiter sur cette route.",
+      "description": "La route de réservation ne vérifie ni unicité (creneau_id, nageur_id) ni quota, et aucun rate limiter n'y est appliqué : un seul compte authentifié peut rejouer le POST jusqu'à ramener `places_restantes` à 0 sur tous les créneaux via `reserver`.",
+      "fix": "Dans la transaction `reserver`, refuser la réservation si une ligne (creneau_id, nageur_id) existe déjà (contrainte UNIQUE + 409) et ajouter un quota par nageur ou un rate limiter sur la route.",
+      "reference": "OWASP A06:2025 Insecure Design / OWASP Cheat Sheet REST Security",
       "axis": "security",
       "file": "src/routes/creneaux.js",
       "source": "llm",
       "id": "F007"
     },
     {
+      "rule_id": "LEARNED-107",
       "severity": "majeure",
-      "file": "src/server.js",
       "line": 39,
       "snippet": "app.listen(port, \"127.0.0.1\", function () {",
-      "description": "Le serveur écoute uniquement sur 127.0.0.1, donc en production il tourne forcément derrière un reverse proxy. `trust proxy` n'est configuré nulle part. Le limiteur IP de /api/auth/connexion (auth.js:8, 10 requêtes par 15 min) voit alors tous les visiteurs avec l'IP du proxy. Un attaquant envoie 10 POST /connexion et bloque la connexion de tous les nageurs pendant 15 minutes, en recommençant autant qu'il veut. En plus, le limiteur ne compte pas les tentatives par compte ciblé.",
-      "fix": "Ajouter `app.set('trust proxy', 1)` (ou le nombre exact de proxys de confiance) avant les routes. Ajouter aussi une clé de limitation par e-mail (keyGenerator) ou un verrouillage par compte, avec skipSuccessfulRequests.",
-      "rule_id": "LEARNED-36",
+      "description": "Le serveur n'écoute que sur 127.0.0.1 (donc derrière un reverse proxy) sans aucun `app.set(\"trust proxy\", …)`, alors que le projet utilise express-rate-limit : `req.ip` vaut l'IP du proxy pour tous les clients, et un seul visiteur qui épuise le quota bloque les routes limitées (connexion) pour tout le monde.",
+      "fix": "Ajouter `app.set(\"trust proxy\", 1)` (ou l'adresse exacte du proxy) juste après `const app = express();` pour que le rate limiter compte par IP cliente réelle.",
+      "reference": "OWASP Cheat Sheet Nodejs Security (Take precautions against brute-forcing) / OWASP A02:2025 Security Misconfiguration",
       "axis": "security",
-      "source": "critic",
+      "file": "src/server.js",
+      "source": "llm",
       "id": "F008"
     },
     {
@@ -179,15 +309,17 @@
       "description": "Aucun lockfile (package-lock.json, yarn.lock…) : les dépendances transitives ne sont pas figées, builds non reproductibles.",
       "fix": "Générer et committer le lockfile, installer avec `npm ci`.",
       "source": "scanner",
+      "reference": "OWASP A03:2025",
       "id": "F009"
     },
     {
-      "rule_id": "OTHER",
+      "rule_id": "SEC-01",
       "severity": "mineure",
       "line": 13,
-      "snippet": ".run(\"demo@tilleuls.example\"",
-      "description": "Le script de seed crée systématiquement le compte demo@tilleuls.example dont le mot de passe est écrit en clair dans le commentaire de la ligne 1, donc tout visiteur du dépôt peut s'y connecter si la base initialisée est exposée.",
-      "fix": "Ne créer le compte de démonstration que si NODE_ENV !== \"production\" (ou via un flag explicite), ou générer un mot de passe aléatoire affiché une seule fois à l'initialisation et retirer le mot de passe du commentaire.",
+      "snippet": ".run(\"demo@tilleuls.example\",",
+      "description": "Le script de seed crée systématiquement le compte `demo@tilleuls.example` dans `nageurs` avec un hash bcrypt en dur dont le mot de passe est donné en clair dans le commentaire de la ligne 1, donc quiconque lit le dépôt peut se connecter avec ce compte sur toute instance initialisée par ce script.",
+      "fix": "Ne créer le compte de démonstration que si `NODE_ENV !== \"production\"` et hacher avec bcrypt un mot de passe lu dans une variable d'environnement (ou généré aléatoirement et affiché une seule fois) au lieu d'un hash commité.",
+      "reference": "OWASP A07:2025 Authentication Failures / OWASP Cheat Sheet Secrets Management",
       "axis": "security",
       "file": "scripts/initialiser.js",
       "source": "llm",
@@ -198,8 +330,9 @@
       "severity": "mineure",
       "line": 18,
       "snippet": "const valide = nageur && (await bcrypt.compare(motDePasse, nageur.mot_de_passe));",
-      "description": "Le court-circuit `nageur && bcrypt.compare(...)` saute le calcul du hash quand l'e-mail n'existe pas, ce qui permet d'énumérer les comptes par le temps de réponse de /connexion.",
-      "fix": "Comparer toujours avec bcrypt, en utilisant un hash factice constant quand `nageur` est absent, par exemple `bcrypt.compare(motDePasse, nageur ? nageur.mot_de_passe : HASH_FACTICE)`.",
+      "description": "Le court-circuit `nageur && bcrypt.compare(...)` n'exécute pas bcrypt quand l'e-mail est inconnu, donc le temps de réponse de POST /connexion permet de distinguer les comptes existants (énumération, ralentie mais non empêchée par `limiteur`).",
+      "fix": "Toujours appeler `bcrypt.compare` en comparant `motDePasse` à un hash factice constant quand `nageur` est absent, puis combiner les deux résultats.",
+      "reference": "OWASP A07:2025 – Authentication Failures",
       "axis": "security",
       "file": "src/routes/auth.js",
       "source": "llm",
@@ -210,8 +343,9 @@
       "severity": "mineure",
       "line": 20,
       "snippet": "expiresIn: \"30d\"",
-      "description": "Le jeton JWT signé dans /connexion reste valable 30 jours sans jeton de rafraîchissement ni mécanisme de révocation, donc un jeton volé reste utilisable très longtemps.",
-      "fix": "Réduire `expiresIn` à 15 min–24 h et ajouter un jeton de rafraîchissement ou une liste de révocation.",
+      "description": "Le jeton signé par `jwt.sign` est valable 30 jours et ce fichier n'expose ni route de déconnexion/révocation ni jeton de rafraîchissement, donc un jeton volé reste utilisable un mois.",
+      "fix": "Réduire `expiresIn` à une durée courte (par exemple 15 min à 24 h) et ajouter un jeton de rafraîchissement ou une liste de révocation.",
+      "reference": "OWASP A07:2025 – Authentication Failures",
       "axis": "security",
       "file": "src/routes/auth.js",
       "source": "llm",
@@ -222,8 +356,9 @@
       "severity": "mineure",
       "line": 10,
       "snippet": "const colonne = TRI[req.query.tri] || \"debut\";",
-      "description": "La liste blanche `TRI` est un objet ordinaire : `?tri=constructor` (ou `toString`, `__proto__`) renvoie une propriété héritée truthy, dont la chaîne est insérée dans le `ORDER BY` et provoque une erreur SQL, donc un 500 déclenchable par n'importe quel visiteur (pas d'injection, la chaîne est fixe).",
-      "fix": "Utiliser `Object.hasOwn(TRI, req.query.tri) ? TRI[req.query.tri] : \"debut\"` ou créer `TRI` avec `Object.create(null)` / une `Map`.",
+      "description": "La liste blanche `TRI` est un objet littéral lu avec une clé client : `?tri=constructor` ou `?tri=toString` renvoie une propriété héritée du prototype qui est interpolée dans l'ORDER BY et provoque une erreur SQL (500), sans injection possible puisque le contenu n'est pas contrôlé ; de même `page` n'a pas de borne haute, et une valeur énorme fait échouer l'OFFSET.",
+      "fix": "Tester `Object.hasOwn(TRI, req.query.tri)` (ou utiliser une `Map` / `Object.create(null)`) avant de lire `TRI`, et borner `page` à un maximum entier raisonnable.",
+      "reference": "OWASP Cheat Sheet Input Validation (allowlist) / OWASP A05:2025 Injection",
       "axis": "security",
       "file": "src/routes/creneaux.js",
       "source": "llm",
@@ -234,20 +369,22 @@
       "severity": "mineure",
       "line": 9,
       "snippet": "if (!process.env.JWT_SECRET) {",
-      "description": "Le démarrage ne vérifie que la présence de JWT_SECRET : une valeur trop courte ou le texte d'exemple de .env.example est accepté, ce qui permettrait de forger des jetons si le secret d'exemple reste en place.",
-      "fix": "Refuser au lancement un JWT_SECRET de moins de 32 caractères ou égal à la valeur d'exemple de .env.example avant d'appeler process.exit(1).",
+      "description": "Le démarrage ne vérifie que la présence de `JWT_SECRET` : une valeur courte ou la valeur d'exemple recopiée de `.env.example` est acceptée, ce qui permettrait de forger des JWT avec un secret devinable ou public.",
+      "fix": "Refuser le démarrage si `JWT_SECRET` fait moins de 32 octets ou est égal au texte d'exemple de `.env.example`, et documenter une génération par `crypto.randomBytes(32)`.",
+      "reference": "OWASP Cheat Sheet Secrets Management / OWASP A04:2025 Cryptographic Failures",
       "axis": "security",
       "file": "src/server.js",
       "source": "llm",
       "id": "F014"
     },
     {
-      "rule_id": "LEARNED-105",
+      "rule_id": "GREEN-14",
       "severity": "mineure",
-      "line": 58,
-      "snippet": "setInterval(chargerAffluence, 60 * 1000);",
-      "description": "Le setInterval qui appelle chargerAffluence toutes les 60 s continue de faire une requête réseau et de mettre à jour le DOM même quand l'onglet est masqué.",
-      "fix": "Mettre le timer en pause avec un écouteur document 'visibilitychange' (clearInterval quand document.hidden, relance et appel immédiat de chargerAffluence au retour), ou allonger l'intervalle.",
+      "line": 4,
+      "snippet": "return new Intl.DateTimeFormat(\"fr-FR\", { weekday: \"long\", hour: \"2-digit\", minute: \"2-digit\" }).format(new Date(iso));",
+      "description": "formaterHeure instancie un nouvel Intl.DateTimeFormat (coûteux) à chaque appel, et elle est appelée deux fois par créneau dans la boucle de chargerCreneaux.",
+      "fix": "Créer l'Intl.DateTimeFormat une seule fois au niveau du module (const FORMAT_HEURE) et le réutiliser dans formaterHeure.",
+      "reference": "CNUMR : éviter de recalculer des objets coûteux dans une boucle",
       "axis": "green",
       "file": "public/js/app.js",
       "source": "llm",
@@ -257,9 +394,10 @@
       "rule_id": "LEARNED-38",
       "severity": "mineure",
       "line": 7,
-      "snippet": "creneau_id INTEGER, nageur_id INTEGER",
-      "description": "Les colonnes clés étrangères `creneau_id` et `nageur_id` de `reservations` (ainsi que `debut` de `creneaux`, utilisée comme filtre temporel) n'ont aucun CREATE INDEX, ce qui impose un parcours complet de la table à chaque requête.",
-      "fix": "Ajouter dans le `db.exec` des `CREATE INDEX IF NOT EXISTS` sur `reservations(creneau_id)`, `reservations(nageur_id)` et `creneaux(debut)`.",
+      "snippet": "CREATE TABLE IF NOT EXISTS reservations (id INTEGER PRIMARY KEY, creneau_id INTEGER, nageur_id INTEGER);",
+      "description": "Les colonnes `creneau_id` et `nageur_id` de `reservations` (clés étrangères) ainsi que `debut` de `creneaux` (filtre/tri temporel) n'ont aucun CREATE INDEX, ce qui impose un parcours complet de la table à chaque requête.",
+      "fix": "Ajouter dans le `db.exec` de l'initialisation `CREATE INDEX IF NOT EXISTS idx_reservations_creneau ON reservations(creneau_id)`, un index équivalent sur `nageur_id`, et `CREATE INDEX IF NOT EXISTS idx_creneaux_debut ON creneaux(debut)`.",
+      "reference": "115 bonnes pratiques CNUMR : optimiser les requêtes et index de base de données",
       "axis": "green",
       "file": "scripts/initialiser.js",
       "source": "llm",
@@ -270,9 +408,10 @@
       "file": "src/routes/creneaux.js",
       "line": 13,
       "snippet": "SELECT id, bassin, debut, fin, places_restantes FROM creneaux",
-      "description": "La colonne `fin` est sélectionnée et envoyée en JSON pour chaque créneau, mais public/js/app.js ne lit que id, debut, bassin et places_restantes. C'est une donnée lue en base et transférée pour rien à chaque chargement ou changement de tri.",
-      "fix": "Retirer `fin` du SELECT, ou l'afficher dans la liste si elle est utile.",
+      "description": "La colonne fin est sélectionnée et envoyée en JSON pour chaque créneau, mais public/js/app.js, le seul client de cette API, ne lit que c.id, c.debut, c.bassin et c.places_restantes. Cette donnée est lue en base et transférée sans être utilisée.",
+      "fix": "Retirer fin du SELECT, ou l'afficher si elle est utile (par exemple : 10 h – 11 h).",
       "rule_id": "LEARNED-86",
+      "reference": "115 bonnes pratiques CNUMR",
       "axis": "green",
       "source": "critic",
       "id": "F017"
@@ -282,8 +421,9 @@
       "severity": "mineure",
       "line": 21,
       "snippet": "db.prepare(\"SELECT presents, capacite FROM affluence WHERE id = 1\").get()",
-      "description": "Le handler de `/affluence` recompile à chaque appel une requête SQL constante (et `reserver` fait de même avec ses `prepare` UPDATE et INSERT aux lignes 27 et 30), ce qui gaspille du CPU sur une route très sollicitée.",
-      "fix": "Déclarer ces requêtes une seule fois au niveau du module (par ex. `const stmtAffluence = db.prepare(...)`, `stmtMaj`, `stmtInsert`) et appeler `.get()`/`.run()` dans les handlers.",
+      "description": "Le handler de `/affluence` recompile à chaque appel une requête SQL constante via `db.prepare`, et `reserver` fait de même pour ses requêtes UPDATE et INSERT (lignes 27 et 30).",
+      "fix": "Préparer une seule fois au niveau du module les requêtes (par ex. `const lireAffluence = db.prepare(...)`, `majPlaces`, `insererReservation`) et ne faire que `.get()`/`.run()` dans les handlers.",
+      "reference": "RGESN 6.2",
       "axis": "green",
       "file": "src/routes/creneaux.js",
       "source": "llm",
