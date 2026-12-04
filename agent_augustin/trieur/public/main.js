@@ -72,6 +72,8 @@ function resize() {
     // Ajustement itératif sur la projection réelle des 8 coins : la sphère englobante laissait trop de vide.
     // 0.9 garde une marge pour le balancement et le suivi de la souris.
     let dist = 1;
+    // Grand écran : la boîte englobante contient beaucoup de vide (éventail des feuilles), on peut remplir davantage.
+    const fill = w >= 1440 ? 1.25 : w >= 1024 ? 1.12 : 0.9;
     const v = new THREE.Vector3();
     for (let it = 0; it < 4; it++) {
       camera.position.copy(fit.center).addScaledVector(VIEW_DIR, dist);
@@ -85,7 +87,7 @@ function resize() {
         const px = (v.x + 1) / 2 * w, py = (1 - v.y) / 2 * h;
         x0 = Math.min(x0, px); x1 = Math.max(x1, px); y0 = Math.min(y0, py); y1 = Math.max(y1, py);
       }
-      dist *= Math.max((x1 - x0) / freeW, (y1 - y0) / freeH) / 0.9;
+      dist *= Math.max((x1 - x0) / freeW, (y1 - y0) / freeH) / fill;
       ox += (x0 + x1) / 2 - cx; oy += (y0 + y1) / 2 - cy;
     }
     camera.position.copy(fit.center).addScaledVector(VIEW_DIR, dist);
