@@ -50,6 +50,8 @@ def _mask_known(text):
             while k < len(v) and m.start() + k < len(text) and text[m.start() + k] == v[k]:
                 k += 1
             n = max(n, k)
+        if n < 8 and n < max(len(v) for v in heads[m.group(0)]):  # a 5-7 char prefix is often a plain word ("covoit")
+            continue
         out.append(text[i:m.start()] + m.group(0)[:4] + "***")
         i = m.start() + n
     return "".join(out) + text[i:]

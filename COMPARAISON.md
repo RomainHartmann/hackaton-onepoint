@@ -80,6 +80,8 @@ Les 6 dépôts ont été audités deux fois avec le pipeline fusionné, puis vé
 | finale · a11y | 14 | 13 | 0 | 1 (reprend l'anomalie de route morte) | contraste non textuel 1.4.11 |
 | finale · green | 17 | 13 | 4 | 0 | axios (écarté, défendable) |
 
+**Limite** : ces chiffres sont mesurés sur l'échantillon d'apprentissage. Les correctifs de la v2 ont été guidés par la vérification de la v1 sur ces deux mêmes dépôts, et la v2 a été jugée contre la même vérité terrain. Les 4 autres dépôts n'ont pas été vérifiés.
+
 Les vérificateurs concluent que, sur chaque axe, la fusion est plus précise que l'ancien rapport de Leo et au moins au niveau de celui de Guillaume :
 - **Regroupement** : 39 constats sécurité ramenés à 20 sur finale.
 - **Sévérités** : alignées sur le barème. IDOR et SHA1 en majeure, focus supprimé en critique, plus aucun critique gonflé en green.

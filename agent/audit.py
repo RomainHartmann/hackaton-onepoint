@@ -373,6 +373,13 @@ def write_report(findings, stats, repo_name, out_dir, extra_md=""):
     md.append(f"| **Total** | **{glob}/100** | {sum(count(a, 'critique') for a in AXIS_LABEL)} | {sum(count(a, 'majeure') for a in AXIS_LABEL)} | "
               f"{sum(count(a, 'mineure') for a in AXIS_LABEL)} | **{len(findings)}** |")
     md += ["", "Score par axe : 100 − 15 × critique − 5 × majeure − 1 × mineure (minimum 0). Note : A ≥ 85, B ≥ 70, C ≥ 50, D ≥ 30, sinon E."]
+    if stats.get("functional"):
+        md += ["", "### Anomalies fonctionnelles (hors axes, hors score)", "",
+               "Trouvées par le contrôle de cohérence entre fichiers : une URL appelée par le front qui n'existe pas côté serveur. "
+               "Elles bloquent tous les utilisateurs ; elles ne relèvent d'aucun des trois axes mais sont à corriger en premier.", ""]
+        for f in stats["functional"]:
+            md += [f"- **{f['severity']}** · `{loc(f)}` : {f['description']}",
+                   f"  - Extrait : `{f.get('snippet', '').replace('`', 'ˋ')}`", f"  - Correction : {f['fix']}"]
     top = sorted((f for f in findings if f["severity"] != "mineure"), key=lambda f: SEVERITIES.index(f["severity"]))
     if top:
         md += ["", "### Plan d'action prioritaire", "", "| # | Constat | Axe | Sévérité | Emplacement | Problème |", "|---|---|---|---|---|---|"]
@@ -399,13 +406,6 @@ def write_report(findings, stats, repo_name, out_dir, extra_md=""):
             md += [f"<details><summary>{len(disc)} pistes du pré-scan regex écartées après lecture du code</summary>", ""]
             md += [f"- `{d['file']}:{d['line']}` ({d.get('rule', '?')}) : {d['reason']}" for d in disc]
             md += ["", "</details>"]
-    if stats.get("functional"):
-        md += ["", "## Anomalies fonctionnelles (hors axes, hors score)", "",
-               "Trouvées par le contrôle de cohérence entre fichiers : une URL appelée par le front qui n'existe pas côté serveur. "
-               "Elles bloquent tous les utilisateurs ; elles ne relèvent d'aucun des trois axes mais sont à corriger en premier.", ""]
-        for f in stats["functional"]:
-            md += [f"- **{f['severity']}** · `{loc(f)}` : {f['description']}",
-                   f"  - Extrait : `{f.get('snippet', '').replace('`', 'ˋ')}`", f"  - Correction : {f['fix']}"]
     failed = f", dont {stats['llm_failed']} en échec" if stats.get("llm_failed") else ""
     md += ["", "## Méthode", "",
            f"- Inventaire : {stats['files']} fichiers. Scanners déterministes : poids des assets, secrets (y compris dans les bundles et "

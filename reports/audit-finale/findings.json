@@ -125,7 +125,7 @@
         "file": "public/js/carte.js",
         "line": 18,
         "snippet": "fetch(\"/api/reserver/\" + id, { method: \"POST\" })",
-        "description": "Aucune route POST /api/reserver/:id n'est déclarée côté serveur. Seules GET /api/places/:id et les routes de trajets/compte existent. La réservation, fonction principale d'une appli de covo***urage, est donc impossible. Le serveur répond 404, et comme le .then() recharge la page quoi qu'il arrive, l'utilisateur ne voit aucune erreur : la réservation semble ne rien faire.",
+        "description": "Aucune route POST /api/reserver/:id n'est déclarée côté serveur. Seules GET /api/places/:id et les routes de trajets/compte existent. La réservation, fonction principale d'une appli de covoiturage, est donc impossible. Le serveur répond 404, et comme le .then() recharge la page quoi qu'il arrive, l'utilisateur ne voit aucune erreur : la réservation semble ne rien faire.",
         "fix": "Ajouter dans routes/trajets.js une route router.post(\"/api/reserver/:id\", ...) qui enregistre la réservation et répond en JSON. Côté front, vérifier response.ok avant location.reload() et afficher un message d'erreur en cas d'échec.",
         "rule_id": "CROSS-01",
         "source": "crossfile"

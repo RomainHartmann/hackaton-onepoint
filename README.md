@@ -70,4 +70,4 @@ tools/make_fixture_assets.sh && python3 agent/audit.py test-fixtures/shop-piege 
 | `CRITIC_MODEL` | `opus` | modèle des critiques et de la consolidation |
 | `AUDIT_WORKERS` | `6` | appels en parallèle |
 
-En mode `ollama`, les critiques ont besoin d'outils d'exploration : ils sont sautés (l'erreur est explicite), et l'audit vérifié et consolidé reste produit. `npm audit` est utilisé s'il est installé.
+En mode `ollama`, les critiques ont besoin d'outils d'exploration : ils sont sautés (l'erreur est explicite), et l'audit vérifié et consolidé reste produit. `npm audit` est utilisé s'il est installé. Ce mode n'a pas été relancé depuis la fusion (Ollama n'était pas démarré) : à tester avant de s'en servir.

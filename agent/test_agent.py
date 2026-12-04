@@ -29,6 +29,8 @@ class T(unittest.TestCase):
         self.assertEqual(scan.redact("a=gk_live_ffffffffffffffffffff b=gk_live_"), "a=gk_l*** b=gk_l***")
         self.assertEqual(scan.redact("mot de passe : demo-1234, à changer"), "mot de passe : demo***, à changer")
         self.assertEqual(scan.redact("mot de passe : haché en SHA1"), "mot de passe : haché en SHA1")
+        scan.KNOWN_SECRETS.add("covoit-secret-2024")
+        self.assertEqual(scan.redact("appli de covoiturage, clé covoit-secret-2024"), "appli de covoiturage, clé covo***")
 
     def test_consolidate_groups_only_known_ids(self):
         fs = [F(file=".env", line=2, severity="critique"), F(file="server.js", line=14), F(axis="green", rule_id="GREEN-01")]

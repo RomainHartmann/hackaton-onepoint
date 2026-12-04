@@ -15,6 +15,17 @@ Généré automatiquement par le workflow d'agents de ce dépôt (`agent/`). Cha
 
 Score par axe : 100 − 15 × critique − 5 × majeure − 1 × mineure (minimum 0). Note : A ≥ 85, B ≥ 70, C ≥ 50, D ≥ 30, sinon E.
 
+### Anomalies fonctionnelles (hors axes, hors score)
+
+Trouvées par le contrôle de cohérence entre fichiers : une URL appelée par le front qui n'existe pas côté serveur. Elles bloquent tous les utilisateurs ; elles ne relèvent d'aucun des trois axes mais sont à corriger en premier.
+
+- **critique** · `public/js/carte.js:18` : Aucune route POST /api/reserver/:id n'est déclarée côté serveur. Seules GET /api/places/:id et les routes de trajets/compte existent. La réservation, fonction principale d'une appli de covoiturage, est donc impossible. Le serveur répond 404, et comme le .then() recharge la page quoi qu'il arrive, l'utilisateur ne voit aucune erreur : la réservation semble ne rien faire.
+  - Extrait : `fetch("/api/reserver/" + id, { method: "POST" })`
+  - Correction : Ajouter dans routes/trajets.js une route router.post("/api/reserver/:id", ...) qui enregistre la réservation et répond en JSON. Côté front, vérifier response.ok avant location.reload() et afficher un message d'erreur en cas d'échec.
+- **majeure** · `views/partials/entete.ejs:17` : Le lien d'en-tête vers /compte, présent sur toutes les pages, pointe vers une route GET inexistante. Le routeur compte, monté sur /compte, ne déclare que des POST (/connexion, /mot-de-passe-oublie, /:id/profil), et le routeur trajets monté sur / n'a pas de GET /compte. L'utilisateur arrive sur une 404 et ne peut pas accéder à son espace compte.
+  - Extrait : `<a href="/compte"`
+  - Correction : Ajouter router.get("/", ...) dans routes/compte.js pour afficher la page de compte (ou le formulaire de connexion). Sinon, faire pointer le lien vers une page existante.
+
 ### Plan d'action prioritaire
 
 | # | Constat | Axe | Sévérité | Emplacement | Problème |
@@ -437,17 +448,6 @@ _15 autres constats critiques ou majeurs dans le détail ci-dessous._
 - `views/partials/entete.ejs:14` (GREEN-03) : Le logo SVG a déjà width/height et se trouve dans l'en-tête, au-dessus de la ligne de flottaison : pas de lazy-loading à exiger.
 
 </details>
-
-## Anomalies fonctionnelles (hors axes, hors score)
-
-Trouvées par le contrôle de cohérence entre fichiers : une URL appelée par le front qui n'existe pas côté serveur. Elles bloquent tous les utilisateurs ; elles ne relèvent d'aucun des trois axes mais sont à corriger en premier.
-
-- **critique** · `public/js/carte.js:18` : Aucune route POST /api/reserver/:id n'est déclarée côté serveur. Seules GET /api/places/:id et les routes de trajets/compte existent. La réservation, fonction principale d'une appli de covo***urage, est donc impossible. Le serveur répond 404, et comme le .then() recharge la page quoi qu'il arrive, l'utilisateur ne voit aucune erreur : la réservation semble ne rien faire.
-  - Extrait : `fetch("/api/reserver/" + id, { method: "POST" })`
-  - Correction : Ajouter dans routes/trajets.js une route router.post("/api/reserver/:id", ...) qui enregistre la réservation et répond en JSON. Côté front, vérifier response.ok avant location.reload() et afficher un message d'erreur en cas d'échec.
-- **majeure** · `views/partials/entete.ejs:17` : Le lien d'en-tête vers /compte, présent sur toutes les pages, pointe vers une route GET inexistante. Le routeur compte, monté sur /compte, ne déclare que des POST (/connexion, /mot-de-passe-oublie, /:id/profil), et le routeur trajets monté sur / n'a pas de GET /compte. L'utilisateur arrive sur une 404 et ne peut pas accéder à son espace compte.
-  - Extrait : `<a href="/compte"`
-  - Correction : Ajouter router.get("/", ...) dans routes/compte.js pour afficher la page de compte (ou le formulaire de connexion). Sinon, faire pointer le lien vers une page existante.
 
 ## Méthode
 

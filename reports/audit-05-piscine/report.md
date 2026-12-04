@@ -15,6 +15,14 @@ Généré automatiquement par le workflow d'agents de ce dépôt (`agent/`). Cha
 
 Score par axe : 100 − 15 × critique − 5 × majeure − 1 × mineure (minimum 0). Note : A ≥ 85, B ≥ 70, C ≥ 50, D ≥ 30, sinon E.
 
+### Anomalies fonctionnelles (hors axes, hors score)
+
+Trouvées par le contrôle de cohérence entre fichiers : une URL appelée par le front qui n'existe pas côté serveur. Elles bloquent tous les utilisateurs ; elles ne relèvent d'aucun des trois axes mais sont à corriger en premier.
+
+- **critique** · `public/js/app.js:42` : La redirection pointe vers public/connexion.html, qui n'existe pas dans le dépôt (seuls index.html et mentions.html sont présents) et n'est servi par aucune route. L'utilisateur non connecté obtient une erreur 404 au lieu d'un formulaire de connexion. Il ne peut donc pas s'authentifier, et la réservation d'un créneau (POST /api/creneaux/:id/reservation, protégée par authentifier) est inutilisable.
+  - Extrait : `window.location.href = "connexion.html?retour="`
+  - Correction : Créer public/connexion.html avec un formulaire qui appelle POST /api/auth/connexion et gère le paramètre `retour`. Sinon, rediriger vers une page existante.
+
 ### Plan d'action prioritaire
 
 | # | Constat | Axe | Sévérité | Emplacement | Problème |
@@ -172,14 +180,6 @@ Score par axe : 100 − 15 × critique − 5 × majeure − 1 × mineure (minimu
 - `public/js/app.js:58` (GREEN-12) : Piste scanner retenue comme constat unique (mineure, 60 s, continue onglet masqué), pas de doublon.
 
 </details>
-
-## Anomalies fonctionnelles (hors axes, hors score)
-
-Trouvées par le contrôle de cohérence entre fichiers : une URL appelée par le front qui n'existe pas côté serveur. Elles bloquent tous les utilisateurs ; elles ne relèvent d'aucun des trois axes mais sont à corriger en premier.
-
-- **critique** · `public/js/app.js:42` : La redirection pointe vers public/connexion.html, qui n'existe pas dans le dépôt (seuls index.html et mentions.html sont présents) et n'est servi par aucune route. L'utilisateur non connecté obtient une erreur 404 au lieu d'un formulaire de connexion. Il ne peut donc pas s'authentifier, et la réservation d'un créneau (POST /api/creneaux/:id/reservation, protégée par authentifier) est inutilisable.
-  - Extrait : `window.location.href = "connexion.html?retour="`
-  - Correction : Créer public/connexion.html avec un formulaire qui appelle POST /api/auth/connexion et gère le paramètre `retour`. Sinon, rediriger vers une page existante.
 
 ## Méthode
 
