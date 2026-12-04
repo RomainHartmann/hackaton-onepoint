@@ -32,7 +32,7 @@ Notes :
 
 ## Barème de sévérité
 
-Source unique pour l'auditeur, le critique et la consolidation (barème de Guillaume, recalibré).
+Source unique pour l'auditeur, les relecteurs et la consolidation.
 - critique : exploitable sans prérequis avec un impact grave : injection SQL/commande, eval ou désérialisation sur une entrée, path traversal, XSS atteinte par une entrée ou l'URL, secret de production commité (.env, clé privée, mot de passe), contournement d'authentification, fichiers sensibles servis publiquement.
 - majeure : exploitable sous condition ou impact limité : IDOR, hash MD5/SHA1 de mot de passe, CSRF sur une action sensible, CORS `*` avec credentials, dépendance avec un avis élevé dans un composant utilisé, cookie de session non protégé, ressource partagée épuisable par un seul compte, stack traces renvoyées au client.
 - mineure : durcissement : en-têtes absents (CSP, HSTS), SRI, lockfile, Docker en root, rate limit absent sur la connexion, validation de type/longueur sans exploit, jeton prévisible jamais utilisé, compte de démo dans un script de seed, JWT trop long.

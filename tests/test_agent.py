@@ -1,9 +1,9 @@
-"""Offline self-checks (no LLM call): python3 agent/test_agent.py"""
+"""Offline self-checks (no LLM call): python3 tests/test_agent.py"""
 import os
 import sys
 import unittest
 
-sys.path.insert(0, os.path.dirname(__file__))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "agent"))
 import audit  # noqa: E402
 import improve  # noqa: E402
 import llm  # noqa: E402
@@ -64,6 +64,37 @@ class T(unittest.TestCase):
                 text = open(os.path.join(d, name), encoding="utf-8", errors="replace").read()
                 leaks = [v[:4] + "***" for v in scan.KNOWN_SECRETS if v in text]
                 self.assertEqual(leaks, [], os.path.join(d, name))
+
+    def test_profile_finds_stack_and_only_subject_sources(self):
+        root = os.path.join(audit.ROOT, "tests", "fixtures", "shop-piege")
+        p = prescan.profile(root, list(scan.inventory(root)))
+        self.assertIn("Express", p["frameworks"])
+        self.assertIn("MySQL", p["données"])
+        hosts = {u.split("/")[2] for refs in p["référentiels"].values() for _, u in refs}
+        self.assertLessEqual(hosts, {"accessibilite.numerique.gouv.fr", "www.w3.org", "developer.mozilla.org", "top10.owasp.org",
+                                     "cheatsheetseries.owasp.org", "github.com", "semgrep.dev",
+                                     "ecoresponsable.numerique.gouv.fr", "www.ecoindex.fr"})
+        self.assertIn("SQL Injection Prevention", prescan.profile_text(p, "security"))
+
+    def test_review_loop_stops_when_dry(self):
+        root = os.path.join(audit.ROOT, "tests", "fixtures", "shop-piege")
+        miss = F(file="server/app.js", line=14, snippet="exec('ping -c 1 ' + req.query.host", rule_id="SEC-05")
+        calls = []
+
+        def fake_critic(root, findings, axes, rejected, rnd, prof):
+            calls.append(list(axes))
+            return {"misses": [dict(miss, axis="security")] if rnd == 1 else [], "false_positives": [], "new_rules": [],
+                    "score": "n/a", "failed": []}
+        old = improve.critic, improve.learn, audit.write_report
+        ids = lambda fs, *a, **k: [f.__setitem__("id", f"F{i:03d}") for i, f in enumerate(fs, 1)]  # write_report numbers findings
+        improve.critic, improve.learn, audit.write_report = fake_critic, lambda r: [], ids
+        try:
+            fs, loop = improve.review_until_dry(root, [], {}, "x", "/tmp", 5)
+        finally:
+            improve.critic, improve.learn, audit.write_report = old
+        self.assertEqual(calls, [["a11y", "security", "green"], ["security"]])  # silent axes stop after round 1
+        self.assertEqual((loop["rounds"], len(loop["added"])), (2, 1))
+        self.assertIn("plus aucune information", loop["stop"])
 
     def test_contrast_formula(self):
         self.assertAlmostEqual(prescan.contrast((255, 255, 255), (0, 0, 0)), 21, places=1)

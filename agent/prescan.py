@@ -1,4 +1,4 @@
-"""Regex pre-scan, ported from Guillaume's tools/prescan.py. Two tiers:
+"""Regex pre-scan. Two tiers:
 
 - findings: deterministic facts with ~no false positives (computed contrast, lockfile, Docker USER,
   pinned versions, secrets in git history, heavy videos). Added to the report as-is.
@@ -262,6 +262,109 @@ def npm_audit(root, rel, findings):
     findings.append(f)
 
 
+# --- Profil du dépôt : stack, conventions déclarées et référentiels applicables -------------------------------------
+# Only the sources the hackathon subject gives (docs/hackathon.md) and pages of those same sites.
+REFS = {
+    "a11y": [("RGAA 4.1", "https://accessibilite.numerique.gouv.fr/"), ("WCAG 2.2 (A/AA)", "https://www.w3.org/TR/WCAG22/"),
+             ("MDN Accessibilité", "https://developer.mozilla.org/fr/docs/Web/Accessibility")],
+    "security": [("OWASP Top 10:2025", "https://top10.owasp.org/2025/"), ("gitleaks (secrets)", "https://github.com/gitleaks/gitleaks"),
+                 ("Semgrep (règles du langage)", "https://semgrep.dev/docs/")],
+    "green": [("RGESN", "https://ecoresponsable.numerique.gouv.fr/publications/referentiel-general-ecoconception/"),
+              ("115 bonnes pratiques CNUMR", "https://github.com/cnumr/best-practices")],
+}
+CS = "https://cheatsheetseries.owasp.org/cheatsheets/{}_Cheat_Sheet.html"
+FRAMEWORKS = {"express": "Express", "koa": "Koa", "fastify": "Fastify", "@nestjs/core": "NestJS", "next": "Next.js", "nuxt": "Nuxt",
+              "react": "React", "vue": "Vue", "svelte": "Svelte", "@angular/core": "Angular", "vite": "Vite", "webpack": "webpack",
+              "flask": "Flask", "django": "Django", "fastapi": "FastAPI", "laravel/framework": "Laravel", "symfony/framework-bundle": "Symfony"}
+TEMPLATES = {"ejs": "EJS", "pug": "Pug", "hbs": "Handlebars", "express-handlebars": "Handlebars", "nunjucks": "Nunjucks",
+             "jinja2": "Jinja2", "twig/twig": "Twig"}
+DATA = {"sqlite3": "SQLite", "better-sqlite3": "SQLite", "mysql": "MySQL", "mysql2": "MySQL", "pg": "PostgreSQL",
+        "mongoose": "MongoDB", "mongodb": "MongoDB", "sequelize": "Sequelize", "@prisma/client": "Prisma", "sqlalchemy": "SQLAlchemy"}
+SEC_LIBS = {"helmet", "csurf", "csrf-csrf", "express-rate-limit", "cors", "express-session", "cookie-session", "jsonwebtoken",
+            "bcrypt", "bcryptjs", "argon2", "express-validator", "joi", "zod", "dompurify", "sanitize-html"}
+LINTS = {"eslint-plugin-jsx-a11y": "lint a11y JSX", "eslint-plugin-vuejs-accessibility": "lint a11y Vue",
+         "eslint-plugin-security": "lint sécurité", "eslint-plugin-no-unsanitized": "lint XSS"}
+CONVENTIONS = [r"\.editorconfig$", r"\.eslintrc", r"eslint\.config\.", r"\.prettierrc", r"prettier\.config\.", r"\.stylelintrc",
+               r"tsconfig\.json$", r"\.browserslistrc$", r"\.nvmrc$", r"Dockerfile$", r"docker-compose\.ya?ml$", r"\.github/workflows/",
+               r"nginx\.conf$", r"\.htaccess$", r"vercel\.json$", r"netlify\.toml$", r"\.gitignore$", r"\.env\.example$",
+               r"SECURITY\.md$", r"CONTRIBUTING\.md$"]
+
+
+def profile(root, files):
+    """Deterministic profile of the repo: what it is built with and which conventions it declares, then the subject's
+    referentials that apply. Fed to every prompt (short, per axis) and printed at the top of the report."""
+    rels = [r for r, _ in files]
+    ext = {os.path.splitext(r)[1].lower() for r in rels}
+    deps, engines = {}, None
+    for r in rels:
+        n = os.path.basename(r)
+        if n == "package.json" and "node_modules" not in r:
+            try:
+                pkg = json.load(open(os.path.join(root, r), encoding="utf-8"))
+                deps.update(pkg.get("dependencies", {}))
+                deps.update(pkg.get("devDependencies", {}))
+                engines = engines or (pkg.get("engines") or {}).get("node")
+            except (OSError, ValueError):
+                pass
+        elif n in {"requirements.txt", "composer.json"}:
+            text = open(os.path.join(root, r), encoding="utf-8", errors="replace").read().lower()
+            deps.update({k: "?" for k in list(FRAMEWORKS) + list(TEMPLATES) + list(DATA) if k in text})
+    langs = sorted({l for e, l in [(".ejs", "HTML (EJS)"), (".hbs", "HTML (Handlebars)"), (".js", "JavaScript"), (".ts", "TypeScript"), (".jsx", "React JSX"), (".tsx", "React TSX"),
+                                   (".py", "Python"), (".php", "PHP"), (".rb", "Ruby"), (".go", "Go"), (".java", "Java"),
+                                   (".html", "HTML"), (".css", "CSS"), (".scss", "SCSS"), (".vue", "Vue")] if e in ext})
+    pick = lambda table: sorted({v for k, v in table.items() if k in deps})
+    lang_attr = set()
+    for r in rels:
+        if os.path.splitext(r)[1].lower() in MARKUP:
+            m = re.search(r"<html[^>]*\blang=['\"]([\w-]+)", open(os.path.join(root, r), encoding="utf-8", errors="replace").read(), re.I)
+            if m:
+                lang_attr.add(m.group(1))
+    readme = next((open(os.path.join(root, r), encoding="utf-8", errors="replace").read().lower()
+                   for r in rels if os.path.basename(r).lower().startswith("readme")), "")
+    p = {"langages": langs, "frameworks": pick(FRAMEWORKS), "gabarits": pick(TEMPLATES), "données": pick(DATA),
+         "sécurité déjà en place": sorted(k for k in deps if k in SEC_LIBS),
+         "outillage déclaré": sorted({v for k, v in LINTS.items() if k in deps} | {k for k in deps if k in {"jest", "mocha", "vitest", "pytest"}}),
+         "conventions (fichiers)": sorted({r for r in rels for c in CONVENTIONS if re.search(c, r)}),
+         "node": engines, "langue du site": sorted(lang_attr) or ["non déclarée"],
+         "contexte README": [w for w, k in [("pédagogique / démo", r"p[ée]dagogique|d[ée]mo\b"), ("ne pas déployer", r"ne pas d[ée]ployer"),
+                                            ("production", r"\bproduction\b")] if re.search(k, readme)]}
+    p["référentiels"] = referentials(p, ext, rels, deps)
+    return p
+
+
+def referentials(p, ext, rels, deps):
+    """Subject sources that apply to this repo, per axis: the general ones plus the OWASP cheat sheets its stack needs."""
+    has = lambda *ks: any(k in deps for k in ks)
+    sheets = [("Nodejs_Security", "package.json" in {os.path.basename(r) for r in rels}),
+              ("NPM_Security", "package.json" in {os.path.basename(r) for r in rels}),
+              ("Input_Validation", has("express", "koa", "fastify", "@nestjs/core", "flask", "django", "fastapi", "laravel/framework", "symfony/framework-bundle")),
+              ("Session_Management", has("express-session", "cookie-session")),
+              ("Cross-Site_Request_Forgery_Prevention", has("express-session", "cookie-session")),
+              ("Password_Storage", has("bcrypt", "bcryptjs", "argon2") or any(re.search(r"auth|compte|login", r) for r in rels)),
+              ("SQL_Injection_Prevention", bool(p["données"])),
+              ("Cross_Site_Scripting_Prevention", bool(ext & MARKUP)),
+              ("Content_Security_Policy", bool(ext & MARKUP)),
+              ("REST_Security", has("express", "koa", "fastify", "@nestjs/core", "fastapi", "jsonwebtoken")),
+              ("Docker_Security", any(os.path.basename(r) == "Dockerfile" for r in rels)),
+              ("Secrets_Management", True),  # secrets are scanned in every repo (gitleaks-style)
+              ("Django_Security", has("django")), ("Laravel", has("laravel/framework"))]
+    out = {a: list(v) for a, v in REFS.items()}
+    out["security"] += [(f"OWASP Cheat Sheet {n.replace('_', ' ')}", CS.format(n)) for n, ok in sheets if ok]
+    if ext & MARKUP:
+        out["green"].append(("EcoIndex (pages web)", "https://www.ecoindex.fr/"))
+    else:
+        out["a11y"] = []  # no page, no accessibility referential to apply
+    return out
+
+
+def profile_text(p, axis):
+    """A few lines for one axis' prompts: small models get only what they need."""
+    keys = ["langages", "frameworks", "gabarits", "données", "sécurité déjà en place", "outillage déclaré", "langue du site", "contexte README"]
+    lines = [f"- {k} : {', '.join(p[k])}" for k in keys if p.get(k)]
+    refs = p["référentiels"].get(axis) or []
+    return "\n".join(lines) + ("\nRéférentiels de l'axe (sources du sujet, les seuls à citer) : " + "; ".join(n for n, _ in refs) if refs else "")
+
+
 def prescan(root, files):
     """Returns (findings, hints) with hints = {(rel, axis): ["l.N [rule] evidence", ...]}."""
     findings, hints = [], {}
@@ -326,7 +429,8 @@ def prescan(root, files):
 
 if __name__ == "__main__":  # self-check on the trap fixture
     import sys
-    root = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else "test-fixtures/shop-piege")
+    root = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else "tests/fixtures/shop-piege")
+    print(json.dumps(profile(root, list(scan.inventory(root))), ensure_ascii=False, indent=1))
     fs, hs = prescan(root, list(scan.inventory(root)))
     for f in fs:
         print("F", f["rule_id"], f["file"], f["line"], f["description"][:100])

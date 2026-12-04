@@ -1,4 +1,4 @@
-// Serveur local du trieur : liste les projets git du poste et lance l'agent d'audit (../audit.sh).
+// Serveur local du dashboard : liste les projets git du poste et lance l'agent d'audit du dépôt (agent/audit.py).
 // Écoute uniquement sur 127.0.0.1 : il expose des chemins locaux et lance des commandes.
 import { createServer } from 'node:http';
 import { readdir, readFile, stat } from 'node:fs/promises';
@@ -12,16 +12,15 @@ import { brotliCompressSync, gzipSync, constants as zlib } from 'node:zlib';
 
 const run = promisify(execFile);
 const here = dirname(fileURLToPath(import.meta.url));
-const agentDir = join(here, '..');
-const repoRoot = join(agentDir, '..');
-// L'analyse utilise l'agent de l'équipe (agent/audit.py, branche main) ; rapports des projets du poste rangés à part.
+const repoRoot = join(here, '..');
+const reportsDir = join(here, 'rapports');  // audits des projets du poste, ignorés par git : reports/ ne garde que les dépôts cibles
 const AUDIT = join(repoRoot, 'agent', 'audit.py');
-const reportPath = (name) => join(agentDir, 'rapports', name, 'report.md');
+const reportPath = (name) => join(reportsDir, name, 'report.md');
 // En démo, le rapport affiché est celui de l'équipe sur le dépôt d'échauffement.
 const DEMO_REPORT = join(repoRoot, 'reports', 'audit-00-echauffement', 'report.md');
-// Dépôts du hackathon clonés dans targets/ (ignoré par git) : affichés en tête du trieur.
+// Dépôts du hackathon clonés dans targets/ (ignoré par git) : affichés en tête du dashboard.
 const HACKATHON_DIR = join(repoRoot, 'targets');
-// Rapport le plus récent : celui lancé depuis le trieur, sinon celui commité par l'équipe dans reports/.
+// Rapport le plus récent : celui lancé depuis le dashboard, sinon celui de l'équipe dans reports/.
 const teamReport = (name) => join(repoRoot, 'reports', name, 'report.md');
 const latestReport = (name) => (existsSync(reportPath(name)) ? reportPath(name) : teamReport(name));
 const reportFor = (proj, url) => (url.searchParams.has('demo') ? DEMO_REPORT : latestReport(proj.name));
@@ -271,7 +270,7 @@ createServer(async (req, res) => {
     res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache', Connection: 'keep-alive' });
     const emit = (event, data) => res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
     const env = cleanEnv();
-    const child = spawn('python3', ['-u', AUDIT, proj.abs, '--out', join(agentDir, 'rapports', proj.name)],
+    const child = spawn('python3', ['-u', AUDIT, proj.abs, '--out', join(reportsDir, proj.name)],
       { cwd: repoRoot, env: { ...env, PYTHONUNBUFFERED: '1' } });
     job = { name: proj.name, child };
     const started = Date.now();

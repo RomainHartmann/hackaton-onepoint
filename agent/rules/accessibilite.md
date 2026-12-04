@@ -30,7 +30,7 @@ Notes :
 
 ## Barème de sévérité
 
-Source unique pour l'auditeur, le critique et la consolidation (barème de Guillaume, recalibré).
+Source unique pour l'auditeur, les relecteurs et la consolidation.
 - critique : un utilisateur est bloqué : action inutilisable au clavier (div/span cliquable), focus visible supprimé sans remplacement sur les liens et boutons, formulaire essentiel inutilisable au lecteur d'écran.
 - majeure : champ sans label, image porteuse de sens sans alt, contraste de texte < 4.5:1, `lang` absent, zoom bloqué, information essentielle donnée par la couleur seule, contenu animé sans pause.
 - mineure : hiérarchie de titres, lien générique (le contexte du même `<li>`/paragraphe suffit à WCAG 2.4.4), iframe sans title, image décorative sans `alt=""`, landmarks, faux bouton `<a href="#">` activable à Entrée, titre de page non distinctif.

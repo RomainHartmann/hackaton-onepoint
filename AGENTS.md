@@ -27,22 +27,21 @@ Axe · sévérité (`critique` / `majeure` / `mineure`) · `fichier:ligne` · de
 - Petit modèle = petites tâches : un fichier × un axe par appel, c'est le code qui enchaîne les étapes.
 - Python 3.15, stdlib seulement de préférence (`subprocess`, `urllib`). Pas de `uv` installé.
 - Commencer petit, tester tôt : un agent qui tourne à 11h vaut mieux qu'un agent parfait à 16h.
-- Git : pousser uniquement sur le dépôt d'équipe `RomainHartmann/hackaton-onepoint`, jamais directement sur `main` (branches partant de `main`). Commits propres et explicites.
+- Git : pousser uniquement sur le dépôt d'équipe (`origin`), jamais directement sur `main` (branches partant de `main`). Commits propres et explicites.
 
 ## Docs (lire seulement si besoin)
 - `docs/hackathon.md` : résumé du site (planning du jour J, règles, réglages stack locale, liens référentiels).
-- `docs/checklists/{accessibilite,securite,green-it}.md` : règles courtes et vérifiables par axe (ID, sévérité par défaut, correction). Ce sont elles qu'on donne aux agents, une règle ou un petit lot à la fois.
+- `agent/rules/{accessibilite,securite,green-it}.md` : règles courtes et vérifiables par axe (ID, sévérité par défaut, correction) et barème de sévérité. Ce sont elles qu'on donne aux agents. `agent/rules/learned.md` : règles apprises.
 
 ## Dépôts du jour (clonés dans `targets/`)
 github.com/RoxaneGall/ : audit-00-echauffement, audit-01-vitrine, audit-02-api-node, audit-04-spa-react, **audit-05-piscine** et **audit-finale** (les deux évalués, lus en premier par le jury).
 audit-05 est volontairement assez propre : la précision compte plus que le volume.
 
 ## Structure / lancement
-- Branche `merge-gaulame-leo` = fusion des workflows de Leo et de Guillaume (choix et comparaison : `COMPARAISON.md`).
-- `agent/scan.py` : scanners déterministes et masquage des secrets (regex + valeurs vues dans le dépôt). `agent/prescan.py` : pré-scan de Guillaume (faits mesurés publiés directement, pistes regex injectées dans les prompts, `npm audit`). `agent/llm.py` : backend (`claude -p` avec `--json-schema`, ou Ollama).
-- `agent/audit.py <repo>` : audit (un fichier × un axe par appel, preuves vérifiées, cohérence front/routes, consolidation par cause racine), écrit `reports/<repo>/{report.md,findings.json}`.
-- `agent/improve.py <repos…> --rounds 1 [--commit]` : audit → 3 critiques par axe (lecture seule) → règles génériques ajoutées à `harness/learned.md` → (nouvel audit si plusieurs rounds) → consolidation. Rapport final = audit − faux positifs + oublis vérifiés. Écrit aussi `reports/README.md`.
-- Sévérités : un seul barème, section « Barème de sévérité » de chaque `docs/checklists/*.md`, lu par tous les agents.
-- Test : `tools/make_fixture_assets.sh && python3 agent/audit.py test-fixtures/shop-piege --out /tmp/x` (dépôt piégé, secrets factices).
+- `agent/` : l'agent. `scan.py` (scanners déterministes, masquage des secrets), `prescan.py` (profil du dépôt et référentiels du sujet, faits mesurés, pistes regex, `npm audit`), `llm.py` (`claude -p` avec `--json-schema`, ou Ollama ; traces dans `reports/<dépôt>/raw/`), `audit.py` (un fichier × un axe, preuves vérifiées, cohérence front/routes, consolidation, rapport), `improve.py` (point d'entrée). `agent/rules/` : checklists, barème, règles apprises.
+- `python3 agent/improve.py targets/<dépôt…> --max-rounds 5 [--commit]` : audit → relecteurs par axe (lecture seule) en boucle, chaque axe tant qu'il apporte du nouveau → règles génériques dans `agent/rules/learned.md` → consolidation. Écrit `reports/<dépôt>/` et `reports/README.md`.
+- Pré-scan : `prescan.profile()` donne stack, conventions et référentiels du dépôt, **uniquement les sources du sujet** (docs/hackathon.md). Sécurité sur Mythos 5.2 (`SECURITY_MODEL=claude-mythos-5-2`).
+- Sévérités : un seul barème, section « Barème de sévérité » de chaque `agent/rules/*.md`, lu par tous les agents.
+- Extras, un dossier chacun : `dashboard/` (dashboard 3D qui lance l'agent), `docs/` (sujet, page explicative), `tests/` (`python3 tests/test_agent.py`, dépôt piégé `tests/fixtures/shop-piege`).
 - Les `claude -p` imbriqués tournent avec `--setting-sources "" --strict-mcp-config` (sinon les hooks utilisateur polluent la sortie). `--bare` perd la connexion, ne pas l'utiliser.
 - Les règles apprises doivent rester génériques : jamais de nom de fichier ou de détail propre à un dépôt.
