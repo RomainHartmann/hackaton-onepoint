@@ -243,6 +243,16 @@ function announce(text, delay = 0) {
   announceTimer = setTimeout(() => { $('announce').textContent = text; }, delay);
 }
 
+// Rapport déjà là : le bouton principal ouvre les résultats au lieu de relancer un audit (qui coûte du quota) ;
+// relancer reste possible avec le second bouton. En démo, le bouton principal joue toujours l'audit simulé.
+const reuseReport = (p) => Boolean(p?.hasReport) && !demo;
+function syncActions(p) {
+  const reuse = reuseReport(p);
+  $('run').textContent = reuse ? 'Voir les résultats' : "Lancer l'audit";
+  $('open').textContent = reuse ? "Relancer l'audit" : 'Voir le rapport';
+  $('open').disabled = !p?.hasReport;
+}
+
 function select(i, { silent = false } = {}) {
   if (!projects.length || running) return;
   active = (i + projects.length) % projects.length;
@@ -258,7 +268,7 @@ function select(i, { silent = false } = {}) {
   $('last').textContent = fmtDate(p.lastCommit);
   $('report-state').textContent = p.hasReport ? 'Disponible' : 'Aucun';
   $('side-title').textContent = `Dossier ${pad(active + 1)}`;
-  $('open').disabled = !p.hasReport;
+  syncActions(p);
   $('status').textContent = 'Projet à auditer';
   applyTheme(tabColor(active));
   // Le select natif s'annonce déjà lui-même.
@@ -478,7 +488,7 @@ function settle(ok, reason) {
   $('live').hidden = true;
   $('timer').textContent = '';
   ['run', 'prev', 'next', 'picker', 'overview-open', 'add-open'].forEach((id) => { $(id).disabled = false; });
-  $('run').textContent = "Lancer l'audit";
+  syncActions(projects[active]);
   $('hint').classList.remove('is-off');
   select(active, { silent: true });
   // Sur mobile le journal (panneau latéral) est masqué : le motif d'échec doit rester visible dans le statut.
@@ -741,9 +751,9 @@ $('add-form').onsubmit = async (e) => {
 // ---------- Interactions ----------
 $('prev').onclick = () => select(active - 1);
 $('next').onclick = () => select(active + 1);
-$('run').onclick = runAudit;
+$('run').onclick = () => (reuseReport(projects[active]) ? showResults() : runAudit());
 // Rapport existant (par exemple celui de l'équipe sur les dépôts du hackathon) : même écran de résultats qu'après un audit.
-$('open').onclick = () => showResults();
+$('open').onclick = () => (reuseReport(projects[active]) ? runAudit() : showResults());
 $('close').onclick = closeReport;
 // Bouton son : état mémorisé entre les visites.
 const syncSound = () => { $('sound').setAttribute('aria-pressed', String(!sound.muted)); $('sound').textContent = sound.muted ? 'Son : coupé' : 'Son : activé'; };
