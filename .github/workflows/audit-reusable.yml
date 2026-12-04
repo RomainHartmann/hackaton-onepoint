@@ -1,0 +1,174 @@
+# Workflow réutilisable : audite le dépôt QUI L'APPELLE (accessibilité · sécurité · green IT) avec l'agent de ce dépôt.
+# Les autres dépôts ne copient que ci/nightly-audit.yml (voir ci/README.md), qui appelle ce fichier.
+name: Audit (réutilisable)
+
+on:
+  workflow_call:
+    inputs:
+      max_rounds:
+        description: "Plafond de rounds de relecture (la boucle s'arrête avant si plus rien de nouveau)"
+        type: number
+        default: 3
+      fail_on:
+        description: "Faire échouer le job s'il y a un constat de cette sévérité ou pire : critique, majeure, mineure, none"
+        type: string
+        default: none
+      issue:
+        description: "Créer / mettre à jour une issue avec le rapport (le job appelant doit donner issues: write)"
+        type: boolean
+        default: true
+      skip_if_unchanged:
+        description: "En nightly, ne rien lancer si aucun commit depuis 24 h (économise des tokens)"
+        type: boolean
+        default: true
+      agent_ref:
+        description: "Branche, tag ou commit de l'agent à utiliser"
+        type: string
+        default: main
+      audit_model:
+        type: string
+        default: sonnet
+      critic_model:
+        type: string
+        default: opus
+      security_model:
+        type: string
+        default: claude-mythos-5-2
+    secrets:
+      CLAUDE_CODE_OAUTH_TOKEN:
+        required: false
+      ANTHROPIC_API_KEY:
+        required: false
+    outputs:
+      critiques:
+        value: ${{ jobs.audit.outputs.critiques }}
+      constats:
+        value: ${{ jobs.audit.outputs.constats }}
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    outputs:
+      critiques: ${{ steps.result.outputs.critiques }}
+      constats: ${{ steps.result.outputs.constats }}
+    env:
+      NAME: ${{ github.event.repository.name }}
+      CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      AUDIT_MODEL: ${{ inputs.audit_model }}
+      CRITIC_MODEL: ${{ inputs.critic_model }}
+      SECURITY_MODEL: ${{ inputs.security_model }}
+      MAX_ROUNDS: ${{ inputs.max_rounds }}
+      FAIL_ON: ${{ inputs.fail_on }}
+      PYTHONUNBUFFERED: "1"
+    steps:
+      - name: Secrets
+        run: |
+          if [ -z "$CLAUDE_CODE_OAUTH_TOKEN" ] && [ -z "$ANTHROPIC_API_KEY" ]; then
+            echo "::error::Ajouter le secret CLAUDE_CODE_OAUTH_TOKEN (claude setup-token) ou ANTHROPIC_API_KEY et le transmettre dans 'secrets:'"
+            exit 1
+          fi
+
+      - name: Dépôt à auditer
+        uses: actions/checkout@v4
+        with:
+          path: target/${{ github.event.repository.name }}
+          fetch-depth: 0  # historique complet : secrets commités puis supprimés
+          persist-credentials: false
+
+      - name: Changements depuis 24 h ?
+        id: changed
+        run: |
+          if [ "${{ github.event_name }}" = "schedule" ] && [ "${{ inputs.skip_if_unchanged }}" = "true" ] \
+             && [ -z "$(git -C "target/$NAME" log -1 --since='25 hours ago' --format=%H)" ]; then
+            echo "Aucun commit depuis 24 h : audit sauté." | tee -a "$GITHUB_STEP_SUMMARY"
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Agent d'audit
+        if: steps.changed.outputs.run == 'true'
+        uses: actions/checkout@v4
+        with:
+          repository: RomainHartmann/hackaton-onepoint
+          ref: ${{ inputs.agent_ref }}
+          path: audit-agent
+          persist-credentials: false
+
+      - uses: actions/setup-python@v5
+        if: steps.changed.outputs.run == 'true'
+        with:
+          python-version: "3.x"
+
+      - uses: actions/setup-node@v4  # npm audit (pré-scan) et CLI claude
+        if: steps.changed.outputs.run == 'true'
+        with:
+          node-version: "22"
+
+      - name: Claude Code
+        if: steps.changed.outputs.run == 'true'
+        run: npm install -g @anthropic-ai/claude-code && claude --version
+
+      - name: Audit
+        if: steps.changed.outputs.run == 'true'
+        run: python3 audit-agent/agent/improve.py "target/$NAME" --max-rounds "$MAX_ROUNDS"
+
+      - name: Résultat
+        id: result
+        if: always() && steps.changed.outputs.run == 'true'
+        run: |
+          R="audit-agent/reports/$NAME"
+          [ -f "$R/findings.json" ] || { echo "::error::Pas de rapport produit"; exit 1; }
+          python3 - "$R/findings.json" <<'PY' >> "$GITHUB_OUTPUT"
+          import json, sys
+          fs = json.load(open(sys.argv[1], encoding="utf-8"))["findings"]
+          print(f"constats={len(fs)}")
+          print(f"critiques={sum(f['severity'] == 'critique' for f in fs)}")
+          PY
+          head -c 900000 "$R/report.md" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Rapport en artefact
+        if: always() && steps.changed.outputs.run == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: audit-${{ github.event.repository.name }}-${{ github.run_id }}
+          path: audit-agent/reports/${{ github.event.repository.name }}/
+          if-no-files-found: warn
+          retention-days: 30
+
+      - name: Issue du rapport
+        if: always() && steps.changed.outputs.run == 'true' && inputs.issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          R="audit-agent/reports/$NAME/report.md"
+          [ -f "$R" ] || exit 0
+          TITLE="Audit nightly : accessibilité · sécurité · green IT"
+          { echo "Rapport du $(date -u +%F), [run et artefact complet]($RUN_URL)."; echo; head -c 60000 "$R"; } > body.md
+          gh label create audit-nightly --color 5319e7 -R "$GITHUB_REPOSITORY" 2>/dev/null || true
+          N=$(gh issue list -R "$GITHUB_REPOSITORY" --label audit-nightly --state open --json number --jq '.[0].number' || true)
+          if [ -n "$N" ]; then
+            gh issue edit "$N" -R "$GITHUB_REPOSITORY" --body-file body.md
+            gh issue comment "$N" -R "$GITHUB_REPOSITORY" --body "Rapport mis à jour : $RUN_URL"
+          else
+            gh issue create -R "$GITHUB_REPOSITORY" --title "$TITLE" --label audit-nightly --body-file body.md
+          fi \
+            || echo "::warning::Issue non publiée : donner 'issues: write' au job appelant."
+
+      - name: Seuil de sévérité
+        if: steps.changed.outputs.run == 'true' && inputs.fail_on != 'none'
+        run: |
+          python3 - "audit-agent/reports/$NAME/findings.json" "$FAIL_ON" <<'PY'
+          import json, sys
+          order = ["critique", "majeure", "mineure"]
+          if sys.argv[2] not in order:
+              sys.exit(f"fail_on inconnu : {sys.argv[2]} (critique, majeure, mineure, none)")
+          bad = [f for f in json.load(open(sys.argv[1], encoding="utf-8"))["findings"]
+                 if order.index(f["severity"]) <= order.index(sys.argv[2])]
+          for f in bad[:50]:
+              print(f"::error file={f['file']},line={f.get('line') or 1}::[{f['severity']}] {f['description']}")
+          sys.exit(1 if bad else 0)
+          PY
