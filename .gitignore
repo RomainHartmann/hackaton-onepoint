@@ -1,0 +1,8 @@
+targets/
+workspace/
+.venv/
+__pycache__/
+.DS_Store
+.idea/
+test-fixtures/shop-piege/public/img/
+reports/*/raw/*.session.json
