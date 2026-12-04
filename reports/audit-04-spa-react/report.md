@@ -8,10 +8,10 @@ Généré automatiquement par le workflow d'agents de ce dépôt (`agent/`). Cha
 
 | Axe | Score | Critique | Majeure | Mineure | Total |
 |---|---|---|---|---|---|
-| Accessibilité | 7/100 | 2 | 11 | 8 | 21 |
-| Sécurité | 25/100 | 2 | 6 | 15 | 23 |
-| Green IT | 32/100 | 1 | 8 | 13 | 22 |
-| **Total** | **21/100** | 5 | 25 | 36 | **66** |
+| Accessibilité | 3/100 | 2 | 12 | 7 | 21 |
+| Sécurité | 31/100 | 2 | 5 | 14 | 21 |
+| Green IT | 29/100 | 1 | 9 | 11 | 21 |
+| **Total** | **21/100** | 5 | 26 | 32 | **63** |
 
 Score par axe : 100 − 15 × critique − 5 × majeure − 1 × mineure (minimum 0). Note : A ≥ 85, B ≥ 70, C ≥ 50, D ≥ 30, sinon E.
 
@@ -19,35 +19,35 @@ Score par axe : 100 − 15 × critique − 5 × majeure − 1 × mineure (minimu
 
 | # | Constat | Axe | Sévérité | Emplacement | Problème |
 |---|---|---|---|---|---|
-| 1 | F001 | Accessibilité | critique | `src/App.jsx:28` | Plusieurs commandes sont des <div> avec onClick, sans role, sans tabindex et sans gestion du clavier : les onglets de navigation (src/App.jsx:28), le bouton d'ouverture du filtre (src/components/FiltreCategorie.jsx:14) et les options du filtre (FiltreCategorie.jsx:19 et 21). Personne ne peut les utiliser au clavier ni au lecteur d'écran. |
-| 2 | F002 | Accessibilité | critique | `src/styles/app.css:15` | La règle `*:focus` supprime l'outline et le box-shadow avec `!important` sur tous les éléments, sans aucun style de focus de remplacement, donc la navigation au clavier n'a plus d'indicateur visible sur les liens et boutons. |
-| 3 | F022 | Sécurité | critique | `.github/workflows/deploy.yml:4` | Le déclencheur pull_request_target s'exécute avec accès aux secrets (FTP_USER, FTP_PASSWORD) et, via checkout du head.sha de la PR (ligne 15), puis npm install/npm run build, exécute le code d'une PR externe : un attaquant peut exfiltrer les identifiants FTP ou publier du contenu arbitraire sur l'hébergement. |
-| 4 | F023 | Sécurité | critique | `dist/assets/index-B_TXm7Th.js:234` | Le jeton administrateur ADMIN_TOKEN (JWT) est en dur dans src/config.js:4 et ajouté à l'en-tête Authorization de adminApi (src/api.js:19). Il se retrouve donc dans le bundle public commité (dist/assets/index-B_TXm7Th.js:234) et dans sa sourcemap (dist/assets/index-B_TXm7Th.js.map:1) : n'importe quel visiteur peut l'extraire et appeler les routes /admin. |
-| 5 | F045 | Green IT | critique | `src/components/ListeEvenements.jsx:11` | Le useEffect sans tableau de dépendances s'exécute à chaque rendu, et son setEvenements déclenche un nouveau rendu : boucle infinie de requêtes GET /evenements. |
+| 1 | F001 | Accessibilité | critique | `src/App.jsx:28` | Les onglets de navigation (App.jsx:28), le bouton d'ouverture du filtre (FiltreCategorie.jsx:14) et les options du filtre (FiltreCategorie.jsx:19-21) sont des <div> avec onClick, sans rôle, focus ni gestion clavier. Ils sont inutilisables au clavier et au lecteur d'écran. |
+| 2 | F002 | Accessibilité | critique | `src/styles/app.css:15` | Le sélecteur `*:focus` supprime l'outline et le box-shadow avec `!important` sur tous les éléments, et aucun style `:focus-visible` de remplacement n'existe dans la feuille, donc le focus clavier est invisible sur les liens et boutons. |
+| 3 | F022 | Sécurité | critique | `.github/workflows/deploy.yml:4` | Le déclencheur `pull_request_target` donne accès aux secrets FTP, et le checkout de `github.event.pull_request.head.sha` (ligne 15) puis `npm install`/`npm run build` exécutent le code de la PR externe : un attaquant peut exfiltrer `FTP_USER`/`FTP_PASSWORD` ou publier du contenu arbitraire sur l'hébergement. |
+| 4 | F023 | Sécurité | critique | `src/config.js:4` | Le JWT d'administration `ADMIN_TOKEN` est écrit en dur dans src/config.js:4. Il est injecté dans l'en-tête Authorization de `adminApi` (src/api.js:19), donc embarqué dans le bundle public. On le retrouve aussi dans le bundle et la sourcemap commités (dist/assets/index-B_TXm7Th.js:234 et .js.map:1). Tout visiteur peut l'extraire et appeler les routes /admin. |
+| 5 | F043 | Green IT | critique | `src/components/ListeEvenements.jsx:11` | Le useEffect sans tableau de dépendances s'exécute à chaque rendu, et le setEvenements déclenche un nouveau rendu : boucle infinie de requêtes GET /evenements. |
 | 6 | F003 | Accessibilité | majeure | `index.html:2` | `<html>` sans attribut `lang`. |
-| 7 | F004 | Accessibilité | majeure | `src/components/Administration.jsx:12` | Des boutons focalisés sont retirés du DOM sans que le focus soit replacé : « Supprimer » dans src/components/Administration.jsx:12, ainsi que « Connexion » et « Se déconnecter » dans src/components/Connexion.jsx:51/30. Le focus retombe sur le body et le changement n'est pas annoncé (WCAG 2.4.3). |
-| 8 | F005 | Accessibilité | majeure | `src/components/Bandeau.jsx:13` | Le bandeau change d'image toutes les 3 secondes via setInterval sans aucun bouton pause/arrêt, ce qui contrevient à WCAG 2.2.2. |
-| 9 | F006 | Accessibilité | majeure | `src/components/Bandeau.jsx:20` | Des images porteuses d'information n'ont pas d'attribut alt : les affiches du bandeau (src/components/Bandeau.jsx:20) et l'affiche de chaque événement (src/components/ListeEvenements.jsx:29). |
-| 10 | F007 | Accessibilité | majeure | `src/components/BoutonIcone.jsx:3` | Le composant BoutonIcone (src/components/BoutonIcone.jsx:3) ne rend qu'une icône <i> sans texte ni aria-label. Le bouton favori qui l'utilise (src/components/ListeEvenements.jsx:35) n'a donc ni nom accessible ni état. |
+| 7 | F004 | Accessibilité | majeure | `src/App.jsx:26` | Plusieurs images porteuses de sens n'ont pas d'attribut alt : le logo (App.jsx:26), les images du bandeau (Bandeau.jsx:20) et les affiches d'événements (ListeEvenements.jsx:29). |
+| 8 | F005 | Accessibilité | majeure | `src/components/Administration.jsx:12` | Après la suppression d'une inscription (Administration.jsx:12) et après une connexion ou déconnexion (Connexion.jsx:23), l'élément activé disparaît du DOM sans que le focus soit replacé ni qu'un message soit annoncé. |
+| 9 | F006 | Accessibilité | majeure | `src/components/Bandeau.jsx:13` | Le bandeau change automatiquement d'image toutes les 3 secondes via `setInterval` sans aucun contrôle pause/arrêt (WCAG 2.2.2). |
+| 10 | F007 | Accessibilité | majeure | `src/components/BoutonIcone.jsx:3` | Le composant BoutonIcone (BoutonIcone.jsx:3) ne rend qu'une icône sans texte ni aria-label. Le bouton favori de ListeEvenements.jsx:35 n'a donc ni nom accessible ni état. |
 
-_20 autres constats critiques ou majeurs dans le détail ci-dessous._
+_21 autres constats critiques ou majeurs dans le détail ci-dessous._
 
 ## Accessibilité
 
 ### F001 · critique · `src/App.jsx:28`
 
 - **Règle** : A11Y-07
-- **Problème** : Plusieurs commandes sont des <div> avec onClick, sans role, sans tabindex et sans gestion du clavier : les onglets de navigation (src/App.jsx:28), le bouton d'ouverture du filtre (src/components/FiltreCategorie.jsx:14) et les options du filtre (FiltreCategorie.jsx:19 et 21). Personne ne peut les utiliser au clavier ni au lecteur d'écran.
+- **Problème** : Les onglets de navigation (App.jsx:28), le bouton d'ouverture du filtre (FiltreCategorie.jsx:14) et les options du filtre (FiltreCategorie.jsx:19-21) sont des <div> avec onClick, sans rôle, focus ni gestion clavier. Ils sont inutilisables au clavier et au lecteur d'écran.
 - **Extrait** : `<div className={vue === "agenda" ? "onglet actif" : "onglet"} onClick={() => setVue("agenda")}>Agenda</div>`
 - **Autres emplacements** : `src/components/FiltreCategorie.jsx:14`, `src/components/FiltreCategorie.jsx:19`
-- **Correction** : Remplacer ces <div> par des <button type="button">. Pour les onglets, ajouter aria-current (ou utiliser un tablist avec aria-selected). Pour le filtre, ajouter aria-expanded/aria-controls au bouton et utiliser une liste de boutons ou un <select> natif pour les options.
+- **Correction** : Remplacer ces div par des <button type="button">. Ajouter `aria-current` ou `aria-selected` pour l'onglet actif, `aria-expanded`/`aria-controls` pour le filtre, ou utiliser un <select> natif pour les catégories.
 
 ### F002 · critique · `src/styles/app.css:15`
 
 - **Règle** : A11Y-09
-- **Problème** : La règle `*:focus` supprime l'outline et le box-shadow avec `!important` sur tous les éléments, sans aucun style de focus de remplacement, donc la navigation au clavier n'a plus d'indicateur visible sur les liens et boutons.
+- **Problème** : Le sélecteur `*:focus` supprime l'outline et le box-shadow avec `!important` sur tous les éléments, et aucun style `:focus-visible` de remplacement n'existe dans la feuille, donc le focus clavier est invisible sur les liens et boutons.
 - **Extrait** : `outline: none !important;`
-- **Correction** : Supprimer cette règle ou la remplacer par `*:focus-visible { outline: 3px solid var(--bleu); outline-offset: 2px; }` sans `!important`.
+- **Correction** : Supprimer cette règle, ou la remplacer par `*:focus-visible { outline: 3px solid var(--bleu); outline-offset: 2px; }` sans `!important`.
 
 ### F003 · majeure · `index.html:2`
 
@@ -56,142 +56,145 @@ _20 autres constats critiques ou majeurs dans le détail ci-dessous._
 - **Extrait** : `<html>`
 - **Correction** : Ajouter `lang="fr"`.
 
-### F004 · majeure · `src/components/Administration.jsx:12`
-
-- **Règle** : LEARNED-34
-- **Problème** : Des boutons focalisés sont retirés du DOM sans que le focus soit replacé : « Supprimer » dans src/components/Administration.jsx:12, ainsi que « Connexion » et « Se déconnecter » dans src/components/Connexion.jsx:51/30. Le focus retombe sur le body et le changement n'est pas annoncé (WCAG 2.4.3).
-- **Extrait** : `adminApi.delete("/inscriptions/" + id).then(() => setInscrits(inscrits.filter((i) => i.id !== id)));`
-- **Autres emplacements** : `src/components/Connexion.jsx:51`
-- **Correction** : Après chaque action, déplacer le focus avec une ref vers un élément pertinent (ligne suivante ou titre du tableau, bloc utilisateur, bouton de connexion) et annoncer le résultat dans une zone aria-live.
-
-### F005 · majeure · `src/components/Bandeau.jsx:13`
-
-- **Règle** : LEARNED-22
-- **Problème** : Le bandeau change d'image toutes les 3 secondes via setInterval sans aucun bouton pause/arrêt, ce qui contrevient à WCAG 2.2.2.
-- **Extrait** : `const minuteur = setInterval(() => setCourant((c) => (c + 1) % IMAGES.length), 3000);`
-- **Correction** : Ajouter dans Bandeau un <button> pause/lecture (état `enPause`) qui interrompt le setInterval, et suspendre la rotation au focus/survol.
-
-### F006 · majeure · `src/components/Bandeau.jsx:20`
+### F004 · majeure · `src/App.jsx:26`
 
 - **Règle** : A11Y-01
-- **Problème** : Des images porteuses d'information n'ont pas d'attribut alt : les affiches du bandeau (src/components/Bandeau.jsx:20) et l'affiche de chaque événement (src/components/ListeEvenements.jsx:29).
-- **Extrait** : `<img key={image.src} src={image.src} className={i === courant ? "visible" : "cachee"} />`
-- **Autres emplacements** : `src/components/ListeEvenements.jsx:29`
-- **Correction** : Ajouter alt={image.texte} dans Bandeau et un alt décrivant l'affiche (ou alt="" si le titre de l'événement est déjà affiché à côté) dans ListeEvenements.
+- **Problème** : Plusieurs images porteuses de sens n'ont pas d'attribut alt : le logo (App.jsx:26), les images du bandeau (Bandeau.jsx:20) et les affiches d'événements (ListeEvenements.jsx:29).
+- **Extrait** : `<img src="/img/logo.svg" className="logo" />`
+- **Autres emplacements** : `src/components/Bandeau.jsx:20`, `src/components/ListeEvenements.jsx:29`
+- **Correction** : Ajouter un `alt` descriptif : nom de l'association pour le logo, titre de l'événement pour les affiches et le bandeau. Utiliser `alt=""` si l'information est déjà donnée en texte à côté.
+
+### F005 · majeure · `src/components/Administration.jsx:12`
+
+- **Règle** : LEARNED-62
+- **Problème** : Après la suppression d'une inscription (Administration.jsx:12) et après une connexion ou déconnexion (Connexion.jsx:23), l'élément activé disparaît du DOM sans que le focus soit replacé ni qu'un message soit annoncé.
+- **Extrait** : `setInscrits(inscrits.filter((i) => i.id !== id))`
+- **Autres emplacements** : `src/components/Connexion.jsx:23`
+- **Correction** : Après le changement d'état, déplacer le focus avec une ref vers un élément pertinent (ligne suivante, titre, bouton de connexion) et annoncer le résultat dans une région `aria-live`.
+
+### F006 · majeure · `src/components/Bandeau.jsx:13`
+
+- **Règle** : LEARNED-22
+- **Problème** : Le bandeau change automatiquement d'image toutes les 3 secondes via `setInterval` sans aucun contrôle pause/arrêt (WCAG 2.2.2).
+- **Extrait** : `const minuteur = setInterval(() => setCourant((c) => (c + 1) % IMAGES.length), 3000);`
+- **Correction** : Ajouter un `<button>` natif pause/lecture qui bascule un état `enPause` et empêche le `setInterval` de faire avancer `courant`.
 
 ### F007 · majeure · `src/components/BoutonIcone.jsx:3`
 
 - **Règle** : A11Y-10
-- **Problème** : Le composant BoutonIcone (src/components/BoutonIcone.jsx:3) ne rend qu'une icône <i> sans texte ni aria-label. Le bouton favori qui l'utilise (src/components/ListeEvenements.jsx:35) n'a donc ni nom accessible ni état.
+- **Problème** : Le composant BoutonIcone (BoutonIcone.jsx:3) ne rend qu'une icône sans texte ni aria-label. Le bouton favori de ListeEvenements.jsx:35 n'a donc ni nom accessible ni état.
 - **Extrait** : `<button type="button" className="bouton-icone" onClick={onClick}>`
 - **Autres emplacements** : `src/components/ListeEvenements.jsx:35`
-- **Correction** : Ajouter une prop `libelle` obligatoire rendue en aria-label (ou en texte visuellement masqué), mettre aria-hidden="true" sur l'<i>, et passer aria-pressed pour le bouton favori.
+- **Correction** : Ajouter une prop `libelle` rendue en `aria-label` (ou en texte visuellement masqué), mettre `aria-hidden="true"` sur l'icône, et ajouter `aria-pressed` au bouton favori.
 
 ### F008 · majeure · `src/components/Connexion.jsx:17`
 
 - **Règle** : LEARNED-51
-- **Problème** : En cas d'échec, `envoyer` ne fait que passer `erreur` à true, ce qui change la classe CSS `champ invalide` sans texte d'erreur, sans `aria-invalid` et sans déplacer le focus.
+- **Problème** : En cas d'échec de connexion, `setErreur(true)` ne fait que changer la classe CSS des champs (`champ invalide`), sans texte d'erreur, sans `aria-invalid` et sans déplacement du focus, donc l'erreur n'est pas identifiée.
 - **Extrait** : `setErreur(true);`
 - **Correction** : Afficher un message textuel dans un élément `role="alert"` quand `erreur` est vrai, ajouter `aria-invalid={erreur}` aux champs et replacer le focus sur le premier champ.
 
 ### F009 · majeure · `src/components/Connexion.jsx:39`
 
 - **Règle** : A11Y-03
-- **Problème** : Les champs e-mail et mot de passe n'ont que `placeholder` comme libellé, sans `<label>`, `aria-label` ni `aria-labelledby`, donc pas de nom accessible fiable.
+- **Problème** : Les champs e-mail et mot de passe n'ont que `placeholder` comme label, sans `<label>`, `aria-label` ni `aria-labelledby`, donc le nom disparaît à la saisie et n'est pas fiable au lecteur d'écran.
 - **Extrait** : `placeholder="E-mail"`
-- **Correction** : Ajouter `aria-label="E-mail"` et `aria-label="Mot de passe"` (ou des `<label htmlFor>` avec `id`) sur les deux `<input>` du formulaire.
+- **Correction** : Ajouter un `<label htmlFor="email">` (et un autre pour le mot de passe) avec des `id` correspondants sur les `<input>`, ou à défaut un `aria-label`.
 
 ### F010 · majeure · `src/components/Graphique.jsx:16`
 
-- **Règle** : LEARNED-22
-- **Problème** : Le graphique est rafraîchi automatiquement par setInterval sans aucun contrôle pour mettre en pause ou arrêter la mise à jour (WCAG 2.2.2).
+- **Règle** : LEARNED-70
+- **Problème** : Le `setInterval` recharge les statistiques et réécrit le graphique en continu sans aucun contrôle pour mettre en pause ou arrêter la mise à jour (WCAG 2.2.2).
 - **Extrait** : `const minuteur = setInterval(charger, RAFRAICHISSEMENT_MS);`
-- **Correction** : Ajouter un bouton pause/reprise qui appelle clearInterval (état dans le composant) ou un bouton « Actualiser » manuel à la place du rafraîchissement automatique.
+- **Correction** : Ajouter un `<button>` natif « Suspendre/Reprendre l'actualisation » qui conditionne la création du `setInterval` dans le `useEffect`.
 
-### F011 · majeure · `src/components/Graphique.jsx:41`
-
-- **Règle** : LEARNED-03
-- **Problème** : Le graphique est un canvas Chart.js sans nom accessible ni alternative textuelle : les valeurs de fréquentation par catégorie sont inaccessibles aux lecteurs d'écran.
-- **Extrait** : `<Bar data={donnees} />`
-- **Correction** : Ajouter role="img" et aria-label sur le <Bar> (ou son conteneur) et fournir un tableau de données ou un résumé texte construit depuis `stats` à côté du graphique.
-
-### F012 · majeure · `src/styles/app.css:115`
+### F011 · majeure · `src/components/Graphique.jsx:26`
 
 - **Règle** : OTHER
-- **Problème** : `.bouton-icone` pulse en boucle infinie (src/styles/app.css:115, `animation: pulsation 1.5s infinite`) sans possibilité de pause ni respect de prefers-reduced-motion (WCAG 2.2.2). L'animation consomme aussi du CPU/GPU en permanence.
-- **Extrait** : `animation: pulsation 1.5s infinite;`
-- **Correction** : Limiter l'animation à quelques itérations (ou la déclencher seulement au survol ou au clic) et la désactiver dans `@media (prefers-reduced-motion: reduce)`.
+- **Problème** : Les couleurs des barres sont des bleus très clairs dont le contraste contre le fond blanc est bien inférieur à 3:1 (environ 1,1 à 1,8:1), ce qui rend les barres quasi invisibles (WCAG 1.4.11).
+- **Extrait** : `backgroundColor: ["#e8f1fb", "#d6e6f5", "#c4dbef", "#b2d0e9", "#a0c5e3"],`
+- **Correction** : Utiliser des couleurs plus foncées dans `backgroundColor` (contraste ≥ 3:1 avec le fond) ou ajouter une bordure `borderColor` foncée au dataset.
 
-### F013 · majeure · `src/styles/app.css:130`
+### F012 · majeure · `src/components/Graphique.jsx:41`
+
+- **Règle** : LEARNED-03
+- **Problème** : Le graphique `<Bar>` est rendu dans un `<canvas>` sans nom accessible (`aria-label`/`role="img"`) ni alternative textuelle (tableau ou résumé des participants par catégorie), donc les données sont inaccessibles aux lecteurs d'écran.
+- **Extrait** : `<Bar data={donnees} />`
+- **Correction** : Passer `role="img"` et `aria-label` au `<Bar>` et ajouter à côté un tableau ou une liste texte générée depuis `stats` (catégorie / participants).
+
+### F013 · majeure · `src/styles/app.css:115`
+
+- **Règle** : OTHER
+- **Problème** : `.bouton-icone` (app.css:115) a une animation `pulsation` infinie qui démarre automatiquement, sans pause possible ni prise en compte de `prefers-reduced-motion`. Elle provoque aussi des recompositions permanentes.
+- **Extrait** : `animation: pulsation 1.5s infinite;`
+- **Correction** : Supprimer l'animation infinie, ou la limiter à quelques itérations et la désactiver sous `@media (prefers-reduced-motion: reduce)`.
+
+### F014 · majeure · `src/styles/app.css:130`
 
 - **Règle** : A11Y-12
-- **Problème** : Plusieurs textes ont un contraste inférieur à 4.5:1 : le texte de `.pied` (#b0b8c1 sur #f4f6f8, 1.85:1, src/styles/app.css:130), son lien (#0d6efd sur #f4f6f8, environ 4.2:1, src/App.jsx:54) et `.date`/`.lieu` (#9aa5b1 sur blanc, 2.50:1, app.css:90).
+- **Problème** : Plusieurs textes ont un contraste inférieur à 4,5:1 : `.pied` en #b0b8c1 sur #f4f6f8 (1,85:1, app.css:130), `.date`/`.lieu` en #9aa5b1 sur #fff (environ 2,5:1, app.css:90), et le lien du pied de page en #0d6efd sur #f4f6f8 (environ 4,15:1, app.css:129).
 - **Extrait** : `color: #b0b8c1;`
-- **Autres emplacements** : `src/styles/app.css:90`, `src/App.jsx:54`
-- **Correction** : Assombrir ces couleurs pour atteindre au moins 4.5:1, par exemple #5f6b7a pour .pied, .date et .lieu, et #0a58ca pour le lien du pied de page.
+- **Autres emplacements** : `src/styles/app.css:90`, `src/styles/app.css:129`
+- **Correction** : Assombrir ces couleurs, par exemple #5f6b7a pour .pied, .date et .lieu, et définir pour les liens du pied une couleur comme #0a58ca qui atteint au moins 4,5:1.
 
-### F014 · mineure · `index.html:6`
+### F015 · mineure · `index.html:6`
 
-- **Règle** : A11Y-05
-- **Problème** : Le titre du document reste « Agenda des assos » quelle que soit la vue affichée (Agenda, Statistiques, Administration) : le changement de vue n'est ni distinctif ni annoncé (WCAG 2.4.2).
+- **Règle** : OTHER
+- **Problème** : Dans cette SPA, le titre du document reste « Agenda des assos » pour les vues Agenda, Statistiques et Administration, car setVue ne met jamais à jour document.title. Le titre ne décrit donc pas la vue affichée (WCAG 2.4.2).
 - **Extrait** : `<title>Agenda des assos</title>`
-- **Correction** : Mettre à jour document.title dans un useEffect dépendant de `vue` (par exemple « Statistiques – Agenda des assos »).
-
-### F015 · mineure · `src/App.jsx:26`
-
-- **Règle** : A11Y-01
-- **Problème** : L'image du logo n'a aucun attribut alt.
-- **Extrait** : `<img src="/img/logo.svg" className="logo" />`
-- **Correction** : Ajouter alt="Maison des associations de Villebrune" (ou alt="" si purement décorative) à l'<img> du logo.
+- **Correction** : Dans App, ajouter un useEffect sur `vue` qui écrit document.title, par exemple « Statistiques – Agenda des associations ».
 
 ### F016 · mineure · `src/App.jsx:28`
 
-- **Règle** : A11Y-13
-- **Problème** : L'onglet actif n'est signalé que visuellement, par une bordure jaune via la classe `actif`, sans aria-current ni aria-selected : un lecteur d'écran ne sait pas quelle vue est affichée (WCAG 1.3.1 / 4.1.2).
-- **Extrait** : `vue === "agenda" ? "onglet actif" : "onglet"`
-- **Correction** : Utiliser des <button> avec aria-current="page" (ou role="tab" avec aria-selected) sur l'onglet actif.
-
-### F017 · mineure · `src/components/Administration.jsx:8`
-
-- **Règle** : LEARNED-35
-- **Problème** : Les appels API de src/components/Administration.jsx:8 (chargement et suppression) et de src/components/Graphique.jsx:14 n'ont pas de .catch : en cas d'échec, aucun message d'erreur textuel n'est affiché ni annoncé.
-- **Extrait** : `adminApi.get("/inscriptions").then((r) => setInscrits(r.data));`
-- **Autres emplacements** : `src/components/Graphique.jsx:14`
-- **Correction** : Ajouter un .catch qui stocke un message d'erreur et l'affiche dans un élément role="alert".
-
-### F018 · mineure · `src/components/Connexion.jsx:38`
-
-- **Règle** : LEARNED-46
-- **Problème** : L'`<input type="email">` collecte une donnée personnelle sans attribut `autocomplete`.
-- **Extrait** : `type="email"`
-- **Correction** : Ajouter `autoComplete="email"` sur l'input e-mail (et `autoComplete="current-password"` sur le mot de passe).
-
-### F019 · mineure · `src/components/FiltreCategorie.jsx:14`
-
-- **Règle** : LEARNED-02
-- **Problème** : Le contrôle qui ouvre ou ferme la liste des catégories n'expose ni aria-expanded ni aria-controls : même une fois converti en bouton, son état ouvert ou fermé n'est pas communiqué (WCAG 4.1.2).
-- **Extrait** : `onClick={() => setOuvert(!ouvert)}`
-- **Correction** : Utiliser <button type="button" aria-expanded={ouvert} aria-controls="filtre-liste">, avec id="filtre-liste" sur la liste, ou un <select> natif.
-
-### F020 · mineure · `src/components/Graphique.jsx:26`
-
 - **Règle** : OTHER
-- **Problème** : Les barres du graphique utilisent des bleus très pâles dont le contraste avec le fond blanc est très inférieur à 3:1 (WCAG 1.4.11), et elles se distinguent à peine entre elles.
-- **Extrait** : `backgroundColor: ["#e8f1fb", "#d6e6f5", "#c4dbef", "#b2d0e9", "#a0c5e3"],`
-- **Correction** : Utiliser dans `backgroundColor` des couleurs plus foncées (contraste ≥ 3:1 avec le fond) et ajouter une bordure (borderColor/borderWidth).
+- **Problème** : L'onglet actif n'est signalé que par la classe CSS `actif`, c'est-à-dire une bordure jaune. Aucun `aria-current` ni `aria-selected` n'indique la vue courante, donc un lecteur d'écran ne sait pas quel onglet est sélectionné (WCAG 1.3.1 / 4.1.2).
+- **Extrait** : `vue === "agenda" ? "onglet actif" : "onglet"`
+- **Correction** : Utiliser des <button> avec `aria-current="page"` sur la vue active, ou appliquer le motif tablist/tab avec `aria-selected`.
 
-### F021 · mineure · `src/components/Graphique.jsx:33`
+### F017 · mineure · `src/App.jsx:47`
 
 - **Règle** : A11Y-06
-- **Problème** : Le seul <h1> de l'application n'est rendu que dans la vue Agenda. Les vues Statistiques et Administration commencent directement par un <h2> et n'ont aucun <h1>.
-- **Extrait** : `<h2>Fréquentation par catégorie</h2>`
-- **Correction** : Utiliser un <h1> comme titre principal de chaque vue.
+- **Problème** : Le <h1> n'est rendu que dans la vue agenda : les vues stats et admin n'ont donc aucun titre de niveau 1 dans App.
+- **Extrait** : `{vue === "stats" && <Graphique />}`
+- **Correction** : Placer un <h1> dans chaque vue (ou un h1 unique dans App dépendant de vue).
 
-<details><summary>3 pistes du pré-scan regex écartées après lecture du code</summary>
+### F018 · mineure · `src/components/Administration.jsx:8`
 
-- `index.html:12` (no-main-landmark) : index.html ne contient que le conteneur <div id="root"> rempli par React ; l'absence de <main> ici n'est pas vérifiable et relève des composants (landmarks, mineur), pas un défaut concret du fichier.
-- `src/components/Connexion.jsx:37` (form-field-no-label) : Vrai problème, déjà couvert par le constat A11Y-03 (placeholder seul comme label) ; pas de doublon.
-- `src/components/Connexion.jsx:44` (form-field-no-label) : Même problème que pour le champ e-mail, fusionné dans le constat A11Y-03.
+- **Règle** : LEARNED-35
+- **Problème** : Les appels `adminApi.get`/`delete` (Administration.jsx:8/12) et `charger` (Graphique.jsx:14) n'ont pas de `catch`. En cas d'échec, aucun message textuel n'est affiché ni annoncé.
+- **Extrait** : `adminApi.get("/inscriptions").then((r) => setInscrits(r.data));`
+- **Autres emplacements** : `src/components/Graphique.jsx:14`
+- **Correction** : Ajouter un `.catch` qui affiche un message d'erreur textuel dans une région `role="alert"`.
+
+### F019 · mineure · `src/components/Connexion.jsx:38`
+
+- **Règle** : LEARNED-46
+- **Problème** : Le champ e-mail collecte une donnée personnelle mais n'a pas d'attribut `autocomplete`.
+- **Extrait** : `type="email"`
+- **Correction** : Ajouter `autoComplete="email"` à l'`<input type="email">` (et `autoComplete="current-password"` au mot de passe).
+
+### F020 · mineure · `src/components/FiltreCategorie.jsx:15`
+
+- **Règle** : OTHER
+- **Problème** : L'icône chevron, purement décorative, n'a pas `aria-hidden="true"` (contrairement à l'icône de Administration.jsx). Le caractère de la police d'icônes peut être lu dans le nom du contrôle (WCAG 1.1.1).
+- **Extrait** : `<i className="fa-solid fa-chevron-down"></i>`
+- **Correction** : Ajouter aria-hidden="true" sur l'icône.
+
+### F021 · mineure · `src/components/ListeEvenements.jsx:31`
+
+- **Règle** : A11Y-06
+- **Problème** : Dans la vue Agenda, le <h1> « Agenda des associations » est directement suivi des titres d'événements en <h3>, sans aucun <h2>. Ce saut de niveau casse la structure des titres (WCAG 1.3.1).
+- **Extrait** : `<h3>{evenement.titre}</h3>`
+- **Correction** : Mettre les titres d'événements en <h2>, ou ajouter un <h2> « Événements à venir » avant la liste.
+
+<details><summary>6 pistes du pré-scan regex écartées après lecture du code</summary>
+
+- `index.html:12` (no-main-landmark) : Le fichier ne contient qu'un <div id="root"> rempli par React ; le <main> relève des composants (src/App.jsx), pas visible ici. Landmark absent = au mieux mineure, sans critère WCAG A/AA en échec dans ce fichier.
+- `src/components/BoutonIcone.jsx:3` (control-no-accessible-name) : Piste retenue comme vrai problème : constat A11Y-10 ci-dessus (bouton icône seule sans nom accessible).
+- `src/components/Connexion.jsx:37` (form-field-no-label) : Vrai problème, retenu comme constat A11Y-03 (placeholder seul comme label).
+- `src/components/Connexion.jsx:44` (form-field-no-label) : Même problème que l.37 (champ mot de passe), fusionné dans un seul constat pour éviter le doublon.
+- `src/styles/app.css:123` (LEARNED-71) : Le fichier ne définit aucun style de base pour `.champ`, et le script de validation n'est pas visible : on ne peut pas dire si l'erreur est imperceptible.
+- `src/styles/app.css:130` (A11Y-12) : Déjà signalé par le scanner déterministe (#b0b8c1 sur #f4f6f8).
 
 </details>
 
@@ -200,347 +203,329 @@ _20 autres constats critiques ou majeurs dans le détail ci-dessous._
 ### F022 · critique · `.github/workflows/deploy.yml:4`
 
 - **Règle** : LEARNED-18
-- **Problème** : Le déclencheur pull_request_target s'exécute avec accès aux secrets (FTP_USER, FTP_PASSWORD) et, via checkout du head.sha de la PR (ligne 15), puis npm install/npm run build, exécute le code d'une PR externe : un attaquant peut exfiltrer les identifiants FTP ou publier du contenu arbitraire sur l'hébergement.
+- **Problème** : Le déclencheur `pull_request_target` donne accès aux secrets FTP, et le checkout de `github.event.pull_request.head.sha` (ligne 15) puis `npm install`/`npm run build` exécutent le code de la PR externe : un attaquant peut exfiltrer `FTP_USER`/`FTP_PASSWORD` ou publier du contenu arbitraire sur l'hébergement.
 - **Extrait** : `pull_request_target:`
-- **Correction** : Remplacer pull_request_target par pull_request (sans secrets) et ne déployer que sur push vers main, sans jamais récupérer le head.sha de la PR dans un job disposant de secrets.
+- **Correction** : Remplacer `pull_request_target` par `pull_request` (sans secrets) et ne déployer que sur `push` vers main, sans jamais checkout/exécuter le code de la PR dans un contexte avec secrets.
 
-### F023 · critique · `dist/assets/index-B_TXm7Th.js:234`
-
-- **Règle** : SEC-01
-- **Problème** : Le jeton administrateur ADMIN_TOKEN (JWT) est en dur dans src/config.js:4 et ajouté à l'en-tête Authorization de adminApi (src/api.js:19). Il se retrouve donc dans le bundle public commité (dist/assets/index-B_TXm7Th.js:234) et dans sa sourcemap (dist/assets/index-B_TXm7Th.js.map:1) : n'importe quel visiteur peut l'extraire et appeler les routes /admin.
-- **Extrait** : `http://api.maison-assos.example/v1",BB="eyJh***",UB=["Sport","Culture","Solidarité","Je`
-- **Autres emplacements** : `dist/assets/index-B_TXm7Th.js.map:1`, `src/config.js:4`, `src/api.js:19`
-- **Correction** : Révoquer immédiatement ce JWT côté API. Supprimer ADMIN_TOKEN du code front et utiliser le jeton de session obtenu à la connexion d'un administrateur, vérifié côté serveur. Retirer dist/ de l'historique git (git filter-repo) puis reconstruire.
-
-### F024 · majeure · `.github/workflows/deploy.yml:10`
-
-- **Règle** : LEARNED-18
-- **Problème** : Aucun bloc permissions: restrictif n'est défini : le GITHUB_TOKEN reçoit les droits par défaut du dépôt, potentiellement en écriture, alors que le job exécute du code de PR.
-- **Extrait** : `build-deploy:`
-- **Correction** : Ajouter au niveau du workflow `permissions: contents: read` et n'élargir que si nécessaire.
-
-### F025 · majeure · `.github/workflows/deploy.yml:26`
+### F023 · critique · `src/config.js:4`
 
 - **Règle** : SEC-01
-- **Problème** : Le mot de passe FTP est interpolé dans la commande echo et écrit dans les logs ; le masquage GitHub n'est pas fiable (transformations, code de PR qui le lit) et l'exposition est aggravée par le déclencheur pull_request_target.
+- **Problème** : Le JWT d'administration `ADMIN_TOKEN` est écrit en dur dans src/config.js:4. Il est injecté dans l'en-tête Authorization de `adminApi` (src/api.js:19), donc embarqué dans le bundle public. On le retrouve aussi dans le bundle et la sourcemap commités (dist/assets/index-B_TXm7Th.js:234 et .js.map:1). Tout visiteur peut l'extraire et appeler les routes /admin.
+- **Extrait** : `export const ADMIN_TOKEN = "eyJh***";`
+- **Autres emplacements** : `src/api.js:19`, `dist/assets/index-B_TXm7Th.js:234`, `dist/assets/index-B_TXm7Th.js.map:1`
+- **Correction** : Révoquer immédiatement ce jeton côté API en changeant le secret de signature. Supprimer ADMIN_TOKEN du front et de dist/, puis purger l'historique git. Les appels admin doivent utiliser le jeton de session de l'utilisateur connecté, et l'API doit vérifier son rôle côté serveur.
+
+### F024 · majeure · `.github/workflows/deploy.yml:26`
+
+- **Règle** : OTHER
+- **Problème** : L'étape affiche l'identifiant et le mot de passe FTP dans les logs via `echo` (le masquage GitHub est contournable par transformation de la valeur, et le secret est interpolé directement dans le script shell).
 - **Extrait** : `echo "Connexion FTP avec ${{ secrets.FTP_USER }} / ${{ secrets.FTP_PASSWORD }}"`
-- **Correction** : Supprimer cette ligne echo et ne jamais afficher secrets.FTP_USER ni secrets.FTP_PASSWORD.
+- **Correction** : Supprimer cette ligne `echo` et passer les secrets via `env:` (variables d'environnement) au lieu de les interpoler dans le script.
 
-### F026 · majeure · `.github/workflows/deploy.yml:28`
+### F025 · majeure · `.github/workflows/deploy.yml:28`
 
 - **Règle** : SEC-15
-- **Problème** : Le déploiement utilise FTP en clair : identifiants et fichiers transitent sans chiffrement et peuvent être interceptés ; de plus les secrets sont interpolés directement dans la ligne de commande (visible dans la liste des processus).
+- **Problème** : Le déploiement utilise FTP en clair : les identifiants et les fichiers transitent sans chiffrement et peuvent être interceptés ou modifiés en route.
 - **Extrait** : `curl -T "$f" "ftp://ftp.maison-assos.example/www/${f#dist/}" --user`
-- **Correction** : Utiliser SFTP ou FTPS (ftps:// avec --ssl-reqd) et passer les identifiants via des variables d'environnement (env:) plutôt que par interpolation ${{ }} dans le script.
+- **Correction** : Utiliser `sftp://` ou `ftps://` (ex. `--ssl-reqd` avec `ftps://`) pour l'envoi curl.
 
-### F027 · majeure · `package.json:25`
+### F026 · majeure · `Dockerfile:8`
+
+- **Règle** : LEARNED-64
+- **Problème** : Le conteneur lance le serveur de développement Vite (Dockerfile:8, `--host 0.0.0.0`, EXPOSE 5173) et vite.config.js:7 fixe `server.host: true`. Le serveur de dev est donc accessible depuis le réseau, exposé aux failles connues de lecture de fichiers de Vite, avec tout le dépôt copié (.git compris). En plus, il sert des bundles non minifiés et sans compression.
+- **Extrait** : `CMD ["npm", "run", "dev", "--", "--host", "0.0.0.0"]`
+- **Autres emplacements** : `vite.config.js:7`
+- **Correction** : Utiliser un Dockerfile multi-étapes : `npm ci && npm run build`, puis servir `dist/` avec un serveur statique (nginx) qui active la compression et le cache. Retirer `server.host: true`.
+
+### F027 · majeure · `package.json:13`
 
 - **Règle** : SEC-16
-- **Problème** : Vite 5.4.11 est touché par les avis de contournement de server.fs.deny (lecture de fichiers arbitraires via ?raw??, ?import&raw, /@fs/… : GHSA-x574-m823-4x7w et suivants, corrigés en 5.4.15–5.4.19). C'est réellement exploitable ici : le Dockerfile lance `npm run dev -- --host 0.0.0.0` et vite.config.js fixe `server.host: true`. N'importe qui sur le réseau qui atteint le port 5173 peut donc lire des fichiers hors de la racine servie (/etc/passwd, et dans l'image les fichiers copiés par `COPY . .` comme un éventuel .env ou .git).
-- **Extrait** : `"vite": "5.4.11"`
-- **Correction** : Passer Vite à ≥5.4.19 (ou 6.x à jour). Ne jamais exposer le serveur de développement : en conteneur, servir `dist/` avec un serveur statique durci (nginx) et retirer `host: true`.
+- **Problème** : package.json:13 déclare axios 0.21.1, lodash et moment 2.29.1, qui ont des avis de sécurité élevés. moment est bien utilisé sur une entrée externe : `moment(evenement.date)` dans ListeEvenements.jsx:32 parse sans format une date venue de l'API, ce qui expose au ReDoS CVE-2022-31129.
+- **Extrait** : `"axios": "0.21.1",`
+- **Autres emplacements** : `src/components/ListeEvenements.jsx:32`
+- **Correction** : Mettre axios et lodash à jour vers leurs dernières versions corrigées, et supprimer moment (ou au minimum passer à ≥ 2.29.4 et parser avec un format explicite).
 
 ### F028 · majeure · `src/components/ListeEvenements.jsx:34`
 
 - **Règle** : SEC-06
-- **Problème** : Le champ `evenement.description` reçu de l'API est injecté tel quel en HTML dans ListeEvenements sans assainissement, d'où un XSS stocké exécuté chez tous les visiteurs si une description contient du script (ex. `<img onerror=...>`).
-- **Extrait** : `dangerouslySetInnerHTML={{ __html: evenement.description }}`
-- **Correction** : Afficher `evenement.description` comme texte ({evenement.description}) ou l'assainir avec DOMPurify.sanitize() avant de le passer à dangerouslySetInnerHTML.
+- **Problème** : Le champ `evenement.description` renvoyé par l'API `/evenements` est injecté tel quel en HTML sans assainissement, donc toute description contenant un `<img onerror=…>` ou `<script>` saisie par un compte pouvant créer des événements s'exécute chez chaque visiteur de l'agenda (XSS stockée).
+- **Extrait** : `<div className="description" dangerouslySetInnerHTML={{ __html: evenement.description }} />`
+- **Correction** : Assainir la valeur avec DOMPurify (`__html: DOMPurify.sanitize(evenement.description)`) ou afficher `{evenement.description}` en texte simple, et assainir aussi côté serveur à l'enregistrement.
 
-### F029 · majeure · `src/config.js:1`
+### F029 · mineure · `.github/workflows/deploy.yml:10`
 
-- **Règle** : SEC-15
-- **Problème** : L'URL de l'API est en HTTP en clair, donc le jeton administrateur et les données envoyés avec les appels construits sur API_URL peuvent être interceptés ou modifiés sur le réseau.
-- **Extrait** : `export const API_URL = "http://api.maison-assos.example/v1";`
-- **Correction** : Remplacer API_URL par une URL en https:// (et activer TLS sur l'API).
+- **Règle** : LEARNED-18
+- **Problème** : Le workflow n'a aucun bloc `permissions:` restrictif : le `GITHUB_TOKEN` garde les droits par défaut du dépôt alors qu'il est exposé à du code de PR externe.
+- **Extrait** : `build-deploy:`
+- **Correction** : Ajouter `permissions: contents: read` au niveau du workflow ou du job `build-deploy`.
 
 ### F030 · mineure · `.github/workflows/deploy.yml:13`
 
 - **Règle** : SEC-16
-- **Problème** : Les actions actions/checkout@v3 et actions/setup-node@v3 sont des versions anciennes (Node 18 en fin de vie) référencées par tag mutable et non par SHA.
+- **Problème** : Les actions `actions/checkout@v3` et `actions/setup-node@v3` sont des versions anciennes (Node 16, dépréciées) référencées par tag mutable et non par SHA.
 - **Extrait** : `- uses: actions/checkout@v3`
-- **Correction** : Passer à actions/checkout@v4 et setup-node@v4 (Node LTS supporté), idéalement épinglées par SHA de commit.
+- **Correction** : Passer à `actions/checkout@v4` et `actions/setup-node@v4` (ou plus récent), idéalement épinglées par SHA de commit.
 
-### F031 · mineure · `.gitignore:1`
-
-- **Règle** : LEARNED-27
-- **Problème** : Le .gitignore n'exclut ni `.env*`, ni `*.pem`/`*.key`, ni le dossier de build `dist/`. C'est d'ailleurs ainsi que le bundle et la sourcemap contenant le jeton admin ont été commités. Tout futur fichier de secrets serait commité de la même façon.
-- **Extrait** : `node_modules/`
-- **Correction** : Ajouter `.env*` (avec `!.env.example`), `*.pem`, `*.key` et `dist/` au .gitignore, puis retirer dist/ de l'index git.
-
-### F032 · mineure · `Dockerfile`
+### F031 · mineure · `Dockerfile`
 
 - **Règle** : SEC-19
 - **Problème** : Le conteneur tourne en root (aucune instruction `USER`).
 - **Correction** : Ajouter un utilisateur non privilégié (`USER node`) avant le `CMD`.
 
-### F033 · mineure · `Dockerfile:1`
+### F032 · mineure · `Dockerfile:1`
 
 - **Règle** : SEC-17
-- **Problème** : Le Dockerfile:1 part de `node:latest` : la version n'est pas figée (build non reproductible, version de Node non vérifiée) et l'image Debian complète est volumineuse.
+- **Problème** : L'image de base `node:latest` (Dockerfile:1) n'est pas figée et elle est lourde. Les builds ne sont pas reproductibles et chaque pull télécharge plusieurs centaines de Mo.
 - **Extrait** : `FROM node:latest`
-- **Correction** : Utiliser une image figée et légère, par exemple `node:22-alpine` épinglée par digest, ou un build multi-étapes qui sert dist/ avec nginx:alpine.
+- **Correction** : Utiliser une image versionnée et légère, par exemple `node:20-alpine`, idéalement épinglée par digest, pour l'étape de build uniquement.
 
-### F034 · mineure · `Dockerfile:4`
+### F033 · mineure · `Dockerfile:4`
 
 - **Règle** : LEARNED-15
-- **Problème** : Sans .dockerignore, `COPY . .` (Dockerfile:4) copie tout le contexte dans l'image : .git, dist/, node_modules et d'éventuels .env ou clés. L'image est alourdie et le cache invalidé avant npm install.
+- **Problème** : Sans .dockerignore, `COPY . .` (Dockerfile:4) embarque .git, d'éventuels .env, node_modules, dist/ et les PNG de plusieurs Mo dans l'image. Cette copie invalide aussi le cache de la couche `npm install`.
 - **Extrait** : `COPY . .`
-- **Correction** : Ajouter un .dockerignore (.git, node_modules, dist, .env*, *.pem, *.key), copier package*.json et lancer `npm ci` avant de copier les sources.
+- **Correction** : Ajouter un .dockerignore (.git, .env*, node_modules, dist, *.map). Copier package*.json et lancer `npm ci` avant `COPY . .`.
 
-### F035 · mineure · `Dockerfile:8`
-
-- **Règle** : OTHER
-- **Problème** : Le conteneur lance le serveur de développement Vite exposé sur toutes les interfaces (Dockerfile:8). Il sert les sources avec un serveur non durci, des watchers/HMR et les devDependencies au lieu du build statique.
-- **Extrait** : `CMD ["npm", "run", "dev", "--", "--host", "0.0.0.0"]`
-- **Correction** : Utiliser un Dockerfile multi-étapes : `npm ci && npm run build`, puis servir dist/ avec un serveur statique (nginx:alpine) en utilisateur non root.
-
-### F036 · mineure · `dist/assets/index-B_TXm7Th.js.map`
+### F034 · mineure · `dist/assets/index-B_TXm7Th.js.map`
 
 - **Règle** : SEC-21
-- **Problème** : `build.sourcemap: true` dans vite.config.js:11 génère dist/assets/index-B_TXm7Th.js.map (4 Mo). Ce fichier est commité et publié par la CI : il expose tout le code source et alourdit le déploiement.
+- **Problème** : `build.sourcemap: true` dans vite.config.js:11 génère une sourcemap de 4 Mo (dist/assets/index-B_TXm7Th.js.map). Elle est commitée et publiée par la CI, ce qui expose tout le code source et alourdit les livrables.
 - **Autres emplacements** : `vite.config.js:11`
-- **Correction** : Passer `build.sourcemap` à false (ou 'hidden' avec un envoi privé vers l'outil de suivi d'erreurs) et exclure les *.map du déploiement.
+- **Correction** : Passer `build.sourcemap` à `false`, ou à `'hidden'` avec envoi des .map vers l'outil de suivi d'erreurs uniquement. Ne pas déployer les fichiers .map.
 
-### F037 · mineure · `index.html:4`
+### F035 · mineure · `index.html:4`
 
 - **Règle** : LEARNED-04
-- **Problème** : La page charge des scripts tiers (googletagmanager, hotjar, facebook) sans Content-Security-Policy, donc rien ne limite l'impact d'un script tiers compromis ou d'une XSS.
+- **Problème** : La page charge des scripts tiers (googletagmanager, hotjar, facebook) sans Content-Security-Policy, donc rien ne limite l'impact d'un de ces scripts compromis ou d'une XSS.
 - **Extrait** : `<meta charset="UTF-8" />`
-- **Correction** : Ajouter une balise <meta http-equiv="Content-Security-Policy"> restreignant script-src et connect-src aux seules origines nécessaires.
+- **Correction** : Ajouter une balise <meta http-equiv="Content-Security-Policy"> (ou un en-tête serveur) avec une liste blanche script-src limitée aux domaines réellement nécessaires.
 
-### F038 · mineure · `index.html:8`
+### F036 · mineure · `index.html:8`
 
 - **Règle** : SEC-18
-- **Problème** : Les scripts tiers Google Tag Manager, Hotjar et Facebook Pixel (index.html:8-10) sont chargés depuis des CDN sans attribut integrity.
-- **Extrait** : `<script src="https://www.googletagmanager.com/gtag/js?id=G-4KD82LQZ1M">`
+- **Problème** : Les trois scripts tiers de index.html (lignes 8 à 10 : gtag, Hotjar, Facebook Pixel) sont chargés sans attribut `integrity` (SRI).
+- **Extrait** : `<script src="https://www.googletagmanager.com/gtag/js?id=G-4KD82LQZ1M"></script>`
 - **Autres emplacements** : `index.html:9`, `index.html:10`
-- **Correction** : Supprimer ces scripts s'ils ne servent pas. Sinon, les auto-héberger dans une version figée ou ajouter integrity + crossorigin quand le fournisseur le permet, et les encadrer par une CSP.
+- **Correction** : Supprimer les scripts non indispensables. Pour ceux qui restent, ajouter `integrity` et `crossorigin="anonymous"` quand la ressource est versionnée, ou les auto-héberger.
 
-### F039 · mineure · `package.json`
+### F037 · mineure · `index.html:8`
+
+- **Règle** : LEARNED-19
+- **Problème** : Les scripts Google Tag Manager, Hotjar (session replay) et Facebook Pixel (lignes 8 à 10) sont chargés directement dans le <head> sans aucun mécanisme de consentement préalable, ce qui transmet les données des visiteurs aux tiers dès l'arrivée (RGPD/ePrivacy).
+- **Extrait** : `<script src="https://www.googletagmanager.com/gtag/js?id=G-4KD82LQZ1M"></script>`
+- **Correction** : Retirer ces trois balises <script> du <head> et les injecter dynamiquement depuis src/main.jsx uniquement après acceptation via un bandeau de consentement.
+
+### F038 · mineure · `package.json`
 
 - **Règle** : SEC-17
-- **Problème** : Le dépôt n'a aucun lockfile et la CI lance `npm install` (.github/workflows/deploy.yml:21) : les dépendances transitives ne sont pas figées et les builds ne sont pas reproductibles.
-- **Autres emplacements** : `.github/workflows/deploy.yml:21`
-- **Correction** : Générer et commiter package-lock.json, puis utiliser `npm ci` dans la CI et le Dockerfile.
+- **Problème** : Le dépôt n'a pas de lockfile, et le Dockerfile (ligne 5) comme le workflow de déploiement (ligne 21) lancent `npm install`. Les dépendances transitives ne sont donc pas figées, y compris dans le job qui détient les secrets.
+- **Autres emplacements** : `.github/workflows/deploy.yml:21`, `Dockerfile:5`
+- **Correction** : Commiter un package-lock.json et remplacer `npm install` par `npm ci` dans le Dockerfile et le workflow.
 
-### F040 · mineure · `package.json:13`
-
-- **Règle** : SEC-16
-- **Problème** : `axios` : 23 avis de sécurité connus via npm audit (versions résolues depuis package.json), dont axios : axios Inefficient Regular Expression Complexity vulnerability (GHSA-cph5-m8f7-6c5x, high); axios : axios Requests Vulnerable To Possible SSRF and Credential Leakage via Absolute URL (GHSA-jr5f-v2jv-69x6, high); axios : Axios: Incomplete Fix for CVE-2025-62718 — NO_PROXY Protection Bypassed via RFC 1122 Loopback Subnet (127.0.0.0/8) in Axios 1.15.0 (GHSA-pmwg-cvhr-8vh7, high).
-- **Extrait** : `"axios": "0.21.1",`
-- **Correction** : Mettre à jour vers axios@0.21.4.
-
-### F041 · mineure · `package.json:17`
-
-- **Règle** : SEC-16
-- **Problème** : `lodash` : 4 avis de sécurité connus via npm audit (versions résolues depuis package.json), dont lodash : Command Injection in lodash (GHSA-35jh-r3h4-6jhm, high); lodash : lodash vulnerable to Code Injection via `_.template` imports key names (GHSA-r5fr-rjxr-66jc, high); lodash : Regular Expression Denial of Service (ReDoS) in lodash (GHSA-29mw-wpgm-hmr9, moderate).
-- **Extrait** : `"lodash": "4.17.20",`
-- **Correction** : Mettre à jour vers lodash@4.18.1.
-
-### F042 · mineure · `package.json:18`
-
-- **Règle** : SEC-16
-- **Problème** : `moment` : 2 avis de sécurité connus via npm audit (versions résolues depuis package.json), dont moment : Path Traversal: 'dir/../../filename' in moment.locale (GHSA-8hfj-j24r-96c4, high); moment : Moment.js vulnerable to Inefficient Regular Expression Complexity (GHSA-wc69-rhjr-hc9g, high).
-- **Extrait** : `"moment": "2.29.1",`
-- **Correction** : Mettre à jour vers moment@2.31.0.
-
-### F043 · mineure · `src/App.jsx:30`
+### F039 · mineure · `src/App.jsx:30`
 
 - **Règle** : SEC-10
-- **Problème** : L'onglet Administration est affiché d'après `utilisateur.role` lu dans localStorage (ligne 16), valeur modifiable par n'importe quel visiteur, donc ce contrôle n'est qu'un affichage et n'offre aucune protection de la vue `<Administration />`.
-- **Extrait** : `{utilisateur && utilisateur.role === "admin" && (`
-- **Correction** : Considérer ce test comme cosmétique et vérifier le rôle admin côté serveur sur chaque appel utilisé par `Administration` (jeton signé validé par l'API).
+- **Problème** : L'onglet Administration est affiché d'après `utilisateur.role` lu dans localStorage (ligne 16), modifiable par le visiteur : ce contrôle n'est qu'un masquage d'interface et ne protège rien si l'API ne vérifie pas le rôle côté serveur (non visible dans ce fichier).
+- **Extrait** : `utilisateur && utilisateur.role === "admin"`
+- **Correction** : Considérer ce test comme purement cosmétique et exiger l'autorisation admin côté serveur sur chaque appel utilisé par le composant `Administration` (jeton vérifié, rôle issu du serveur).
 
-### F044 · mineure · `src/components/Connexion.jsx:13`
+### F040 · mineure · `src/components/Connexion.jsx:13`
 
 - **Règle** : OTHER
-- **Problème** : Le jeton d'authentification renvoyé par /auth/connexion est stocké dans localStorage, lisible par tout script de la page, donc volé par la moindre XSS (aucune XSS n'est visible dans ce fichier).
+- **Problème** : Le jeton d'authentification renvoyé par /auth/connexion est stocké dans localStorage par envoyer(), donc lisible par tout script exécuté sur la page en cas de XSS ailleurs dans l'application (aucun sink XSS n'est visible dans ce fichier).
 - **Extrait** : `localStorage.setItem("jeton", data.jeton);`
-- **Correction** : Faire poser le jeton par le serveur dans un cookie HttpOnly; Secure; SameSite=Lax au lieu de l'écrire dans localStorage depuis envoyer().
+- **Correction** : Faire poser le jeton par le serveur dans un cookie HttpOnly; Secure; SameSite=Lax au lieu de le stocker dans localStorage depuis envoyer().
 
-<details><summary>3 pistes du pré-scan regex écartées après lecture du code</summary>
+### F041 · mineure · `src/config.js:1`
 
-- `Dockerfile:1` (docker-image-not-pinned) : Réel mais retenu sous SEC-17 (mineure), pas comme constat distinct.
-- `src/components/Administration.jsx:12` (sql-concat) : Faux positif : ce n'est pas une requête SQL. C'est une concaténation d'un chemin d'URL côté client, et l'id vient des données renvoyées par l'API (i.id), pas d'une saisie de l'attaquant. L'autorisation et la validation relèvent du serveur, qui n'est pas dans ce fichier.
-- `src/components/ListeEvenements.jsx:34` (xss-sink) : Piste retenue comme constat SEC-06 (majeure) : la sévérité est ramenée à majeure car l'attaquant doit pouvoir écrire une description d'événement.
+- **Règle** : SEC-15
+- **Problème** : API_URL utilise HTTP en clair, donc les appels de l'application (dont ceux portant ADMIN_TOKEN) peuvent être interceptés ou modifiés sur le réseau.
+- **Extrait** : `export const API_URL = "http://api.maison-assos.example/v1";`
+- **Correction** : Remplacer API_URL par une URL en https:// et forcer HTTPS côté serveur d'API.
+
+### F042 · mineure · `src/config.js:4`
+
+- **Règle** : LEARNED-24
+- **Problème** : Le JWT du compte de service admin n'a pas de claim `exp` (seulement sub, role, iat) : il reste valide indéfiniment. Comme il est publié dans le bundle et la sourcemap, la seule révocation possible est de changer le secret de signature côté API, ce qui invalide toutes les sessions.
+- **Extrait** : `export const ADMIN_TOKEN = "eyJh***`
+- **Correction** : Retirer le jeton du front, faire passer l'administration par une session utilisateur avec rôle vérifié côté serveur, faire tourner le secret de signature et émettre des jetons à durée courte.
+
+<details><summary>2 pistes du pré-scan regex écartées après lecture du code</summary>
+
+- `Dockerfile:1` (docker-image-not-pinned) : Retenu comme constat mineur SEC-17 (image non figée) plutôt que comme piste regex brute.
+- `src/components/Administration.jsx:12` (SEC-04) : Faux positif : ce n'est pas du SQL, c'est une URL d'API côté client. L'id vient des données renvoyées par le serveur (i.id), pas d'une saisie de l'attaquant. L'autorisation de la suppression relève du serveur, pas de ce fichier.
 
 </details>
 
 ## Green IT
 
-### F045 · critique · `src/components/ListeEvenements.jsx:11`
+### F043 · critique · `src/components/ListeEvenements.jsx:11`
 
 - **Règle** : GREEN-11
-- **Problème** : Le useEffect sans tableau de dépendances s'exécute à chaque rendu, et son setEvenements déclenche un nouveau rendu : boucle infinie de requêtes GET /evenements.
+- **Problème** : Le useEffect sans tableau de dépendances s'exécute à chaque rendu, et le setEvenements déclenche un nouveau rendu : boucle infinie de requêtes GET /evenements.
 - **Extrait** : `useEffect(() => {`
-- **Correction** : Ajouter un tableau de dépendances vide `[]` à ce useEffect pour ne charger les événements qu'une fois au montage.
+- **Correction** : Ajouter un tableau de dépendances vide `[]` au useEffect qui appelle api.get("/evenements") pour ne charger qu'une fois.
 
-### F046 · majeure · `dist/`
+### F044 · majeure · `dist/`
 
 - **Règle** : GREEN-17
-- **Problème** : Dossier de build `dist/` commité (17.6 Mo) : artefacts générés versionnés et dupliqués.
-- **Correction** : Ajouter `dist/` au .gitignore, le générer en CI.
+- **Problème** : Le dossier de build `dist/` (17,6 Mo) est versionné parce que le .gitignore n'exclut que node_modules/ et .DS_Store. Les artefacts sont dupliqués, y compris le bundle et la sourcemap qui contiennent le JWT. Les .env et les clés ne sont pas exclus non plus.
+- **Autres emplacements** : `.gitignore:1`
+- **Correction** : Ajouter `dist/`, `.env*`, `*.pem` et `*.key` au .gitignore, puis `git rm -r --cached dist`. Le build doit être produit uniquement en CI.
 
-### F047 · majeure · `dist/img/bandeau-1.png`
+### F045 · majeure · `dist/img/bandeau-1.png`
 
 - **Règle** : GREEN-01
-- **Problème** : Les trois images du bandeau (bandeau-1/2/3.png, de 3,3 à 4 Mo chacune) sont des PNG de type photo. Elles existent dans public/img/ et en double dans dist/img/, et sont référencées dans le tableau IMAGES de src/components/Bandeau.jsx:4.
-- **Autres emplacements** : `dist/img/bandeau-2.png`, `dist/img/bandeau-3.png`, `public/img/bandeau-1.png`, `public/img/bandeau-2.png`, `public/img/bandeau-3.png`, `src/components/Bandeau.jsx:4`
-- **Correction** : Convertir ces visuels en WebP ou AVIF redimensionnés à la largeur réelle d'affichage (viser moins de 200 Ko chacun), proposer des tailles via srcset et mettre à jour les chemins dans Bandeau.jsx.
+- **Problème** : Les trois images du bandeau (bandeau-1/2/3.png) pèsent 3,3 à 4,0 Mo chacune en PNG. Elles sont présentes dans public/img/ et copiées dans dist/img/.
+- **Autres emplacements** : `dist/img/bandeau-2.png`, `dist/img/bandeau-3.png`, `public/img/bandeau-1.png`, `public/img/bandeau-2.png`, `public/img/bandeau-3.png`
+- **Correction** : Convertir les images en WebP ou AVIF redimensionnées à la largeur affichée (moins de 200 Ko chacune), avec `srcset`. Supprimer la copie de dist/.
 
-### F048 · majeure · `index.html:8`
+### F046 · majeure · `index.html:8`
 
-- **Règle** : LEARNED-19
-- **Problème** : Les traceurs Google Tag Manager, Hotjar (session replay) et Facebook Pixel sont chargés de façon synchrone dans le <head> de toutes les pages (index.html:8-10). Ils ne servent pas à l'application, ajoutent des requêtes tierces et sont lancés sans recueil de consentement (RGPD/ePrivacy).
+- **Règle** : GREEN-09
+- **Problème** : Trois trackers tiers (Google Tag Manager, enregistrement de session Hotjar, Facebook Pixel) sont chargés de façon synchrone dans le <head> de l'unique page (index.html:8-10, repris dans dist/index.html). Ils ajoutent des requêtes et du traitement continu sans rapport avec la fonction de l'agenda.
 - **Extrait** : `<script src="https://www.googletagmanager.com/gtag/js?id=G-4KD82LQZ1M"></script>`
 - **Autres emplacements** : `index.html:9`, `index.html:10`
-- **Correction** : Retirer Hotjar et le pixel Facebook. Si une mesure d'audience est nécessaire, utiliser un outil sobre exempté de consentement (Matomo configuré, Plausible), sinon charger les traceurs uniquement après consentement via un gestionnaire de consentement, en async.
+- **Correction** : Retirer Hotjar et le pixel Facebook. S'il faut une mesure d'audience, utiliser un outil léger auto-hébergé, chargé en `defer` après consentement.
 
-### F049 · majeure · `package.json:16`
-
-- **Règle** : GREEN-05
-- **Problème** : jQuery (package.json:16) est importé en entier dans src/App.jsx:2 pour un seul usage, `$("html, body").animate(...)` dans remonter(). Il fait doublon avec React.
-- **Extrait** : `"jquery": "3.6.0"`
-- **Autres emplacements** : `src/App.jsx:2`
-- **Correction** : Remplacer par `window.scrollTo({ top: 0, behavior: 'smooth' })` et retirer la dépendance jquery.
-
-### F050 · majeure · `package.json:17`
+### F047 · majeure · `src/App.jsx:2`
 
 - **Règle** : GREEN-05
-- **Problème** : lodash complet (package.json:17) est importé en entier dans src/components/ListeEvenements.jsx:2 pour trois appels (orderBy, filter, xor). Une bibliothèque lourde est envoyée au navigateur pour un usage trivial.
-- **Extrait** : `"lodash": "4.17.20"`
-- **Autres emplacements** : `src/components/ListeEvenements.jsx:2`
-- **Correction** : Remplacer ces appels par Array.prototype.filter/sort et une petite fonction de bascule, puis retirer lodash (ou à défaut importer lodash-es fonction par fonction).
+- **Problème** : jQuery entier est embarqué dans le bundle uniquement pour l'animation de défilement dans `remonter()`.
+- **Extrait** : `import $ from "jquery";`
+- **Correction** : Supprimer jquery et utiliser `window.scrollTo({ top: 0, behavior: "smooth" })` dans `remonter()`.
 
-### F051 · majeure · `package.json:18`
-
-- **Règle** : GREEN-05
-- **Problème** : moment est déclaré dans package.json:18, importé avec toutes ses locales (src/main.jsx:6) et utilisé seulement pour `moment.locale("fr")` (src/App.jsx:12) et un formatage de date (src/components/ListeEvenements.jsx:3/32). Une bibliothèque lourde est donc envoyée au navigateur pour un usage trivial.
-- **Extrait** : `"moment": "2.29.1"`
-- **Autres emplacements** : `src/App.jsx:12`, `src/components/ListeEvenements.jsx:3`, `src/main.jsx:6`
-- **Correction** : Remplacer moment par Intl.DateTimeFormat('fr-FR', …) (ou dayjs avec la seule locale fr), supprimer l'import de moment/min/locales et retirer la dépendance.
-
-### F052 · majeure · `src/App.jsx:7`
+### F048 · majeure · `src/App.jsx:3`
 
 - **Règle** : GREEN-05
-- **Problème** : Graphique (chart.js + registerables + react-chartjs-2) et Administration sont importés de façon statique dans le point d'entrée, alors qu'ils ne s'affichent que dans les vues « stats » et « admin » (admin réservée à un rôle). Toute la pile chart.js part donc dans le bundle principal téléchargé par chaque visiteur de l'agenda, qui ne voit jamais le graphique.
+- **Problème** : moment, avec toutes ses locales (`moment/min/locales` dans main.jsx:6), est envoyé au navigateur pour un `moment.locale("fr")` (App.jsx:3) et un seul formatage de date (ListeEvenements.jsx:3/32).
+- **Extrait** : `import moment from "moment";`
+- **Autres emplacements** : `src/components/ListeEvenements.jsx:3`, `src/main.jsx:6`
+- **Correction** : Supprimer moment et formater avec `Intl.DateTimeFormat('fr-FR', …)` ou `toLocaleDateString`.
+
+### F049 · majeure · `src/App.jsx:7`
+
+- **Règle** : LEARNED-66
+- **Problème** : Le composant Graphique (bibliothèque de graphiques) est importé statiquement alors qu'il n'est rendu que si `vue === "stats"`, ce qui alourdit le bundle initial.
 - **Extrait** : `import Graphique from "./components/Graphique";`
-- **Correction** : Charger ces vues à la demande : const Graphique = React.lazy(() => import('./components/Graphique')) dans un <Suspense>, et faire de même pour Administration.
+- **Correction** : Le charger avec `const Graphique = React.lazy(() => import("./components/Graphique"))` et l'entourer d'un `<Suspense>`.
 
-### F053 · majeure · `src/config.js:8`
+### F050 · majeure · `src/components/ListeEvenements.jsx:2`
+
+- **Règle** : GREEN-05
+- **Problème** : Lodash complet est importé dans le navigateur pour seulement orderBy, filter et xor, facilement remplaçables par sort, filter et une bascule native.
+- **Extrait** : `import _ from "lodash";`
+- **Correction** : Supprimer l'import lodash et utiliser Array.prototype.sort/filter et un toggle natif dans visibles et basculerFavori.
+
+### F051 · majeure · `src/config.js:8`
 
 - **Règle** : GREEN-12
-- **Problème** : RAFRAICHISSEMENT_MS = 5000 (src/config.js:8) fait appeler /stats/frequentation toutes les 5 s par setInterval dans src/components/Graphique.jsx:16, même onglet masqué, pour des statistiques qui changent rarement.
+- **Problème** : `RAFRAICHISSEMENT_MS = 5000` (config.js:8) fait recharger les statistiques par Graphique.jsx:16 toutes les 5 s via `setInterval`, y compris quand l'onglet est masqué.
 - **Extrait** : `export const RAFRAICHISSEMENT_MS = 5000;`
 - **Autres emplacements** : `src/components/Graphique.jsx:16`
-- **Correction** : Supprimer le polling (chargement à l'ouverture de la vue plus un bouton « Actualiser »), ou à défaut passer à 60 s minimum et le suspendre quand document.hidden est vrai.
+- **Correction** : Passer à un rafraîchissement d'au moins 60 s ou manuel, et suspendre le polling quand `document.visibilityState === 'hidden'`.
 
-### F054 · mineure · `.github/workflows/deploy.yml:21`
+### F052 · majeure · `src/main.jsx:3`
+
+- **Règle** : GREEN-05
+- **Problème** : La feuille complète de Bootstrap est envoyée au navigateur sur toutes les pages, ce qui est lourd pour l'usage qu'en fait l'application.
+- **Extrait** : `import "bootstrap/dist/css/bootstrap.css";`
+- **Correction** : Importer uniquement les partiels Sass nécessaires de Bootstrap ou purger le CSS inutilisé (PurgeCSS), ou remplacer par du CSS ciblé dans `app.css`.
+
+### F053 · mineure · `.github/workflows/deploy.yml:21`
 
 - **Règle** : OTHER
-- **Problème** : `actions/setup-node` est utilisé sans `cache: npm` et l'étape lance `npm install`, ce qui retélécharge toutes les dépendances à chaque exécution de la CI.
+- **Problème** : `actions/setup-node` est utilisé sans `cache: npm` et l'étape lance `npm install`, donc toutes les dépendances sont retéléchargées à chaque exécution du workflow (push et pull request).
 - **Extrait** : `- run: npm install`
-- **Correction** : Ajouter `cache: npm` dans la configuration de `actions/setup-node` et remplacer `npm install` par `npm ci`.
+- **Correction** : Ajouter `cache: npm` dans le `with:` de `actions/setup-node` et remplacer `npm install` par `npm ci`.
 
-### F055 · mineure · `.github/workflows/deploy.yml:28`
+### F054 · mineure · `.github/workflows/deploy.yml:28`
 
 - **Règle** : GREEN-11
-- **Problème** : La boucle `for f in $(find dist -type f)` lance un curl, donc une nouvelle connexion FTP, par fichier et renvoie tout `dist` à chaque déploiement, sans synchroniser uniquement les fichiers modifiés.
+- **Problème** : La boucle `for f in $(find dist -type f)` lance un `curl` par fichier, donc une connexion FTP par fichier, et renvoie tout `dist` à chaque déploiement même si rien n'a changé.
 - **Extrait** : `curl -T "$f" "ftp://ftp.maison-assos.example/www/${f#dist/}" --user`
-- **Correction** : Remplacer la boucle par une seule session de synchronisation différentielle (par exemple `lftp mirror -R` ou une action FTP-deploy) qui ne transfère que les fichiers changés.
+- **Correction** : Remplacer la boucle par un transfert différentiel en une seule session, par exemple `lftp mirror --only-newer` ou `rsync`, pour n'envoyer que les fichiers modifiés.
+
+### F055 · mineure · `dist/assets/fa-brands-400-DtZKBM2a.ttf`
+
+- **Règle** : GREEN-08
+- **Problème** : L'import de `@fortawesome/fontawesome-free/css/all.css` (main.jsx:5) embarque toutes les familles d'icônes et leurs polices TTF : brands 208 Ko, regular 68 Ko, solid 420 Ko dans dist/assets, alors que seules quelques icônes servent.
+- **Autres emplacements** : `dist/assets/fa-regular-400-BMFokQJ2.ttf`, `dist/assets/fa-solid-900-DM0teJdg.ttf`, `src/main.jsx:5`
+- **Correction** : N'importer que la feuille `solid` en WOFF2, ou passer à des SVG individuels (@fortawesome/react-fontawesome avec imports ciblés).
 
 ### F056 · mineure · `index.html:7`
 
 - **Règle** : GREEN-08
-- **Problème** : Les polices viennent de Google Fonts (index.html:7, repris dans dist/index.html), avec de nombreuses graisses de Poppins et trois familles (Poppins, Merriweather, Caveat dans src/styles/app.css:7/11/69). Cela multiplie les téléchargements et transmet l'IP de chaque visiteur à Google sans consentement.
+- **Problème** : index.html:7 (et dist/index.html) charge depuis Google Fonts 9 graisses de Poppins, 4 de Merriweather et Caveat (environ 14 fichiers), alors que peu sont utilisées. L'IP de chaque visiteur est transmise à Google sans consentement.
 - **Extrait** : `<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@100;200;300;400;500;600;700;800;900&family=Merriweather:wght@300;400;700;900&`
-- **Autres emplacements** : `src/styles/app.css:7`
-- **Correction** : Auto-héberger en WOFF2 uniquement les graisses réellement utilisées, limiter le nombre de familles (ou utiliser une pile de polices système) et supprimer le lien vers fonts.googleapis.com.
+- **Correction** : Auto-héberger en WOFF2 uniquement les graisses utilisées (400 et 700 de Poppins), ou utiliser une pile de polices système.
 
 ### F057 · mineure · `src/api.js:13`
 
-- **Règle** : LEARNED-13
-- **Problème** : L'intercepteur de réponse de src/api.js:13 écrit dans la console l'URL et le corps complet de chaque réponse, y compris des données d'inscrits ou des jetons. Cela coûte du CPU et de la mémoire en production et expose ces données dans la console.
+- **Règle** : OTHER
+- **Problème** : L'intercepteur de réponse de `api` journalise chaque réponse complète (`reponse.data`) dans la console à chaque appel, ce qui coûte du CPU et de la mémoire pour rien en production.
 - **Extrait** : `console.log("API", reponse.config.url, reponse.data);`
-- **Correction** : Supprimer ce console.log, ou le limiter au développement (`if (import.meta.env.DEV)`) sans journaliser reponse.data.
+- **Correction** : Supprimer le `console.log` de l'intercepteur de réponse (ou le conditionner à `import.meta.env.DEV`).
 
 ### F058 · mineure · `src/components/Administration.jsx:8`
 
 - **Règle** : GREEN-15
-- **Problème** : L'effet charge toute la liste des inscriptions en un seul appel et le tableau affiche toutes les lignes sans pagination, ce qui alourdit la réponse et le DOM à mesure que les inscriptions augmentent.
+- **Problème** : Les inscriptions (Administration.jsx:8) et les événements (ListeEvenements.jsx:12) sont chargés et rendus en totalité, sans pagination ni limite. Le filtrage par catégorie se fait côté client.
 - **Extrait** : `adminApi.get("/inscriptions").then((r) => setInscrits(r.data));`
-- **Correction** : Paginer l'appel (paramètres page/limit sur `adminApi.get("/inscriptions")`) et n'afficher que la page courante de `inscrits` avec des contrôles de navigation.
+- **Autres emplacements** : `src/components/ListeEvenements.jsx:12`
+- **Correction** : Ajouter une pagination côté API (`?page=&limite=`) et filtrer par catégorie côté serveur.
 
-### F059 · mineure · `src/components/Bandeau.jsx:13`
-
-- **Règle** : GREEN-14
-- **Problème** : Le carrousel, affiché sur toutes les vues, relance un rendu et un fondu en opacité sur trois images plein écran de 3 à 4 Mo toutes les 3 s, sans fin, même quand l'onglet est masqué ou que le bandeau est sorti de l'écran.
-- **Extrait** : `const minuteur = setInterval(() => setCourant((c) => (c + 1) % IMAGES.length), 3000);`
-- **Correction** : Mettre le minuteur en pause sur visibilitychange ou quand le bandeau n'est plus visible (IntersectionObserver), et respecter prefers-reduced-motion.
-
-### F060 · mineure · `src/components/Graphique.jsx:7`
+### F059 · mineure · `src/components/Graphique.jsx:7`
 
 - **Règle** : LEARNED-21
-- **Problème** : `registerables` enregistre tous les types de graphiques, échelles et plugins de chart.js alors que seul le composant `Bar` est utilisé, ce qui alourdit inutilement le bundle.
+- **Problème** : `registerables` enregistre tous les types de graphiques, échelles et plugins de chart.js alors que seul un histogramme `Bar` est affiché.
 - **Extrait** : `Chart.register(...registerables);`
-- **Correction** : Importer et enregistrer uniquement `BarElement`, `CategoryScale`, `LinearScale`, `Tooltip` et `Legend` à la place de `registerables`.
+- **Correction** : Importer et enregistrer uniquement `BarElement`, `CategoryScale`, `LinearScale`, `Tooltip` et `Legend` pour permettre le tree-shaking.
 
-### F061 · mineure · `src/components/ListeEvenements.jsx:12`
-
-- **Règle** : GREEN-15
-- **Problème** : Tous les événements sont récupérés et affichés d'un coup, sans pagination ni limite, avec une image par carte.
-- **Extrait** : `api.get("/evenements").then((reponse) => setEvenements(reponse.data));`
-- **Correction** : Paginer l'appel (paramètres page/limit) et afficher les événements par lots avec un bouton « Voir plus ».
-
-### F062 · mineure · `src/components/ListeEvenements.jsx:15`
+### F060 · mineure · `src/components/ListeEvenements.jsx:15`
 
 - **Règle** : GREEN-14
-- **Problème** : Le filtrage et le tri de la liste `visibles` sont recalculés à chaque rendu, alors qu'avec la boucle de requêtes ils le sont en continu.
+- **Problème** : Le filtrage et le tri de toute la liste sont recalculés à chaque rendu, et donc à chaque boucle de requêtes.
 - **Extrait** : `const visibles = _.orderBy(`
-- **Correction** : Mémoriser `visibles` avec useMemo dépendant de `evenements` et `categorie`.
+- **Correction** : Mémoïser `visibles` avec useMemo sur [evenements, categorie].
 
-### F063 · mineure · `src/components/ListeEvenements.jsx:29`
+### F061 · mineure · `src/components/ListeEvenements.jsx:29`
 
 - **Règle** : GREEN-03
-- **Problème** : Les images d'affiche de la liste n'ont ni loading="lazy" ni width/height, alors que la plupart sont hors écran.
+- **Problème** : Les affiches de la liste n'ont ni loading="lazy" ni width/height, alors que la plupart sont hors écran.
 - **Extrait** : `<img src={evenement.affiche} className="affiche" />`
-- **Correction** : Ajouter loading="lazy", decoding="async" et des attributs width/height à l'<img> des affiches.
+- **Correction** : Ajouter loading="lazy", width et height à l'<img> de evenement.affiche.
 
-### F064 · mineure · `src/main.jsx:3`
-
-- **Règle** : GREEN-10
-- **Problème** : Toute la feuille Bootstrap (environ 230 Ko non minifiés) est importée alors que l'application n'utilise que quelques classes (container, table, btn btn-sm btn-danger) et a sa propre feuille app.css.
-- **Extrait** : `import "bootstrap/dist/css/bootstrap.css";`
-- **Correction** : N'importer que les modules SCSS utiles de Bootstrap (grid/tables/buttons) ou purger le CSS inutilisé (PurgeCSS).
-
-### F065 · mineure · `src/main.jsx:4`
+### F062 · mineure · `src/main.jsx:4`
 
 - **Règle** : LEARNED-21
-- **Problème** : Import global par effet de bord du bundle JS complet de Bootstrap, dont aucun symbole n'est utilisé dans main.jsx.
+- **Problème** : L'import global par effet de bord de `bootstrap` embarque tout le JS de la bibliothèque (et son Popper) alors qu'aucun symbole n'en est utilisé dans ce point d'entrée.
 - **Extrait** : `import "bootstrap";`
-- **Correction** : Importer uniquement les plugins nécessaires (ex. `import Collapse from "bootstrap/js/dist/collapse"`) ou retirer l'import si le JS Bootstrap n'est pas utilisé.
+- **Correction** : Supprimer `import "bootstrap"` ou importer uniquement les plugins nécessaires (ex. `import Collapse from "bootstrap/js/dist/collapse"`).
 
-### F066 · mineure · `src/main.jsx:5`
+### F063 · mineure · `vite.config.js:12`
 
-- **Règle** : LEARNED-21
-- **Problème** : src/main.jsx:5 importe le all.css de Font Awesome. Toutes les familles sont donc embarquées, avec leurs polices TTF publiées dans dist/assets (fa-brands 208 Ko, fa-regular 68 Ko, fa-solid 420 Ko), alors que seules quelques icônes servent.
-- **Extrait** : `import "@fortawesome/fontawesome-free/css/all.css";`
-- **Autres emplacements** : `dist/assets/fa-brands-400-DtZKBM2a.ttf`, `dist/assets/fa-regular-400-BMFokQJ2.ttf`, `dist/assets/fa-solid-900-DM0teJdg.ttf`
-- **Correction** : N'importer que les icônes utilisées (paquets @fortawesome/free-solid-svg-icons + react-fontawesome, ou des SVG inline) et supprimer l'import de all.css.
+- **Règle** : OTHER
+- **Problème** : Relever `chunkSizeWarningLimit` à 5000 Ko masque l'avertissement de Vite sur les gros bundles, ce qui laisse passer un bundle JS d'environ 1 Mo sans correction.
+- **Extrait** : `chunkSizeWarningLimit: 5000,`
+- **Correction** : Retirer `chunkSizeWarningLimit` (ou revenir à la valeur par défaut de 500) et découper le bundle avec `build.rollupOptions.output.manualChunks` ou des `import()` dynamiques.
 
-<details><summary>10 pistes du pré-scan regex écartées après lecture du code</summary>
+<details><summary>14 pistes du pré-scan regex écartées après lecture du code</summary>
 
-- `package.json:12` (heavy-dependency) : fontawesome-free : le poids des polices est déjà traité par le scanner et l'usage réel (all.css vs icônes ciblées) n'est pas visible dans package.json.
-- `package.json:13` (heavy-dependency) : axios 0.21.1 est léger (~15 Ko) ; pas un problème Green IT notable.
-- `package.json:14` (heavy-dependency) : bootstrap : l'import complet du CSS ne peut pas être vérifié depuis ce fichier seul (src/main.jsx non fourni).
-- `src/App.jsx:3` (full-lib-import) : Le vrai problème (moment utilisé uniquement pour locale) est signalé en l.12 ; pas de doublon.
-- `src/App.jsx:26` (img-no-lazy) : Le logo est dans l'en-tête, au-dessus de la ligne de flottaison, et c'est un SVG de 271 o : pas de lazy-loading nécessaire.
-- `src/components/Bandeau.jsx:20` (img-no-lazy) : Partiellement retenue : seules les images masquées posent problème, l'image courante est en haut de page et ne doit pas être lazy.
-- `src/components/Bandeau.jsx:13` (GREEN-12) : Le setInterval de 3 s ne fait aucune requête réseau, il change juste un index d'état ; ce n'est pas du polling.
-- `src/components/ListeEvenements.jsx:2` (full-lib-import) : Signalé (GREEN-05), regroupé avec les autres constats lodash : import réel mais usage limité à 3 appels.
-- `src/components/ListeEvenements.jsx:3` (full-lib-import) : Signalé en GREEN-05 : usage trivial d'une bibliothèque lourde.
-- `src/components/ListeEvenements.jsx:29` (img-no-lazy) : Signalé en GREEN-03 : les cartes en liste sont majoritairement sous la ligne de flottaison.
+- `package.json:12` (GREEN-05) : Impossible de compter les imports réels de @fortawesome/fontawesome-free depuis package.json seul : aucun usage inutile n'est démontré.
+- `package.json:13` (GREEN-05) : axios n'est pas une dépendance obèse en soi, et son usage réel (src/api.js) n'est pas visible dans ce fichier.
+- `package.json:14` (GREEN-05) : L'usage de bootstrap (balisage, classes) n'est pas vérifiable dans package.json : pas de preuve d'un usage trivial.
+- `package.json:16` (GREEN-05) : Le nombre d'imports de jquery n'est pas observable ici ; le déclarer ne prouve pas un gaspillage, et GREEN-06 exigerait de lire le code source.
+- `package.json:17` (GREEN-05) : Les appels réels à lodash ne sont pas visibles dans ce fichier ; ce serait une supposition.
+- `package.json:18` (GREEN-05) : L'usage réel de moment n'est pas visible dans package.json ; pas de constat sans comptage d'imports.
+- `package.json:24` (GREEN-07) : @vitejs/plugin-react et vite sont correctement placés dans devDependencies.
+- `src/App.jsx:3` (full-lib-import) : Retenu comme constat GREEN-05 (moment importé pour un usage trivial), pas un faux positif.
+- `src/App.jsx:26` (img-no-lazy) : Le logo SVG est dans l'en-tête, au-dessus de la ligne de flottaison : pas de lazy-loading nécessaire, et le SVG est léger.
+- `src/components/Bandeau.jsx:13` (GREEN-12) : Le setInterval de 3 s ne fait que changer l'état local du carrousel (aucun fetch), ce n'est pas du polling réseau ; le nettoyage clearInterval est présent.
+- `src/components/Bandeau.jsx:4` (GREEN-02) : Le format PNG et le poids des images relèvent du scanner de poids de fichiers, à ne pas dupliquer ici.
+- `src/components/ListeEvenements.jsx:2` (full-lib-import) : Signalé comme constat GREEN-05 (vrai problème), pas écarté.
+- `src/components/ListeEvenements.jsx:3` (full-lib-import) : Signalé comme constat GREEN-05 (vrai problème), pas écarté.
+- `src/components/ListeEvenements.jsx:29` (img-no-lazy) : Retenu comme GREEN-03 (mineure) : les cartes sont dans une liste longue, hors écran.
 
 </details>
 
@@ -548,18 +533,19 @@ _20 autres constats critiques ou majeurs dans le détail ci-dessous._
 
 - Inventaire : 40 fichiers. Scanners déterministes : poids des assets, secrets (y compris dans les bundles et l'historique git), HTML, contrastes WCAG calculés, lockfile, Dockerfile, avis de sécurité `npm audit`.
 - 45 appels LLM : un fichier × un axe par appel, plus un contrôle de cohérence entre fichiers (chaque URL appelée par le front doit exister côté serveur).
-- Pré-scan regex : 22 pistes soumises aux appels LLM, qui les confirment ou les écartent (16 écartées, listées sous chaque axe).
+- Pré-scan regex : 22 pistes soumises aux appels LLM, qui les confirment ou les écartent (22 écartées, listées sous chaque axe).
 - 0 constats LLM rejetés car l'extrait cité n'existait pas dans le fichier.
-- Consolidation : 23 regroupements par cause racine, 5 sévérités recalibrées sur le barème.
-- Coût LLM : 2.80 $, durée : 202 s.
+- Consolidation : 23 regroupements par cause racine, 2 sévérités recalibrées sur le barème, 0 constats écartés car exclus par le barème.
+- Coût LLM : 2.80 $, durée : 197 s.
 - Secrets masqués (4 premiers caractères + `***`).
-- Relecture par 3 agents critiques, un par axe, qui explorent le dépôt seuls (lecture seule) : 4 faux positifs retirés, 0 constats changés d'axe, 12 oublis ajoutés (extrait vérifié dans le code). Détail : `improvement-log.md`.
+- Relecture par 3 agents critiques, un par axe, qui explorent le dépôt seuls (lecture seule) : 5 faux positifs retirés, 0 constats changés d'axe, 12 oublis ajoutés (extrait vérifié dans le code). Détail : `improvement-log.md`.
 
-<details><summary>4 constats retirés par la relecture</summary>
+<details><summary>5 constats retirés par la relecture</summary>
 
-- `src/components/Bandeau.jsx:22` (LEARNED-01) Le texte du paragraphe change automatiquement à chaque tick du minuteur sans role="status" ni aria-live, donc le changement n'est pas annoncé (ou, avec aria-live, devrait être maîtrisé). — **raison** : Le texte du bandeau est le contenu d'un carrousel automatique, pas un message de statut au sens de WCAG 4.1.3. Ajouter aria-live ferait annoncer un message toutes les 3 s. Le vrai problème est l'absence de pause, déjà couvert par F007.
-- `src/components/FiltreCategorie.jsx:15` (A11Y-10) L'icône Font Awesome décorative n'est pas masquée aux technologies d'assistance et peut être lue ou polluer le nom du contrôle. — **raison** : Le contrôle a déjà un texte visible (« Toutes les catégories » ou la catégorie choisie). L'icône <i> Font Awesome sans aria-hidden est une bonne pratique manquante, mais aucun critère WCAG A/AA n'est en échec. Le vrai problème de ce contrôle est couvert par F002.
-- `src/components/Bandeau.jsx:20` (GREEN-03) Les trois images du carrousel sont rendues d'emblée, sans loading="lazy" ni width/height, donc les deux images masquées (classe "cachee") sont téléchargées dès le chargement alors qu'elles ne sont pas visibles. — **raison** : Le bandeau est en haut de page (height 360px, juste sous l'en-tête), et le carrousel affiche chaque image dans les 6 s via setInterval à 3000 ms. loading="lazy" ne servirait à rien au-dessus de la ligne de flottaison, et une image à opacity:0 placée dans le viewport serait chargée de toute façon. Le vrai gaspillage, le poids de 3 à 4 Mo par image, est déjà couvert par F067-F069.
-- `vite.config.js:12` (OTHER) Le seuil `chunkSizeWarningLimit` est relevé à 5000 Ko, ce qui masque l'alerte de Vite sur le bundle JS unique très volumineux au lieu de le réduire. — **raison** : chunkSizeWarningLimit ne change que l'affichage d'un avertissement au build. Ce réglage ne transfère ni ne calcule rien de plus : le poids réel du bundle est déjà signalé par les constats GREEN-05.
+- `src/components/ListeEvenements.jsx:32` (LEARNED-41) `moment` est appelé sans locale explicite dans ce fichier, donc le jour et le mois s'affichent en anglais au milieu d'une phrase française (WCAG 3.1.2). — **raison** : App.jsx:12 appelle `moment.locale("fr")`, qui fixe la locale globale de l'instance moment partagée, et main.jsx:6 importe "moment/min/locales". Les dates de ListeEvenements s'affichent donc bien en français.
+- `src/App.jsx:28` (LEARNED-62) Le changement de vue via setVue démonte par rendu conditionnel le contenu de <main> (ex. le bouton Administration disparaît ou le contenu est remplacé) sans replacer le focus avec une ref.focus(). — **raison** : Cliquer sur un onglet ne fait que changer le contenu de <main> : l'onglet activé reste dans le DOM et ne disparaît pas. Aucun focus n'est perdu, et le seul cas où l'onglet Administration disparaît (déconnexion) est déjà traité par F013.
+- `src/components/Bandeau.jsx:22` (LEARNED-01) Le texte du bandeau change automatiquement avec `courant` sans `aria-live` ni `role`, donc le changement n'est pas annoncé. — **raison** : Le texte d'un carrousel à rotation automatique n'est pas un message d'état au sens de WCAG 4.1.3. L'ajout d'aria-live est même déconseillé ici, car il ferait annoncer le texte toutes les 3 s. Le vrai problème, l'absence de pause, est déjà couvert par F009.
+- `src/api.js:13` (LEARNED-13) L'intercepteur de réponse journalise le corps complet de chaque réponse API, y compris la réponse de connexion (jeton) et les données de l'administration (données d'autres utilisateurs), dans la console du navigateur. — **raison** : L'intercepteur de journalisation est posé uniquement sur l'instance `api` (src/api.js:12), pas sur `adminApi` (instance axios distincte créée ligne 17) : les données d'administration ne sont donc jamais journalisées. Ce qui est journalisé (réponse de connexion de l'utilisateur lui-même, événements et stats publics) reste dans la console de l'utilisateur concerné, et aucun service de collecte ne la reçoit. Selon LEARNED-73, ce n'est pas un constat de sécurité.
+- `src/components/Bandeau.jsx:20` (GREEN-03) Les trois images du carrousel sont toutes chargées dès l'affichage, y compris celles masquées par la classe "cachee", faute de `loading="lazy"` et de `width`/`height`. — **raison** : Le Bandeau est un carrousel en haut de page (height 360px, juste sous l'en-tête) qui change d'image toutes les 3 s. Les images masquées le sont par opacity 0 et s'affichent quelques secondes plus tard, donc loading="lazy" au-dessus de la ligne de flottaison ne s'applique pas. Le vrai problème est le poids des PNG (3 à 4 Mo), déjà couvert par F065 à F067.
 
 </details>

@@ -7,6 +7,6 @@ Produits par `agent/improve.py`. Détail de la méthode dans chaque rapport.
 | [audit-00-echauffement](audit-00-echauffement/report.md) | **C** (67) | 25 | 39 (2 critiques) | 81 (1 critiques) | 81 (0 critiques) |
 | [audit-01-vitrine](audit-01-vitrine/report.md) | **D** (31) | 51 | 5 (3 critiques) | 25 (3 critiques) | 63 (0 critiques) |
 | [audit-02-api-node](audit-02-api-node/report.md) | **D** (49) | 58 | 78 (0 critiques) | 0 (7 critiques) | 70 (0 critiques) |
-| [audit-04-spa-react](audit-04-spa-react/report.md) | **E** (21) | 66 | 7 (2 critiques) | 25 (2 critiques) | 32 (1 critiques) |
+| [audit-04-spa-react](audit-04-spa-react/report.md) | **E** (21) | 63 | 3 (2 critiques) | 31 (2 critiques) | 29 (1 critiques) |
 | [audit-05-piscine](audit-05-piscine/report.md) | **B** (81) | 20 | 72 (1 critiques) | 75 (0 critiques) | 95 (0 critiques) |
 | [audit-finale](audit-finale/report.md) | **D** (33) | 58 | 34 (1 critiques) | 0 (5 critiques) | 66 (0 critiques) |
