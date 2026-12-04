@@ -10,90 +10,64 @@
       {
         "line": 40,
         "rule": "click-on-non-interactive",
-        "reason": "Retenu comme vrai constat (A11Y-07), pas écarté.",
+        "reason": "Vrai problème, signalé sous A11Y-07.",
         "file": "index.html",
         "axis": "a11y"
       },
       {
         "line": 49,
         "rule": "form-field-no-label",
-        "reason": "Retenu comme vrai constat (A11Y-02), pas écarté.",
+        "reason": "Vrai problème, signalé sous A11Y-02.",
         "file": "index.html",
         "axis": "a11y"
       },
       {
         "line": 24,
         "rule": "heading-skip",
-        "reason": "Retenu comme vrai constat (A11Y-06), pas écarté.",
+        "reason": "Vrai problème, signalé sous A11Y-06.",
         "file": "index.html",
         "axis": "a11y"
       },
       {
         "line": 13,
         "rule": "GREEN-03",
-        "reason": "Le logo est dans le header, au-dessus de la ligne de flottaison : le lazy-loading n'est pas souhaitable ; son poids est déjà couvert par le scanner.",
+        "reason": "Le logo est dans le <header>, au-dessus de la ligne de flottaison : pas de loading=\"lazy\" à imposer.",
         "file": "index.html",
         "axis": "green"
       },
       {
-        "line": 13,
-        "rule": "xss-sink",
-        "reason": "Retenu comme constat SEC-06 : l'entrée vient de l'URL.",
-        "file": "script.js",
-        "axis": "security"
-      },
-      {
-        "line": 31,
-        "rule": "jQuery .text()",
-        "reason": "`.text()` échappe le contenu, donc pas de XSS.",
-        "file": "script.js",
-        "axis": "security"
-      },
-      {
-        "line": 41,
-        "rule": "SEC-15/clé API",
-        "reason": "La clé en dur est déjà signalée par le scanner, et l'URL est en HTTPS.",
-        "file": "script.js",
-        "axis": "security"
-      },
-      {
-        "line": 59,
-        "rule": "polling",
-        "reason": "Piste retenue : vrai polling à 1 s, signalé en GREEN-12.",
-        "file": "script.js",
-        "axis": "green"
-      },
-      {
         "line": 64,
-        "reason": "Piste retenue comme constat A11Y-09 : aucun style de remplacement. Pas critique car les liens gardent leur focus par défaut.",
         "rule": "outline-none",
+        "reason": "Piste retenue : vrai problème, signalé en A11Y-09 (aucun style de remplacement).",
         "file": "style.css",
         "axis": "a11y"
       },
       {
         "line": 28,
-        "reason": "Piste confirmée : header sans background, le fond hérité est bien #fffaf2.",
         "rule": "low-contrast-inherited-bg",
+        "reason": "Piste confirmée : le fond hérité est bien #fffaf2, contraste réel de 1,74:1, signalé.",
         "file": "style.css",
         "axis": "a11y"
       },
       {
         "line": 78,
-        "reason": "Piste confirmée : footer sans background, le fond hérité est bien #fffaf2.",
         "rule": "low-contrast-inherited-bg",
+        "reason": "Piste confirmée : le footer n'a pas de fond propre, contraste réel de 1,47:1, signalé.",
         "file": "style.css",
         "axis": "a11y"
       }
     ],
+    "functional": [],
     "consolidation": {
       "groups": 5,
-      "severity_changes": 1
+      "severity_changes": 1,
+      "dropped": []
     },
-    "critic_removed": 3,
-    "critic_added": 6,
+    "critic_removed": 1,
+    "critic_added": 4,
     "critic_moved": 1,
-    "seconds": 69.78622889518738,
-    "cost_usd": 0.7569614
+    "seconds": 63.82419204711914,
+    "cost_usd": 0.7651676000000001
   },
   "findings": [
     {
@@ -101,12 +75,24 @@
       "severity": "critique",
       "line": 40,
       "snippet": "<div class=\"bouton\" onclick=\"ouvrirCommande()\">Commander</div>",
-      "description": "Le <div class=\"bouton\"> déclenchant ouvrirCommande() n'est ni focusable ni activable au clavier, et n'a pas de rôle bouton ni d'aria-expanded/aria-controls pour le panneau #panneau-commande.",
-      "fix": "Remplacer le <div> par <button type=\"button\" aria-expanded=\"false\" aria-controls=\"panneau-commande\"> et mettre aria-expanded à jour dans ouvrirCommande().",
+      "description": "Le bouton « Commander » est un <div> avec onclick, sans role, sans tabindex et sans gestion clavier, donc inutilisable au clavier et au lecteur d'écran.",
+      "fix": "Remplacer le <div> par <button type=\"button\" class=\"bouton\" aria-expanded=\"false\" aria-controls=\"panneau-commande\"> qui appelle ouvrirCommande() et met aria-expanded à jour.",
       "axis": "a11y",
       "file": "index.html",
       "source": "llm",
       "id": "F001"
+    },
+    {
+      "rule_id": "A11Y-09",
+      "severity": "critique",
+      "line": 64,
+      "snippet": "outline: none;",
+      "description": "Le sélecteur `input:focus, button:focus` supprime l'outline sans aucun style de remplacement, donc le focus clavier n'est plus visible sur les champs et boutons.",
+      "fix": "Remplacer par un indicateur visible, par ex. `input:focus-visible, button:focus-visible { outline: 3px solid #8b4513; outline-offset: 2px; }`, ou supprimer cette règle.",
+      "axis": "a11y",
+      "file": "style.css",
+      "source": "llm",
+      "id": "F002"
     },
     {
       "rule_id": "A11Y-04",
@@ -118,7 +104,7 @@
       "description": "`<html>` sans attribut `lang`.",
       "fix": "Ajouter `lang=\"fr\"`.",
       "source": "scanner",
-      "id": "F002"
+      "id": "F003"
     },
     {
       "rule_id": "A11Y-01",
@@ -130,115 +116,139 @@
       "description": "Image sans attribut `alt`.",
       "fix": "Ajouter un `alt` descriptif (ou `alt=\"\"` si décorative).",
       "source": "scanner",
-      "id": "F003"
+      "id": "F004"
     },
     {
       "rule_id": "A11Y-02",
       "severity": "majeure",
       "line": 49,
       "snippet": "<input type=\"email\" name=\"email\" placeholder=\"Votre e-mail\">",
-      "description": "Le champ e-mail de #form-newsletter n'a pour seul label que son placeholder, sans <label for> ni aria-label.",
-      "fix": "Ajouter un <label for=\"email\">Votre e-mail</label> avec id=\"email\" sur l'input (ou un aria-label).",
+      "description": "Le champ e-mail de la newsletter n'a ni <label>, ni aria-label, et le placeholder est son seul libellé.",
+      "fix": "Ajouter <label for=\"email\">Votre e-mail</label> avec id=\"email\" sur l'input, et autocomplete=\"email\".",
       "axis": "a11y",
       "file": "index.html",
       "source": "llm",
-      "id": "F004"
+      "id": "F005"
     },
     {
       "rule_id": "A11Y-12",
       "severity": "majeure",
       "line": 28,
       "snippet": "color: #c9bfb3;",
-      "description": "Des textes gris très pâles sont posés sur le fond #fffaf2 sans fond propre : le `.slogan` (#c9bfb3, style.css:28, environ 1,74:1) et les `.mentions` du footer (#d8d0c6, style.css:78, environ 1,47:1). Les deux sont très en dessous de 4,5:1.",
-      "fix": "Assombrir ces couleurs pour atteindre au moins 4,5:1 sur #fffaf2, par exemple #6b5f52 ou plus foncé, et vérifier les deux règles avec un outil de contraste.",
-      "axis": "a11y",
-      "file": "style.css",
-      "source": "llm",
-      "id": "F005",
-      "locations": [
-        {
-          "file": "style.css",
-          "line": 28,
-          "snippet": "color: #c9bfb3;"
-        },
-        {
-          "file": "style.css",
-          "line": 78,
-          "snippet": "color: #d8d0c6;"
-        }
-      ]
-    },
-    {
-      "rule_id": "A11Y-09",
-      "severity": "majeure",
-      "line": 64,
-      "snippet": "outline: none;",
-      "description": "La règle `input:focus, button:focus` supprime l'outline sans aucun style de remplacement (ni border, ni box-shadow, ni background), donc le focus clavier est invisible sur les champs et boutons.",
-      "fix": "Supprimer `outline: none` ou ajouter un indicateur de remplacement, par ex. `input:focus-visible, button:focus-visible { outline: 3px solid #8b4513; outline-offset: 2px; }`.",
+      "description": "Le texte `.slogan` en #c9bfb3 sur le fond #fffaf2 du body (le header n'a pas de fond propre) n'a qu'un contraste d'environ 1,74:1, très inférieur à 4,5:1.",
+      "fix": "Assombrir la couleur de `.slogan` (par ex. #6b5846, environ 6:1) pour atteindre au moins 4,5:1.",
       "axis": "a11y",
       "file": "style.css",
       "source": "llm",
       "id": "F006"
     },
     {
-      "rule_id": "A11Y-06",
-      "severity": "mineure",
-      "line": 24,
-      "snippet": "<h4>Bienvenue</h4>",
-      "description": "Saut de niveau de titre : le <h4> « Bienvenue » suit directement le <h1>, sans h2/h3.",
-      "fix": "Remplacer le <h4> par un <h2> (et styler via CSS).",
+      "rule_id": "A11Y-12",
+      "severity": "majeure",
+      "line": 78,
+      "snippet": "color: #d8d0c6;",
+      "description": "Le texte `.mentions` du footer en #d8d0c6 sur le fond #fffaf2 (le footer n'a pas de fond propre) n'a qu'un contraste d'environ 1,47:1, avec en plus une petite taille de 0.8rem.",
+      "fix": "Utiliser une couleur plus foncée pour `.mentions` (par ex. #6b5846) afin d'atteindre au moins 4,5:1.",
       "axis": "a11y",
-      "file": "index.html",
+      "file": "style.css",
       "source": "llm",
       "id": "F007"
     },
     {
-      "rule_id": "LEARNED-01",
+      "rule_id": "A11Y-06",
       "severity": "mineure",
-      "line": 33,
-      "snippet": "<p id=\"statut-ouverture\">Chargement…</p>",
-      "description": "Le texte de #statut-ouverture est modifié par JS après chargement mais n'a ni role=\"status\" ni aria-live, donc le changement n'est pas annoncé.",
-      "fix": "Ajouter role=\"status\" (ou aria-live=\"polite\") sur le <p id=\"statut-ouverture\">.",
+      "line": 24,
+      "snippet": "<h4>Bienvenue</h4>",
+      "description": "La hiérarchie des titres saute de h1 à h4 pour la section « Bienvenue ».",
+      "fix": "Remplacer <h4> par <h2>, comme les autres sections.",
       "axis": "a11y",
       "file": "index.html",
       "source": "llm",
       "id": "F008"
     },
     {
-      "rule_id": "LEARNED-03",
+      "rule_id": "LEARNED-01",
       "severity": "mineure",
-      "line": 56,
-      "snippet": "<div id=\"carte\"></div>",
-      "description": "Le conteneur vide #carte, rempli par un script, n'a pas de nom accessible ni d'alternative textuelle (adresse ou lien) à côté.",
-      "fix": "Ajouter role=\"region\" et aria-label=\"Plan d'accès\" sur #carte, et un lien/adresse textuelle (12 rue des Lilas, 75019 Paris) dans la section #plan.",
+      "line": 33,
+      "snippet": "<p id=\"statut-ouverture\">Chargement…</p>",
+      "description": "Le statut d'ouverture est modifié par le script après chargement, mais l'élément n'a ni role=\"status\" ni aria-live, donc le changement n'est pas annoncé.",
+      "fix": "Ajouter role=\"status\" (ou aria-live=\"polite\") à #statut-ouverture.",
       "axis": "a11y",
       "file": "index.html",
       "source": "llm",
       "id": "F009"
     },
     {
+      "rule_id": "LEARNED-46",
+      "severity": "mineure",
+      "line": 49,
+      "snippet": "<input type=\"email\" name=\"email\" placeholder=\"Votre e-mail\">",
+      "description": "Le champ e-mail collecte une donnée personnelle sans attribut autocomplete.",
+      "fix": "Ajouter autocomplete=\"email\" à l'input du formulaire #form-newsletter.",
+      "axis": "a11y",
+      "file": "index.html",
+      "source": "llm",
+      "id": "F010"
+    },
+    {
+      "rule_id": "LEARNED-03",
+      "severity": "mineure",
+      "line": 56,
+      "snippet": "<div id=\"carte\"></div>",
+      "description": "Le conteneur #carte, rempli par un script, n'a pas de nom accessible ni d'alternative textuelle comme un lien direct vers l'itinéraire.",
+      "fix": "Ajouter aria-label=\"Plan d'accès\" à #carte et, à côté, un lien vers l'itinéraire avec l'adresse en texte.",
+      "axis": "a11y",
+      "file": "index.html",
+      "source": "llm",
+      "id": "F011"
+    },
+    {
       "severity": "mineure",
       "file": "script.js",
       "line": 29,
       "snippet": ".then(function (r) { return r.json(); })",
-      "description": "rafraichirStatut() ne vérifie pas r.ok et n'a pas de .catch : si horaires.json est absent ou invalide, #statut-ouverture reste bloqué sur « Chargement… » sans aucun message d'erreur visible ou annoncé. En plus, le setInterval relance la requête chaque seconde, donc un éventuel message serait réécrit en boucle (WCAG 3.3.1 / 4.1.3).",
-      "fix": "Tester r.ok, ajouter un .catch qui écrit un message textuel explicite (« Horaires indisponibles ») dans une zone role=\"status\", arrêter l'intervalle en cas d'échec et espacer le rafraîchissement (par exemple toutes les minutes) en ne modifiant le texte que s'il change.",
+      "description": "rafraichirStatut() ne vérifie pas r.ok et n'a pas de .catch(). Si l'appel échoue, #statut-ouverture reste bloqué sur « Chargement… » sans aucun message d'erreur annoncé. L'utilisateur, notamment celui d'un lecteur d'écran, ne sait pas que l'information sur l'ouverture n'est pas disponible. Critère en échec : WCAG 4.1.3 (Messages d'état).",
+      "fix": "Vérifier r.ok et ajouter un .catch() qui écrit un texte explicite dans une zone role=\"status\", par exemple « Statut indisponible, consultez les horaires ci-dessous ». Ne pas réécrire cette zone chaque seconde si le texte n'a pas changé.",
       "rule_id": "LEARNED-35",
       "axis": "a11y",
       "source": "critic",
-      "id": "F010"
+      "id": "F012"
+    },
+    {
+      "severity": "mineure",
+      "file": "script.js",
+      "line": 36,
+      "snippet": "$(\"#panneau-commande\").removeAttr(\"hidden\");",
+      "description": "Le contrôle « Commander » affiche le panneau #panneau-commande en retirant `hidden`, mais aucun état aria-expanded ni aria-controls n'est exposé ni mis à jour. Le lecteur d'écran n'annonce pas que du contenu s'est déplié, ni où il se trouve. Transformer le div en bouton (F001) ne suffit pas : l'état reste absent. Critère en échec : WCAG 4.1.2 (Nom, rôle et valeur).",
+      "fix": "Utiliser <button type=\"button\" aria-expanded=\"false\" aria-controls=\"panneau-commande\">Commander</button>, puis passer aria-expanded à \"true\" dans ouvrirCommande() (ou basculer la valeur à chaque clic).",
+      "rule_id": "LEARNED-02",
+      "axis": "a11y",
+      "source": "critic",
+      "id": "F013"
     },
     {
       "rule_id": "SEC-06",
       "severity": "critique",
       "line": 13,
       "snippet": "document.getElementById(\"message-accueil\").innerHTML =",
-      "description": "Le paramètre d'URL `prenom` est concaténé sans échappement dans `innerHTML` (ligne 14), ce qui permet une XSS réfléchie via un lien piégé comme index.html?prenom=<img src=x onerror=...>.",
-      "fix": "Remplacer `innerHTML` par `textContent` pour afficher `prenom` : `el.textContent = \"Bonjour \" + prenom + \", ravi de vous revoir !\"`.",
+      "description": "Le paramètre d'URL `prenom` est concaténé sans échappement dans `innerHTML` (XSS réfléchi : ?prenom=<img src=x onerror=...>), exécutable via un simple lien piégé.",
+      "fix": "Remplacer `innerHTML` par `textContent` pour afficher `prenom` dans `message-accueil`.",
       "axis": "security",
       "file": "script.js",
       "source": "llm",
-      "id": "F011"
+      "id": "F014"
+    },
+    {
+      "severity": "mineure",
+      "file": "README.md",
+      "line": 10,
+      "snippet": "python -m http.server 8080",
+      "description": "La commande de lancement sert toute la racine du dépôt en statique, y compris le dossier .git/ (config, objets, historique), avec le listage des répertoires activé. Le README précise un usage local et « ne pas déployer », d'où un impact faible.",
+      "fix": "Servir uniquement un dossier public dédié (ex. `python -m http.server -d public`), ou un serveur qui refuse les fichiers cachés. En production, ne jamais utiliser http.server.",
+      "rule_id": "LEARNED-05",
+      "axis": "security",
+      "source": "critic",
+      "id": "F015"
     },
     {
       "rule_id": "SEC-18",
@@ -246,23 +256,23 @@
       "severity": "mineure",
       "file": "index.html",
       "line": 9,
-      "snippet": "<script src=\"https://code.jquery.com/jquery-3.7.1.js\">",
+      "snippet": "<script src=\"https://code.jquery.com/jquery-3.7.1.js\"></script>",
       "description": "Script tiers chargé depuis un CDN sans `integrity` (SRI).",
       "fix": "Ajouter `integrity` + `crossorigin`, ou héberger le script localement.",
       "source": "scanner",
-      "id": "F012"
+      "id": "F016"
     },
     {
       "rule_id": "LEARNED-04",
       "severity": "mineure",
       "line": 9,
       "snippet": "<script src=\"https://code.jquery.com/jquery-3.7.1.js\"></script>",
-      "description": "La page charge jQuery depuis un CDN tiers et une feuille de style Google Fonts sans Content-Security-Policy (aucune balise meta http-equiv), donc rien ne limite l'impact d'une compromission du CDN ou d'une XSS.",
-      "fix": "Ajouter dans le <head> une balise <meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'self'; script-src 'self' https://code.jquery.com; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com\"> (ou l'en-tête serveur équivalent), en remplaçant le onclick inline de la ligne 40 par un addEventListener.",
+      "description": "La page charge jQuery et des polices depuis des domaines tiers sans balise meta Content-Security-Policy, donc rien ne limite l'impact d'une XSS ou d'un script tiers compromis.",
+      "fix": "Ajouter dans le <head> une balise <meta http-equiv=\"Content-Security-Policy\"> restreignant script-src à 'self' et code.jquery.com, et style-src/font-src à fonts.googleapis.com et fonts.gstatic.com.",
       "axis": "security",
       "file": "index.html",
       "source": "llm",
-      "id": "F013"
+      "id": "F017"
     },
     {
       "rule_id": "SEC-01",
@@ -274,7 +284,7 @@
       "description": "Clé Google API en dur dans le code.",
       "fix": "Révoquer la valeur, la déplacer dans une variable d'environnement / un coffre.",
       "source": "scanner",
-      "id": "F014"
+      "id": "F018"
     },
     {
       "rule_id": "GREEN-01",
@@ -283,10 +293,10 @@
       "file": "img/devanture.png",
       "line": null,
       "snippet": "",
-      "description": "La photo de la devanture (img/devanture.png, affichée en index.html:20) pèse 4,0 Mo. Elle est servie en PNG, un format sans perte inadapté à une photographie.",
-      "fix": "Convertir la photo en AVIF/WebP (avec repli JPEG via `<picture>`), la redimensionner à sa taille d'affichage et proposer `srcset`/`sizes` pour viser moins de 200 Ko.",
+      "description": "img/devanture.png, affichée dans index.html:20, est une photo de 4,0 Mo servie en PNG, un format inadapté aux photos.",
+      "fix": "Convertir la photo en WebP/AVIF (avec repli JPEG via <picture>), la redimensionner à sa taille d'affichage réelle et proposer srcset/sizes. Viser moins de 200 Ko.",
       "source": "llm+scanner",
-      "id": "F015",
+      "id": "F019",
       "locations": [
         {
           "file": "img/devanture.png",
@@ -305,24 +315,24 @@
       "severity": "majeure",
       "line": 31,
       "snippet": "$(\"#statut-ouverture\").text(data.ouvert ? \"Ouvert en ce moment\" : \"Fermé en ce moment\");",
-      "description": "jQuery entier est envoyé au navigateur pour seulement trois usages triviaux (.text, .removeAttr, .on) aux lignes 31, 36 et 52.",
+      "description": "jQuery est envoyé au navigateur pour seulement trois usages triviaux (lignes 31, 36 et 52 : .text, .removeAttr, .on).",
       "fix": "Remplacer par document.getElementById(...).textContent, removeAttribute('hidden') et addEventListener('submit', ...), puis retirer jQuery.",
       "axis": "green",
       "file": "script.js",
       "source": "llm",
-      "id": "F016"
+      "id": "F020"
     },
     {
       "rule_id": "GREEN-12",
       "severity": "majeure",
       "line": 59,
       "snippet": "setInterval(rafraichirStatut, 1000);",
-      "description": "Dans script.js:59, `setInterval(rafraichirStatut, 1000)` relance un fetch de horaires.json chaque seconde pour chaque visiteur, même quand l'onglet est masqué, alors que ce fichier statique change rarement.",
-      "fix": "Calculer l'état ouvert/fermé côté client à partir d'un seul chargement de horaires.json. Si un rafraîchissement est nécessaire, utiliser un intervalle d'au moins 60 s et le suspendre via `document.visibilityState` / l'événement `visibilitychange`.",
+      "description": "script.js:59 : `setInterval(rafraichirStatut, 1000)` relance un fetch de horaires.json chaque seconde pour chaque visiteur, même quand l'onglet est masqué. Le statut d'ouverture change pourtant très rarement, et ce polling charge inutilement le serveur.",
+      "fix": "Calculer le statut côté client à partir des horaires chargés une seule fois. Sinon, passer l'intervalle à au moins 60 s et suspendre le polling quand `document.hidden` est vrai (événement visibilitychange).",
       "axis": "green",
       "file": "script.js",
       "source": "llm",
-      "id": "F017",
+      "id": "F021",
       "locations": [
         {
           "file": "script.js",
@@ -338,10 +348,10 @@
       "file": "img/logo.png",
       "line": null,
       "snippet": "",
-      "description": "Le logo img/logo.png pèse 0,8 Mo en PNG, alors que style.css:24 ne l'affiche qu'à 120 px de large.",
-      "fix": "Remplacer le logo par un SVG ou par un PNG/WebP redimensionné à 120 px (240 px pour les écrans haute densité), ce qui le ramène à quelques Ko.",
-      "source": "critic+scanner",
-      "id": "F018",
+      "description": "img/logo.png pèse environ 0,8 Mo alors que la classe `.logo` (style.css:24) l'affiche à 120 px de large (index.html:13). Le fichier est très surdimensionné.",
+      "fix": "Exporter le logo en SVG, ou en PNG/WebP de 240 px de large au plus pour les écrans haute densité. Il devrait alors peser quelques Ko.",
+      "source": "llm+scanner",
+      "id": "F022",
       "locations": [
         {
           "file": "img/logo.png",
@@ -362,29 +372,48 @@
       "file": "index.html",
       "line": 7,
       "snippet": "<link rel=\"stylesheet\" href=\"https://fonts.googleapis.com/css2?family=Playfair+Display:wght@100..900&family=Lobster&family=Roboto:wght@100;300;400;500;700;900&d",
-      "description": "Police chargée depuis Google Fonts (requêtes tierces, RGPD).",
-      "fix": "Auto-héberger en WOFF2 sous-ensemblé ou utiliser une police système.",
-      "source": "scanner",
-      "id": "F019"
+      "description": "index.html:7 charge les polices depuis fonts.googleapis.com dans le <head>. Cela ajoute des requêtes tierces et transmet l'IP de chaque visiteur à Google sans consentement (RGPD).",
+      "fix": "Héberger les polices localement en woff2, avec des sous-ensembles limités aux graisses utilisées et `font-display: swap`, puis supprimer le lien vers Google Fonts.",
+      "source": "critic+scanner",
+      "id": "F023",
+      "locations": [
+        {
+          "file": "index.html",
+          "line": 7,
+          "snippet": "https://fonts.googleapis.com/css2?family=Playfair"
+        }
+      ]
     },
     {
+      "rule_id": "LEARNED-67",
       "severity": "mineure",
-      "file": "script.js",
+      "line": 7,
+      "snippet": "family=Playfair+Display:wght@100..900&family=Lobster&family=Roboto:wght@100;300;400;500;700;900",
+      "description": "L'URL demande Playfair Display sur toute la plage 100..900, Roboto en 6 graisses et une troisième famille Lobster, soit de nombreux fichiers de police téléchargés.",
+      "fix": "Limiter à 2 familles et 2-3 graisses réellement utilisées dans style.css (ex. Roboto:wght@400;700 et Playfair Display:wght@700).",
+      "axis": "green",
+      "file": "index.html",
+      "source": "llm",
+      "id": "F024"
+    },
+    {
+      "rule_id": "LEARNED-47",
+      "severity": "mineure",
       "line": 60,
       "snippet": "chargerCarte();",
-      "description": "`chargerCarte()` (script.js:60) injecte l'API Google Maps dès le chargement de la page. Plusieurs centaines de Ko sont téléchargés pour une carte placée sous la ligne de flottaison, et l'IP de chaque visiteur part vers Google sans consentement.",
-      "fix": "Remplacer la carte par une image statique ou par l'adresse avec un lien vers le plan. Sinon, charger Maps seulement au clic sur « Afficher la carte » ou à l'entrée dans le viewport (IntersectionObserver), après consentement.",
-      "rule_id": "LEARNED-19",
+      "description": "script.js:60 : `chargerCarte()` injecte le SDK Google Maps dès le chargement, sans action de l'utilisateur, alors que #carte est sous la ligne de flottaison. Le SDK est donc téléchargé inutilement et l'IP du visiteur est transmise à Google sans consentement.",
+      "fix": "Charger la carte au clic sur un bouton « Afficher le plan », ou à défaut via IntersectionObserver après consentement. Afficher par défaut l'adresse et un lien vers l'itinéraire.",
       "axis": "green",
-      "source": "critic",
+      "file": "script.js",
+      "source": "llm",
+      "id": "F025",
       "locations": [
         {
           "file": "script.js",
           "line": 60,
           "snippet": "chargerCarte();"
         }
-      ],
-      "id": "F020"
+      ]
     }
   ]
 }

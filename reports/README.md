@@ -4,7 +4,7 @@ Produits par `agent/improve.py`. Détail de la méthode dans chaque rapport.
 
 | Dépôt | Note | Constats | Accessibilité | Sécurité | Green IT |
 |---|---|---|---|---|---|
-| [audit-00-echauffement](audit-00-echauffement/report.md) | **B** (73) | 20 | 56 (1 critiques) | 82 (1 critiques) | 82 (0 critiques) |
+| [audit-00-echauffement](audit-00-echauffement/report.md) | **C** (67) | 25 | 39 (2 critiques) | 81 (1 critiques) | 81 (0 critiques) |
 | [audit-01-vitrine](audit-01-vitrine/report.md) | **E** (23) | 57 | 3 (3 critiques) | 5 (4 critiques) | 61 (0 critiques) |
 | [audit-02-api-node](audit-02-api-node/report.md) | **D** (47) | 65 | 66 (0 critiques) | 0 (5 critiques) | 75 (0 critiques) |
 | [audit-04-spa-react](audit-04-spa-react/report.md) | **E** (21) | 66 | 7 (2 critiques) | 25 (2 critiques) | 32 (1 critiques) |
