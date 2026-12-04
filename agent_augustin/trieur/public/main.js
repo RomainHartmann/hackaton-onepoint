@@ -303,6 +303,7 @@ async function runAudit() {
     $('name').textContent = `${String(Math.round(p * 100)).padStart(2, '0')}%`;
     fitName();
     fx?.progress(p);
+    sound.progress(p);
   };
   setProgress(0);
   sound.start();
@@ -376,6 +377,7 @@ function finish(ok, reason = '') {
 
 function settle(ok, reason) {
   running = false;
+  sound.stop();   // sécurité : la nappe ne doit jamais survivre à l'audit (animations coupées, erreur…)
   document.body.classList.remove('is-auditing');
   $('timer').textContent = '';
   ['run', 'prev', 'next', 'picker'].forEach((id) => { $(id).disabled = false; });
