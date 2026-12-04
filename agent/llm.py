@@ -1,6 +1,7 @@
 """LLM backend, switchable with LLM_BACKEND=claude|ollama. Always returns parsed JSON matching `schema`."""
 import json
 import os
+import re
 import subprocess
 import threading
 import time
@@ -13,6 +14,29 @@ COSTS = []  # USD per claude call, for the report's traceability section
 TRACE_DIR = None  # set per repo: every prompt and its raw answer are saved there (deliverable: "résultats de leurs prompts")
 _LOCK = threading.Lock()
 _N = [0]
+
+
+PROMPTS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "prompts")
+_SECTION = re.compile(r"^<!-- section: ([\w-]+) -->\n", re.M)
+_SLOT = re.compile(r"\{\{(\w+)\}\}")
+
+
+def prompt(name, section="prompt", **values):
+    """Render agent/prompts/<name>.md. The text before the first `<!-- section: x -->` line is the prompt, each marker
+    opens a named block; the newline just before a marker (or at the end of the file) is not part of the text.
+    Every {{slot}} is replaced verbatim in one pass, so values may hold braces or `$_GET`; a missing value raises,
+    and so does a value no slot uses (a typo would otherwise drop text silently)."""
+    text = open(os.path.join(PROMPTS, f"{name}.md"), encoding="utf-8").read()
+    text = re.sub(r"\A<!--(?! section:).*?-->\n", "", text, flags=re.S)  # header written for humans
+    parts = _SECTION.split(text)
+    blocks = {"prompt": parts[0], **dict(zip(parts[1::2], parts[2::2]))}
+    body = blocks[section][:-1] if blocks[section].endswith("\n") else blocks[section]
+    used = set(_SLOT.findall(body))
+    missing = sorted(s for s in used if values.get(s) is None)
+    unused = sorted(set(values) - used)
+    if missing or unused:
+        raise ValueError(f"prompt {name}/{section} : sans valeur {missing}, valeurs inutilisées {unused}")
+    return _SLOT.sub(lambda m: str(values[m.group(1)]), body)
 
 
 def start_trace(path):

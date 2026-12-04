@@ -51,6 +51,15 @@ def render_all():
 
 
 class T(unittest.TestCase):
+    def test_prompt_renderer_is_strict_and_verbatim(self):
+        with self.assertRaises(ValueError):
+            llm.prompt("coherence", urls="a", routes="b")  # {{arborescence}} left without a value
+        with self.assertRaises(ValueError):
+            llm.prompt("coherence", urls="a", routes="b", arborescence="c", typo="d")  # value no slot uses
+        text = llm.prompt("coherence", urls="{{routes}} ${x} $_GET['id'] {a}", routes="r", arborescence="t")
+        self.assertIn("{{routes}} ${x} $_GET['id'] {a}", text)  # one pass: values are never re-read as slots
+        self.assertNotIn("{{", text.replace("{{routes}}", ""))
+
     def test_prompts_render_exactly_like_the_frozen_reference(self):
         golden = json.load(open(GOLDEN, encoding="utf-8"))
         got = render_all()
