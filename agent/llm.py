@@ -14,6 +14,13 @@ COSTS = []  # USD per claude call, for the report's traceability section
 TRACE_DIR = None  # set per repo: every prompt and its raw answer are saved there (deliverable: "résultats de leurs prompts")
 _LOCK = threading.Lock()
 _N = [0]
+# A model the account cannot use (404 / 403, e.g. claude-mythos-5-2 without access) is replaced once, for the whole run.
+FALLBACK_MODEL = os.environ.get("FALLBACK_MODEL", "opus")
+UNAVAILABLE = {}  # requested model -> model actually used
+
+
+class ModelUnavailable(RuntimeError):
+    pass
 
 
 PROMPTS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "prompts")
@@ -52,8 +59,20 @@ def start_trace(path):
 def ask(prompt, schema, model="sonnet", cwd=None, tools="", label="call"):
     """Traced wrapper: same contract as _ask, plus one JSON file per call in TRACE_DIR."""
     t0, cost, out, err = time.time(), [0], None, None
+    model = UNAVAILABLE.get(model, model)
     try:
-        out = _ask(prompt, schema, model, cwd, tools, cost)
+        try:
+            out = _ask(prompt, schema, model, cwd, tools, cost)
+        except ModelUnavailable as e:
+            if model == FALLBACK_MODEL:
+                raise
+            with _LOCK:
+                if model not in UNAVAILABLE:
+                    import sys
+                    print(f"! modèle {model} indisponible sur ce compte ({e}) : repli sur {FALLBACK_MODEL}", file=sys.stderr)
+                UNAVAILABLE[model] = FALLBACK_MODEL
+            model = FALLBACK_MODEL
+            out = _ask(prompt, schema, model, cwd, tools, cost)
         return out
     except Exception as e:
         err = str(e)
@@ -87,9 +106,14 @@ def _ask(prompt, schema, model, cwd, tools, cost):
     if tools:
         cmd += ["--allowedTools", tools, "--permission-mode", "dontAsk"]
     out = subprocess.run(cmd, input=prompt, capture_output=True, text=True, cwd=cwd, timeout=900)
-    if out.returncode != 0:
+    try:
+        res = json.loads(out.stdout)
+    except ValueError:
+        res = {}
+    if res.get("api_error_status") in (403, 404) or res.get("api_error_type") in ("not_found_error", "permission_error"):
+        raise ModelUnavailable(res.get("result") or res.get("api_error_type"))
+    if out.returncode != 0 or not res:
         raise RuntimeError(f"claude failed: {out.stderr[-500:] or out.stdout[-500:]}")
-    res = json.loads(out.stdout)
     cost[0] = res.get("total_cost_usd") or 0
     COSTS.append(cost[0])
     if res.get("structured_output") is None:

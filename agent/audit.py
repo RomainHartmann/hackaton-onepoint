@@ -432,7 +432,8 @@ def write_report(findings, stats, repo_name, out_dir, extra_md=""):
     md += ["", "## Méthode", "",
            f"- Inventaire : {stats['files']} fichiers. Scanners déterministes : poids des assets, secrets (y compris dans les bundles et "
            "l'historique git), HTML, contrastes WCAG calculés, lockfile, Dockerfile, avis de sécurité `npm audit`.",
-           stats.get("models") or (f"- Modèles : auditeur `{MODEL}` (accessibilité, green IT, cohérence), sécurité `{SECURITY_MODEL}` (Mythos 5.2, auditeur et relecteur), "
+           stats.get("models") or (f"- Modèles : auditeur `{MODEL}` (accessibilité, green IT, cohérence), sécurité `{llm.UNAVAILABLE.get(SECURITY_MODEL, SECURITY_MODEL)}` (auditeur et relecteur"
+           + (f", repli car `{SECURITY_MODEL}` est indisponible sur ce compte" if SECURITY_MODEL in llm.UNAVAILABLE else "") + "), "
            f"relecteurs accessibilité et green IT et consolidation `{os.environ.get('CRITIC_MODEL', 'opus')}`."),
            f"- {stats['llm_calls']} appels LLM : un fichier × un axe par appel, plus un contrôle de cohérence entre fichiers "
            f"(chaque URL appelée par le front doit exister côté serveur){failed}.",

@@ -2,7 +2,7 @@
 name: audit-relecteur-securite
 description: "Relecteur sécurité de /audit sur Mythos 5.2 : explore le dépôt en lecture seule (sources → sinks), réponse JSON écrite dans un fichier."
 tools: Read, Grep, Glob, Write
-model: claude-mythos-5-2
+model: inherit
 omitClaudeMd: true
 ---
 
