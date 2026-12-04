@@ -1,81 +1,121 @@
-// Petits vaisseaux générés en 3D (aucun modèle chargé) qui passent en hyperespace pendant l'audit :
-// ils apparaissent en haut de l'écran, près de la caméra, puis accélèrent vers le fond de la scène,
-// derrière le trieur, en laissant une traînée lumineuse qui s'étire avec la vitesse.
+// Gros vaisseaux 3D générés en code (aucun modèle chargé) qui passent pendant l'audit :
+// chacun surgit au-dessus de la caméra, en haut de l'écran, énorme, puis file vers le centre de la scène
+// (le trieur) en rapetissant, réacteurs allumés. Coque en coin type croiseur, tour de commandement,
+// détails de surface et des centaines de hublots lumineux : c'est ce qui donne l'échelle.
 import * as THREE from 'three';
 
-const POOL = 14;
-const LIFE = 1.7;          // durée d'un passage (s)
-const SPAWN_EVERY = 0.38;  // un vaisseau toutes les ~0,4 s
+const POOL = 3;
+const LIFE = 3.4;          // durée d'un passage (s)
+const SPAWN_EVERY = 2.3;   // un vaisseau toutes les ~2,3 s
 
 export function createShips({ scene, camera, center, palette }) {
   const group = new THREE.Group();
   group.visible = false;
   scene.add(group);
 
-  const hull = new THREE.MeshStandardMaterial({ color: 0x2a2f3a, metalness: 0.8, roughness: 0.35 });
-  const trailTex = (() => {
-    // Dégradé le long de la traînée : opaque au réacteur, transparent à la queue.
-    const c = document.createElement('canvas'); c.width = 4; c.height = 128;
+  // La scène est très sombre pendant l'audit : légère émission bleutée pour que la coque reste lisible.
+  const hullMat = new THREE.MeshStandardMaterial({ color: 0x9aa2b0, metalness: 0.6, roughness: 0.45, emissive: 0x3a4458, emissiveIntensity: 0.9 });
+  const darkMat = new THREE.MeshStandardMaterial({ color: 0x4a515e, metalness: 0.7, roughness: 0.5, emissive: 0x1c2230, emissiveIntensity: 0.9 });
+  const plumeTex = (() => {
+    const c = document.createElement('canvas'); c.width = c.height = 64;
     const g = c.getContext('2d');
-    const grad = g.createLinearGradient(0, 0, 0, 128);
-    grad.addColorStop(0, 'rgba(255,255,255,1)'); grad.addColorStop(1, 'rgba(255,255,255,0)');
-    g.fillStyle = grad; g.fillRect(0, 0, 4, 128);
+    const grad = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+    grad.addColorStop(0, 'rgba(255,255,255,1)'); grad.addColorStop(0.35, 'rgba(255,255,255,.45)'); grad.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = grad; g.fillRect(0, 0, 64, 64);
     return new THREE.CanvasTexture(c);
   })();
   const additive = { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false };
 
-  // Un vaisseau : fuselage en pointe, deux ailes en flèche, réacteur lumineux et traînée.
-  // Construit le long de +Z (nez vers +Z) pour pouvoir l'orienter avec lookAt.
-  function build(color) {
+  // Un croiseur, nez vers +Z, longueur ~1 (mis à l'échelle ensuite).
+  function build(accent) {
     const ship = new THREE.Group();
-    const body = new THREE.Mesh(new THREE.ConeGeometry(0.006, 0.034, 8), hull);
-    body.rotation.x = Math.PI / 2;
-    const wingGeo = new THREE.BufferGeometry().setFromPoints([
-      new THREE.Vector3(0, 0, 0.004), new THREE.Vector3(0.02, 0, -0.012), new THREE.Vector3(0, 0, -0.01),
-    ]);
-    wingGeo.computeVertexNormals();
-    const wingMat = new THREE.MeshStandardMaterial({ color: 0x3a4150, metalness: 0.7, roughness: 0.4, side: THREE.DoubleSide });
-    const wingR = new THREE.Mesh(wingGeo, wingMat);
-    const wingL = wingR.clone(); wingL.scale.x = -1;
-    const glow = new THREE.Color(color).multiplyScalar(5);
-    const engine = new THREE.Mesh(new THREE.SphereGeometry(0.0045, 10, 8), new THREE.MeshBasicMaterial({ color: glow, toneMapped: false }));
-    engine.position.z = -0.017;
-    const trail = new THREE.Mesh(new THREE.PlaneGeometry(0.006, 1),
-      new THREE.MeshBasicMaterial({ map: trailTex, color: glow.clone().multiplyScalar(0.6), side: THREE.DoubleSide, ...additive }));
-    // Plan vertical aligné sur l'axe du vaisseau, qui part du réacteur vers l'arrière.
-    trail.rotation.x = Math.PI / 2;
-    trail.geometry.translate(0, -0.5, 0);
-    trail.position.z = -0.017;
-    const trail2 = trail.clone(); trail2.rotation.set(Math.PI / 2, Math.PI / 2, 0);   // croix : visible sous tous les angles
-    ship.add(body, wingR, wingL, engine, trail, trail2);
-    ship.userData = { trails: [trail, trail2], t: -1, from: new THREE.Vector3(), to: new THREE.Vector3() };
+    // Coque : coin vu de dessus (triangle allongé), extrudé avec biseau, posé à plat, nez vers +Z.
+    const shape = new THREE.Shape();
+    shape.moveTo(0, 0.5); shape.lineTo(0.26, -0.42); shape.lineTo(0.18, -0.5); shape.lineTo(-0.18, -0.5); shape.lineTo(-0.26, -0.42); shape.closePath();
+    const hullGeo = new THREE.ExtrudeGeometry(shape, { depth: 0.05, bevelEnabled: true, bevelThickness: 0.025, bevelSize: 0.02, bevelSegments: 2 });
+    // rotateX(+90°) : (x, y, z) → (x, -z, y) : nez (y = 0.5) vers +Z, épaisseur vers le bas.
+    hullGeo.rotateX(Math.PI / 2);
+    const hull = new THREE.Mesh(hullGeo, hullMat);
+    const belly = new THREE.Mesh(hullGeo, darkMat); belly.scale.set(0.92, 0.9, 0.92); belly.position.y = -0.03;
+    // Superstructure en gradins vers l'arrière + tour de commandement.
+    const steps = [0.34, 0.24, 0.15].map((w, i) => {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(w, 0.035, 0.32 - i * 0.07), i % 2 ? darkMat : hullMat);
+      m.position.set(0, 0.035 + i * 0.03, -0.18 - i * 0.03); return m;
+    });
+    const tower = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.05, 0.05), hullMat); tower.position.set(0, 0.15, -0.3);
+    const neck = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.06, 0.04), darkMat); neck.position.set(0, 0.11, -0.3);
+    const domes = [-1, 1].map((sx) => {
+      const d = new THREE.Mesh(new THREE.SphereGeometry(0.018, 12, 8), hullMat); d.position.set(sx * 0.06, 0.18, -0.3); return d;
+    });
+    // Détails de surface (« greebles ») : petits blocs aléatoires sur le pont.
+    const greebles = [];
+    for (let i = 0; i < 26; i++) {
+      const z = -0.4 + Math.random() * 0.75;
+      const halfW = 0.26 * (0.5 - z) / 0.92;
+      const g = new THREE.Mesh(new THREE.BoxGeometry(0.01 + Math.random() * 0.03, 0.006 + Math.random() * 0.014, 0.01 + Math.random() * 0.04), Math.random() > 0.5 ? darkMat : hullMat);
+      g.position.set((Math.random() * 2 - 1) * halfW * 0.8, 0.03, z);
+      greebles.push(g);
+    }
+    // Hublots : centaines de points lumineux sur les flancs (InstancedMesh, un seul appel de rendu).
+    const WINDOWS = 220;
+    const win = new THREE.InstancedMesh(new THREE.BoxGeometry(0.004, 0.003, 0.004),
+      new THREE.MeshBasicMaterial({ color: new THREE.Color(1.6, 1.4, 1.0), toneMapped: false }), WINDOWS);
+    const m4 = new THREE.Matrix4();
+    for (let i = 0; i < WINDOWS; i++) {
+      const t = Math.random();
+      const sx = i % 2 ? 1 : -1;
+      m4.makeTranslation(sx * (0.02 + 0.26 * t * 0.95) * 1.01, -0.005 + (Math.random() > 0.5 ? 0.012 : -0.012), 0.48 - t * 0.9);
+      win.setMatrixAt(i, m4);
+    }
+    // Réacteurs : trois tuyères à l'arrière, cœur HDR + panache qui brille avec le bloom.
+    const glow = new THREE.Color(accent).lerp(new THREE.Color(0.6, 0.8, 1), 0.5).multiplyScalar(6);
+    const engines = [-0.11, 0, 0.11].map((x) => {
+      const e = new THREE.Group();
+      const nozzle = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.042, 0.06, 16, 1, true), darkMat);
+      nozzle.rotation.x = Math.PI / 2;
+      const core = new THREE.Mesh(new THREE.CircleGeometry(0.033, 20), new THREE.MeshBasicMaterial({ color: glow, toneMapped: false, side: THREE.DoubleSide }));
+      core.position.z = -0.02;
+      const plume = new THREE.Sprite(new THREE.SpriteMaterial({ map: plumeTex, color: glow.clone().multiplyScalar(0.5), ...additive }));
+      plume.scale.setScalar(0.16); plume.position.z = -0.08;
+      e.add(nozzle, core, plume);
+      e.position.set(x, 0.03, -0.52);
+      e.userData.plume = plume;
+      return e;
+    });
+    ship.add(hull, belly, ...steps, tower, neck, ...domes, ...greebles, win, ...engines);
+    ship.userData = { t: -1, from: new THREE.Vector3(), to: new THREE.Vector3(), engines, life: LIFE, size: 1 };
     ship.visible = false;
     group.add(ship);
     return ship;
   }
-  const ships = Array.from({ length: POOL }, (_, i) => build(palette[i % palette.length]));
+  const ships = Array.from({ length: POOL }, (_, i) => build(palette[(i * 3) % palette.length]));
 
-  const back = new THREE.Vector3();
-  const v = new THREE.Vector3();
-  let clock = 0, active = false;
+  const v = new THREE.Vector3(), fwd = new THREE.Vector3(), up = new THREE.Vector3(), side = new THREE.Vector3();
+  let clock = 0, active = false, flip = 1;
 
   function launch(ship) {
-    // Départ : haut de l'écran (un peu au-dessus du bord), à faible distance de la caméra.
-    v.set(-0.9 + Math.random() * 1.8, 1.05 + Math.random() * 0.1, 0.5).unproject(camera).sub(camera.position).normalize();
-    ship.userData.from.copy(camera.position).addScaledVector(v, 0.35 + Math.random() * 0.25);
-    // Arrivée : loin derrière le trieur, dans l'axe de la caméra, avec un peu de dispersion (point de fuite).
-    back.copy(center).sub(camera.position).normalize();
-    ship.userData.to.copy(center).addScaledVector(back, 4 + Math.random() * 2)
-      .add(v.set((Math.random() - 0.5) * 3, (Math.random() - 0.5) * 1.2, (Math.random() - 0.5) * 3));   // dispersion large : pas tous cachés derrière le trieur
-    ship.userData.t = 0;
-    ship.userData.life = LIFE * (0.8 + Math.random() * 0.4);
-    ship.position.copy(ship.userData.from);
-    ship.lookAt(ship.userData.to);
+    camera.getWorldDirection(fwd);
+    up.set(0, 1, 0).applyQuaternion(camera.quaternion).normalize();
+    side.crossVectors(fwd, up).normalize();
+    const u = ship.userData;
+    // Départ : au-dessus et un peu derrière la caméra, décalé à gauche ou à droite (alterné) :
+    // le vaisseau passe au-dessus de la tête et entre dans l'image par le haut, énorme.
+    flip = -flip;
+    u.from.copy(camera.position).addScaledVector(up, 0.42).addScaledVector(fwd, -0.15).addScaledVector(side, flip * (0.12 + Math.random() * 0.15));
+    // Arrivée : vers le centre de la scène (trieur), puis loin derrière lui.
+    v.copy(center).sub(camera.position).normalize();
+    u.to.copy(center).addScaledVector(v, 1.1).addScaledVector(side, flip * -0.2 * Math.random()).addScaledVector(up, 0.05);
+    u.size = 0.55 + Math.random() * 0.15;   // ~0,45 unité : plus grand que le trieur (0,34) quand il passe près
+    u.t = 0;
+    u.life = LIFE * (0.9 + Math.random() * 0.2);
+    ship.scale.setScalar(u.size);
+    ship.position.copy(u.from);
+    ship.lookAt(u.to);
     ship.visible = true;
   }
 
   return {
-    start() { active = true; group.visible = true; clock = SPAWN_EVERY; },   // premier vaisseau immédiat
+    start() { active = true; group.visible = true; clock = SPAWN_EVERY - 0.6; },   // premier passage presque tout de suite
     stop() { active = false; },   // les vaisseaux en vol terminent leur passage
     update(dt) {
       if (!group.visible) return;
@@ -92,12 +132,11 @@ export function createShips({ scene, camera, center, palette }) {
         flying++;
         u.t += dt / u.life;
         if (u.t >= 1) { u.t = -1; ship.visible = false; continue; }
-        // Hyperespace : quasi immobile puis accélération brutale (courbe puissance 4).
-        const k = u.t ** 4;
+        // Descend du haut de l'écran en restant énorme, puis glisse vers le centre en rapetissant.
+        const k = u.t * u.t * (3 - 2 * u.t);   // smoothstep : reste énorme un moment, puis glisse vers le centre
         ship.position.lerpVectors(u.from, u.to, k);
-        // Traînée proportionnelle à la vitesse, et vaisseau qui s'éteint au loin.
-        const speed = 4 * u.t ** 3;
-        u.trails.forEach((tr) => { tr.scale.y = 0.02 + speed * 0.9; tr.material.opacity = Math.min(1, 0.3 + speed); });
+        const flick = 0.85 + Math.random() * 0.3;
+        u.engines.forEach((e) => e.userData.plume.scale.setScalar(0.16 * flick));
       }
       if (!active && !flying) group.visible = false;
     },

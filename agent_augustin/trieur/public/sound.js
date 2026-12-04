@@ -154,13 +154,38 @@ export const sound = {
     air({ dur: 1.5, vol: 0.12, from: 4000, to: 90, attack: 0.95, send: 0.5 });
     note(55, { type: 'sine', vol: 0.15, dur: 1.6, attack: 1.2, glide: 0.6, send: 0.2 });
   },
-  // Effondrement → résultat : silence bref, impact sub profond, souffle qui se disperse et pluie de cloches.
+  // Effondrement → résultat : une vraie détonation, ample et feutrée plutôt que brutale.
+  // 1) inspiration : la nappe se coupe net (silence d'un quart de seconde, qui fait ressentir l'impact) ;
+  // 2) impact : souffle large stéréo dont le filtre se referme de 7 kHz à 150 Hz, avec longue réverbération ;
+  // 3) sub qui plonge de 55 à 26 Hz ; 4) craquements graves ; 5) traîne : scintillement de cloches et air qui s'éloigne.
   boom() {
-    droneStop(0.15);
-    note(42, { vol: 0.55, dur: 2.2, glide: 0.5, send: 0.35, cutoff: 200, at: 0.05 });
-    note(84, { type: 'triangle', vol: 0.12, dur: 1.2, glide: 0.5, send: 0.5, at: 0.05 });
-    air({ dur: 2.4, vol: 0.1, from: 200, to: 6000, attack: 0.05, send: 0.9, at: 0.05 });
-    [1174.7, 1480, 1760, 2349.3].forEach((hz, i) => bell(hz, { vol: 0.025, at: 0.25 + i * 0.07, dur: 3 }));
+    droneStop(0.05);
+    if (!ready()) return;
+    const t0 = ctx.currentTime + 0.22;
+    // Souffle stéréo : deux bruits filtrés panoramiqués à gauche et à droite.
+    for (const pan of [-0.7, 0.7]) {
+      const len = Math.ceil(ctx.sampleRate * 3.2);
+      const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+      const d = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+      const src = ctx.createBufferSource(); src.buffer = buf;
+      const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.Q.value = 0.8;
+      f.frequency.setValueAtTime(7000, t0); f.frequency.exponentialRampToValueAtTime(150, t0 + 2.6);
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(0.32, t0 + 0.015);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + 3.1);
+      const p = ctx.createStereoPanner(); p.pan.value = pan;
+      out(src.connect(f).connect(g).connect(p), 0.9);
+      src.start(t0); src.stop(t0 + 3.2);
+    }
+    // Sub : coup de grosse caisse cinéma qui plonge.
+    note(55, { vol: 0.7, dur: 2.8, glide: 0.47, send: 0.25, cutoff: 160, at: 0.22, attack: 0.008 });
+    note(110, { type: 'triangle', vol: 0.14, dur: 0.9, glide: 0.4, send: 0.5, at: 0.22, attack: 0.005 });
+    // Craquements : rafales courtes de bruit grave dans la première seconde.
+    for (let i = 0; i < 5; i++) air({ dur: 0.25, vol: 0.06, from: 400, to: 90, q: 1.5, attack: 0.05, at: 0.3 + i * 0.14 + Math.random() * 0.05, send: 0.7 });
+    // Traîne : scintillement aigu et cloches graves qui résonnent dans la réverbération.
+    air({ dur: 3.5, vol: 0.035, from: 9000, to: 3000, q: 2, attack: 0.3, at: 0.4, send: 1 });
+    [587.3, 880, 1174.7, 1760].forEach((hz, i) => bell(hz, { vol: 0.022, at: 0.45 + i * 0.09, dur: 3.2 }));
   },
   // Résultat : accord tenu + arpège de cloches ; lumineux (ré majeur 9) pour A/B, suspendu pour C, mineur grave pour D/E.
   reveal(grade) {
