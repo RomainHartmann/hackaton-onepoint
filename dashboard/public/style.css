@@ -296,3 +296,36 @@ body.is-auditing { --axis-a11y: #8fb3f2; --axis-security: #f2938a; --axis-green:
 body.is-auditing .side .facts { display: none; }
 body.is-auditing .side { top: calc(var(--pad) + 120px); max-height: calc(100vh - var(--pad) - 120px - 340px); min-height: 180px; overflow: auto; }
 body.is-auditing .live-findings { max-height: none; overflow: visible; }
+
+/* ---------- Siège onepoint : un étage par axe, avant le rapport ---------- */
+.building-stage {
+  position: fixed; inset: 0; z-index: 5; background: radial-gradient(ellipse at 50% 30%, #1b2130, #0c0e13 70%);
+  color: #ece8df; animation: stage-in .6s var(--ease) both;
+}
+.building-stage.is-leaving { animation: stage-out .45s var(--ease) both; }
+@keyframes stage-in { from { opacity: 0; } }
+@keyframes stage-out { to { opacity: 0; scale: 1.04; } }
+.building-stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.building-title { position: absolute; top: var(--pad); left: var(--pad); }
+.building-floors { list-style: none; }
+.building-floors li {
+  position: absolute; translate: 0 -50%; display: grid; gap: 2px; padding: 8px 12px; min-width: 190px;
+  border-left: 3px solid var(--axis); background: rgba(12, 14, 19, .82); opacity: 0; translate: -12px -50%;
+  transition: opacity .5s var(--ease), translate .5s var(--ease);
+}
+.building-floors li.is-on { opacity: 1; translate: 0 -50%; }
+.building-floors .floor-n { color: #c9c4ba; }
+.building-floors .floor-name { font: 800 18px/1.1 var(--display); font-stretch: 125%; text-transform: none; letter-spacing: 0; }
+.building-floors .floor-score { font: 400 28px/1 var(--display); font-stretch: 125%; font-variant-numeric: tabular-nums; }
+.building-floors .floor-score b { font-weight: 800; }
+.building-floors .floor-sev { color: #c9c4ba; text-transform: none; letter-spacing: 0; }
+.building-next { position: absolute; right: var(--pad); bottom: var(--pad); min-width: 220px; }
+/* Mobile : étiquettes empilées à gauche, alignées sur la hauteur de leur étage. */
+@media (max-width: 767px) {
+  .building-floors { position: absolute; left: var(--pad); right: var(--pad); bottom: calc(var(--pad) + 60px);
+    display: flex; flex-direction: column-reverse; gap: 8px; }
+  .building-floors li { position: static; translate: 0 8px; min-width: 0; }
+  .building-floors li.is-on { translate: 0 0; }
+  .building-next { left: var(--pad); right: var(--pad); }
+}
+@media (prefers-reduced-motion: reduce) { .building-stage, .building-stage.is-leaving, .building-floors li { animation: none; transition: none; } }
