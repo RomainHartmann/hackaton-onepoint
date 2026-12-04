@@ -1,4 +1,6 @@
-"""Offline self-checks (no LLM call): python3 tests/test_agent.py"""
+"""Offline self-checks (no LLM call): python3 tests/test_agent.py
+After an intentional change to a prompt or a checklist: python3 tests/test_agent.py --write-golden"""
+import json
 import os
 import sys
 import unittest
@@ -14,7 +16,48 @@ F = lambda **k: dict({"rule_id": "X-01", "axis": "security", "severity": "majeur
                       "snippet": "eval(req.query.x)", "description": "d", "fix": "f", "source": "llm"}, **k)
 
 
+FIX = os.path.join(audit.ROOT, "tests", "fixtures", "shop-piege")
+GOLDEN = os.path.join(audit.ROOT, "tests", "fixtures", "prompts-golden.json")
+
+
+def render_all():
+    """Every prompt rendered on the trap fixture with frozen inputs: offline (no npm audit), no learned rules (they grow
+    each run), generated assets ignored. The text then only changes when a prompt or a checklist changes."""
+    saved = prescan.npm_audit, audit.LEARNED, set(scan.KNOWN_SECRETS)
+    prescan.npm_audit = lambda *a, **k: None
+    audit.LEARNED = os.path.join(FIX, "no-learned-rules.md")
+    scan.KNOWN_SECRETS.clear()
+    try:
+        p = audit.prepare(FIX, [(r, n) for r, n in scan.inventory(FIX) if "/img/" not in r])
+        out = {}
+        for rel, axis in p["jobs"]:
+            out[f"auditeur:{rel}:{axis}"] = audit.prompt_for(rel, axis, audit.numbered_lines(FIX, rel)[1], p["tree"],
+                                                             p["hints"].get((rel, axis)), p["known"].get((rel, axis)), p["ctx"][axis])
+        out["auditeur:minimal"] = audit.prompt_for("a.js", "green", "   1 | x", "a.js (1 o)")
+        refs, routes = audit.cross_inputs(FIX, p["sources"])
+        out["coherence"] = audit.crossfile_prompt(refs, routes, p["tree"])
+        fs = [dict(f, id=f"F{i:03d}") for i, f in enumerate(p["findings"], 1)]
+        rejected = [f"[{f['axis']}] {audit.loc(f)} {f['description'][:120]}" for f in fs]
+        for axis in audit.AXIS_LABEL:
+            for rnd in (1, 2):
+                out[f"relecteur:{axis}:r{rnd}"] = improve.critic_prompt(axis, fs, rejected, rnd, p["profile"])
+            out[f"relecteur:{axis}:vide"] = improve.critic_prompt(axis, [], (), 2, None)
+        out["consolidation"] = audit.consolidate_prompt(fs)[0]
+        return out
+    finally:
+        prescan.npm_audit, audit.LEARNED = saved[0], saved[1]
+        scan.KNOWN_SECRETS.clear()
+        scan.KNOWN_SECRETS.update(saved[2])
+
+
 class T(unittest.TestCase):
+    def test_prompts_render_exactly_like_the_frozen_reference(self):
+        golden = json.load(open(GOLDEN, encoding="utf-8"))
+        got = render_all()
+        self.assertEqual(sorted(got), sorted(golden))
+        for k, text in golden.items():
+            self.assertEqual(got[k], text, k)
+
     def test_verify_snaps_line_and_rejects_short_snippets(self):
         lines = ["const a = 1;", "eval(req.query.x);"]
         self.assertEqual(audit.verify(F(line=1), lines)["line"], 2)
@@ -102,4 +145,8 @@ class T(unittest.TestCase):
 
 
 if __name__ == "__main__":
-    unittest.main()
+    if "--write-golden" in sys.argv:
+        json.dump(render_all(), open(GOLDEN, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+        print(f"référence réécrite : {GOLDEN}")
+    else:
+        unittest.main()

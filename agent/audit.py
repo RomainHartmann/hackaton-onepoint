@@ -164,14 +164,18 @@ def verify(f, lines):
 
 
 def llm_findings(root, rel, axis, tree, hints=(), known=(), context=""):
-    lines = open(os.path.join(root, rel), encoding="utf-8", errors="replace").read().splitlines()
-    numbered = "\n".join(f"{i:4d} | {l[:400]}" for i, l in enumerate(lines, 1))
+    lines, numbered = numbered_lines(root, rel)
     try:
         res = llm.ask(prompt_for(rel, axis, numbered, tree, hints, known, context), FINDINGS_SCHEMA, model=model_for(axis),
                       label=f"audit-{axis}-{rel}")
     except Exception as e:  # one failed call must not kill the whole audit
         print(f"  ! {rel} [{axis}] {e}", file=sys.stderr)
         return [], 0, [], 1
+    return audit_apply(rel, axis, lines, res, hints)
+
+
+def audit_apply(rel, axis, lines, res, hints=()):
+    """Keep the auditor's findings whose snippet is really in the file; returns (kept, rejected count, discarded, 0)."""
     kept, raw = [], res.get("findings", [])
     for f in raw:
         f = verify(dict(f, axis=axis, file=rel, source="llm"), lines)
@@ -193,9 +197,8 @@ CROSS_SCHEMA = {"type": "object", "required": ["findings"], "properties": {"find
                    "description": {"type": "string"}, "fix": {"type": "string"}}}}}}
 
 
-def crossfile_findings(root, sources, tree):
-    """Cross-file check: does every front-end URL hit a declared route or a real file?
-    The per-file calls cannot see this; extraction is deterministic, the LLM only matches the two short lists."""
+def cross_inputs(root, sources):
+    """Deterministic extraction for the cross-file check: front-end URL references and declared routes."""
     refs, routes = [], []
     for rel in sources:
         for i, l in enumerate(open(os.path.join(root, rel), encoding="utf-8", errors="replace").read().splitlines(), 1):
@@ -203,9 +206,11 @@ def crossfile_findings(root, sources, tree):
                 refs.append(f"{rel}:{i}: {l.strip()[:200]}")
             if ROUTE_RX.search(l):
                 routes.append(f"{rel}:{i}: {l.strip()[:200]}")
-    if not refs or not routes:
-        return []
-    prompt = f"""Tu vérifies la cohérence entre les fichiers d'un dépôt web. Voici, extraits automatiquement :
+    return refs, routes
+
+
+def crossfile_prompt(refs, routes, tree):
+    return f"""Tu vérifies la cohérence entre les fichiers d'un dépôt web. Voici, extraits automatiquement :
 1. les URL internes appelées par le front ou les gabarits (fetch, liens, formulaires, redirections, images/scripts locaux) ;
 2. les routes déclarées côté serveur (avec leurs préfixes de montage `use`) et le dossier servi en statique ;
 3. la liste des fichiers du dépôt.
@@ -227,11 +232,10 @@ Routes déclarées :
 
 Fichiers du dépôt :
 {tree}"""
-    try:
-        res = llm.ask(prompt, CROSS_SCHEMA, model=MODEL, label="crossfile")
-    except Exception as e:
-        print(f"  ! cohérence inter-fichiers: {e}", file=sys.stderr)
-        return []
+
+
+def crossfile_apply(root, sources, res):
+    """Keep the model's dead links whose snippet is really at the cited line."""
     kept = []
     for f in res.get("findings", []):
         path = os.path.join(root, f.get("file", ""))
@@ -244,6 +248,20 @@ Fichiers du dépôt :
     return kept
 
 
+def crossfile_findings(root, sources, tree):
+    """Cross-file check: does every front-end URL hit a declared route or a real file?
+    The per-file calls cannot see this; extraction is deterministic, the LLM only matches the two short lists."""
+    refs, routes = cross_inputs(root, sources)
+    if not refs or not routes:
+        return []
+    try:
+        res = llm.ask(crossfile_prompt(refs, routes, tree), CROSS_SCHEMA, model=MODEL, label="crossfile")
+    except Exception as e:
+        print(f"  ! cohérence inter-fichiers: {e}", file=sys.stderr)
+        return []
+    return crossfile_apply(root, sources, res)
+
+
 def dedupe(findings):
     seen, out = set(), []
     for f in sorted(findings, key=lambda f: (f["source"] != "scanner", SEVERITIES.index(f["severity"]))):
@@ -254,8 +272,9 @@ def dedupe(findings):
     return out
 
 
-def audit(root):
-    files = list(scan.inventory(root))
+def prepare(root, files=None):
+    """Everything before the first LLM call: inventory, scanners, pre-scan, profile and the file x axis jobs."""
+    files = files if files is not None else list(scan.inventory(root))
     sources = [r for r, s in files if scan.is_text_source(r, s) and axes_for(r)]
     tree = "\n".join(f"{r} ({s} o)" for r, s in files)[:4000]
     findings = scan.scan(root, files)
@@ -266,9 +285,22 @@ def audit(root):
     for f in findings:
         known.setdefault((f["file"], f["axis"]), []).append(f"{loc(f)} : {f['description']}")
     jobs = [(r, a) for r in sources for a in axes_for(r)]
-    print(f"{root}: {len(files)} fichiers, {len(jobs)} appels LLM", file=sys.stderr)
     readme = readme_head(root)
     ctx = {a: prescan.profile_text(prof, a) + "\n\n" + readme for a in AXIS_LABEL}
+    return {"files": files, "sources": sources, "tree": tree, "findings": findings, "hints": hints, "profile": prof,
+            "known": known, "jobs": jobs, "ctx": ctx}
+
+
+def numbered_lines(root, rel):
+    lines = open(os.path.join(root, rel), encoding="utf-8", errors="replace").read().splitlines()
+    return lines, "\n".join(f"{i:4d} | {l[:400]}" for i, l in enumerate(lines, 1))
+
+
+def audit(root):
+    p = prepare(root)
+    files, sources, tree, findings, hints, prof, known, jobs, ctx = (p[k] for k in (
+        "files", "sources", "tree", "findings", "hints", "profile", "known", "jobs", "ctx"))
+    print(f"{root}: {len(files)} fichiers, {len(jobs)} appels LLM", file=sys.stderr)
     dropped, failed, discarded = 0, 0, []
     with ThreadPoolExecutor(WORKERS) as ex:
         for kept, d, disc, err in ex.map(lambda j: llm_findings(root, j[0], j[1], tree, hints.get(j), known.get(j), ctx[j[1]]), jobs):
@@ -304,11 +336,22 @@ def consolidate(findings, model=None):
     The LLM only groups ids and rewrites text: every location kept is one that was already verified in the code."""
     if len(findings) < 2:
         return findings, {"groups": 0, "severity_changes": 0, "dropped": []}
+    prompt, byid = consolidate_prompt(findings)
+    try:
+        res = llm.ask(prompt, CONSOLIDATE_SCHEMA, model=model or MODEL, label="consolidate")
+    except Exception as e:
+        print(f"  ! consolidation: {e}", file=sys.stderr)
+        return findings, {"groups": 0, "severity_changes": 0, "dropped": []}
+    return consolidate_apply(byid, res)
+
+
+def consolidate_prompt(findings):
+    """The consolidation prompt and the C001.. ids it uses."""
     byid = {f"C{i:03d}": f for i, f in enumerate(findings, 1)}
     listing = "\n".join(f"{k} [{f['axis']}/{f['severity']}] {loc(f)} {f['rule_id']} : {scan.redact(f['description'])}"
                         f" | extrait : {scan.redact(f.get('snippet', ''))[:100]}" for k, f in byid.items())
     scales = "\n\n".join(f"{AXIS_LABEL[a]} :\n{bareme(a)}" for a in AXIS_LABEL)
-    prompt = f"""Tu consolides le rapport d'audit d'un dépôt (accessibilité, sécurité, green IT). Les constats ci-dessous sont tous vérifiés dans le code, mais ils ont été produits fichier par fichier : une même cause racine apparaît souvent plusieurs fois.
+    return f"""Tu consolides le rapport d'audit d'un dépôt (accessibilité, sécurité, green IT). Les constats ci-dessous sont tous vérifiés dans le code, mais ils ont été produits fichier par fichier : une même cause racine apparaît souvent plusieurs fois.
 
 1. `groups` : regroupe les constats qui ont la MÊME cause racine (même problème sur plusieurs lignes ou fichiers ; une dépendance signalée dans le manifeste et à son import ; un secret dans un fichier de config et dans le code qui le lit ; une même configuration signalée dans deux axes). Ne regroupe pas deux problèmes différents qui partagent seulement un fichier ou un thème. Pour chaque groupe (au moins 2 ids) : un seul axe (celui de l'impact principal), la sévérité selon le barème, une `description` d'une ou deux phrases qui couvre tous les emplacements, et une `fix` concrète.
 2. `severity_changes` : pour un constat NON regroupé dont la sévérité contredit le barème, donne la sévérité juste et la raison. N'en mets pas si la sévérité est défendable.
@@ -319,12 +362,11 @@ Barème de sévérité :
 {scales}
 
 Constats :
-{listing}"""
-    try:
-        res = llm.ask(prompt, CONSOLIDATE_SCHEMA, model=model or MODEL, label="consolidate")
-    except Exception as e:
-        print(f"  ! consolidation: {e}", file=sys.stderr)
-        return findings, {"groups": 0, "severity_changes": 0, "dropped": []}
+{listing}""", byid
+
+
+def consolidate_apply(byid, res):
+    """Apply groups, severity changes and exclusions: only ids move, every kept location was already verified."""
     used, out, n_groups = set(), [], 0
     for g in res.get("groups", []):
         ids = [i for i in dict.fromkeys(g["ids"]) if i in byid and i not in used]
