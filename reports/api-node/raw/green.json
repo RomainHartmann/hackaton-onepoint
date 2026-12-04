@@ -1,0 +1,131 @@
+{
+  "axis": "green",
+  "summary": "Petite API Node sans assets lourds, mais avec un job de rappel qui interroge toute la table des réservations toutes les 10 s (N+1 SQL), un N+1 sur la liste des salles, et plusieurs pratiques coûteuses (bodies 50 Mo, nodemon et image node:latest en prod, SELECT *, moment/lodash pour un usage trivial). Les gains les plus importants viennent du job de rappel et de l'absence de pagination/cache.",
+  "score": 66,
+  "findings": [
+    {
+      "id": "GREEN-01",
+      "title": "Job de rappel : polling toutes les 10 s, scan complet + N+1 SQL",
+      "severity": "critique",
+      "locations": [{"file": "src/jobs/rappels.js", "line": 7}, {"file": "src/jobs/rappels.js", "line": 10}, {"file": "src/jobs/rappels.js", "line": 31}],
+      "evidence": "setInterval(verifier, 10 * 1000); ... db.all(\"SELECT * FROM reservations\" ...) puis resas.forEach(... db.get(\"SELECT * FROM utilisateurs WHERE id = ?\" ...))",
+      "impact": "Toutes les 10 s : lecture de la table entière + 1 requête par réservation, y compris celles déjà rappelées ou passées. Soit 8 640 scans complets/jour, et (N+1) requêtes par scan : la charge CPU/IO croît linéairement avec l'historique, pour un événement qui n'arrive qu'une fois par réservation. Les passes peuvent aussi se chevaucher.",
+      "fix": "Filtrer en SQL et joindre : SELECT r.id, r.debut, u.email FROM reservations r JOIN utilisateurs u ON u.id = r.utilisateur_id WHERE r.rappel_envoye = 0 AND r.debut > datetime('now') AND r.debut <= datetime('now','+24 hours'). Espacer l'exécution (ex. toutes les 15 min-1 h, ou node-cron horaire) et ajouter un index sur (rappel_envoye, debut).",
+      "reference": "RGESN 6.x (traitements) / GreenIT BP 'limiter les requêtes' / CWE-405"
+    },
+    {
+      "id": "GREEN-02",
+      "title": "N+1 SQL sur la liste des salles, sans pagination ni cache",
+      "severity": "majeure",
+      "locations": [{"file": "src/routes/salles.js", "line": 9}, {"file": "src/routes/salles.js", "line": 14}],
+      "evidence": "salles.forEach(function (salle) { db.all(\"SELECT * FROM reservations WHERE salle_id = \" + salle.id, ...",
+      "impact": "1 + N requêtes par appel de GET /api/salles, et renvoi de l'historique complet des réservations de chaque salle (payload qui grossit indéfiniment). Aucun cache ni en-tête ETag/Cache-Control.",
+      "fix": "Une seule requête (SELECT id, salle_id, debut, fin, statut FROM reservations WHERE salle_id IN (...) ou jointure), restreinte aux réservations à venir, avec pagination (LIMIT/OFFSET) et Cache-Control court.",
+      "reference": "RGESN 7.x / GreenIT BP 'éviter les requêtes N+1'"
+    },
+    {
+      "id": "GREEN-03",
+      "title": "Limite de body de 50 Mo, compression HTTP absente",
+      "severity": "majeure",
+      "locations": [{"file": "src/server.js", "line": 23}, {"file": "src/server.js", "line": 24}],
+      "evidence": "bodyParser.json({ limit: \"50mb\" }); bodyParser.urlencoded({ extended: true, limit: \"50mb\" })",
+      "impact": "Autorise des requêtes JSON de 50 Mo (parsing et mémoire inutiles) alors que les payloads réels (réservation, auth) font quelques centaines d'octets. Aucun middleware compression : les réponses JSON (listes de salles + réservations) partent non compressées (gain typique 70-80 %).",
+      "fix": "express.json({ limit: \"100kb\" }) ; ajouter app.use(require(\"compression\")()) (ou compression au niveau du reverse proxy).",
+      "reference": "RGESN 4.x / GreenIT BP 'compresser les ressources'"
+    },
+    {
+      "id": "GREEN-04",
+      "title": "Export : SELECT * complet, CSV construit en mémoire, écriture synchrone et fork de processus zip",
+      "severity": "majeure",
+      "locations": [{"file": "src/routes/export.js", "line": 16}, {"file": "src/routes/export.js", "line": 21}, {"file": "src/routes/export.js", "line": 22}, {"file": "src/routes/export.js", "line": 30}],
+      "evidence": "db.all(\"SELECT * FROM reservations\" ...); csv = csv + ...; fs.writeFileSync(...); exec(\"cd ... && zip ...\"); fs.readFileSync(fichier)",
+      "impact": "Charge toute la table en RAM, concatène une chaîne par ligne, bloque l'event loop (writeFileSync/readFileSync) et lance un processus zip externe à chaque export ; les fichiers générés s'accumulent dans exports/ sans purge. Le téléchargement lit le fichier entier en mémoire.",
+      "fix": "Streamer : db.each + écriture dans un fs.createWriteStream, compression via zlib.createGzip (ou archiver) en pipe, et res.sendFile / createReadStream pour le téléchargement. Purger les anciens exports.",
+      "reference": "RGESN 6.x / GreenIT BP 'limiter la consommation mémoire'"
+    },
+    {
+      "id": "GREEN-05",
+      "title": "Image Docker node:latest, devDependencies et nodemon en production, pas de cache de couches",
+      "severity": "majeure",
+      "locations": [{"file": "Dockerfile", "line": 1}, {"file": "Dockerfile", "line": 5}, {"file": "Dockerfile", "line": 8}],
+      "evidence": "FROM node:latest / COPY . . / RUN npm install / CMD [\"npm\", \"run\", \"dev\"]",
+      "impact": "node:latest (~1 Go) au lieu d'une image alpine/slim (~150-200 Mo, soit environ -80 %), pas de .dockerignore (copie .git, .env, exports), COPY avant npm install (cache de couches inutilisé, réinstallation à chaque build), nodemon avec surveillance de fichiers en production, et nodemon (devDependency de fait) listé dans dependencies.",
+      "fix": "FROM node:20-alpine ; COPY package*.json ./ ; RUN npm ci --omit=dev ; COPY src ./src ; CMD [\"node\",\"src/server.js\"] ; ajouter un .dockerignore (node_modules, .git, .env, exports, data) ; déplacer nodemon en devDependencies.",
+      "reference": "RGESN 5.x / GreenIT BP 'optimiser les images/builds'"
+    },
+    {
+      "id": "GREEN-06",
+      "title": "moment importé en entier pour quelques opérations de date",
+      "severity": "majeure",
+      "locations": [{"file": "src/jobs/rappels.js", "line": 1}, {"file": "src/routes/reservations.js", "line": 2}],
+      "evidence": "const moment = require(\"moment\"); moment(resa.debut).diff(moment(), \"hours\"); moment(req.body.debut)...diff(debut, \"hours\")",
+      "impact": "moment (~290 Ko installé avec locales, en maintenance seulement) pour deux diff d'heures et un toISOString, remplaçables par Date natif (0 Ko). Gain estimé ~290 Ko sur l'image / le démarrage.",
+      "fix": "const heures = (new Date(resa.debut) - Date.now()) / 36e5; const debut = new Date(req.body.debut); (fin - debut) / 36e5 > 72 ; debut.toISOString().",
+      "reference": "RGESN 3.x / GreenIT BP 'limiter le nombre de dépendances'"
+    },
+    {
+      "id": "GREEN-07",
+      "title": "lodash importé pour un seul _.sortBy",
+      "severity": "majeure",
+      "locations": [{"file": "src/routes/salles.js", "line": 2}, {"file": "src/routes/salles.js", "line": 22}, {"file": "package.json", "line": 14}],
+      "evidence": "const _ = require(\"lodash\"); res.json(_.sortBy(salles, \"nom\"));",
+      "impact": "lodash 4.17.11 (~1,4 Mo installé, version avec CVE connues) pour un tri trivial. Gain ~1,4 Mo de dépendances.",
+      "fix": "ORDER BY nom en SQL, ou salles.sort((a, b) => a.nom.localeCompare(b.nom)) ; retirer lodash de package.json.",
+      "reference": "RGESN 3.x / GreenIT BP 'limiter le nombre de dépendances'"
+    },
+    {
+      "id": "GREEN-08",
+      "title": "Dépendances inutilisées ou superflues",
+      "severity": "mineure",
+      "locations": [{"file": "package.json", "line": 15}, {"file": "package.json", "line": 19}, {"file": "package.json", "line": 11}],
+      "evidence": "\"request\": \"2.88.0\" (aucun require dans src/), \"body-parser\": \"1.18.2\" (intégré à express.json), \"nodemon\": \"2.0.2\" en dependencies",
+      "impact": "request (déprécié, ~20 sous-dépendances) n'est utilisé nulle part ; body-parser est redondant avec express.json(). Poids d'installation et surface inutiles.",
+      "fix": "npm uninstall request body-parser ; passer à express.json()/express.urlencoded() ; déplacer nodemon en devDependencies.",
+      "reference": "RGESN 3.x"
+    },
+    {
+      "id": "GREEN-09",
+      "title": "SELECT * sur des tables entières ou avec colonnes inutiles",
+      "severity": "mineure",
+      "locations": [{"file": "src/jobs/rappels.js", "line": 7}, {"file": "src/jobs/rappels.js", "line": 10}, {"file": "src/routes/salles.js", "line": 9}, {"file": "src/routes/salles.js", "line": 14}, {"file": "src/routes/salles.js", "line": 25}, {"file": "src/routes/salles.js", "line": 32}, {"file": "src/routes/export.js", "line": 16}, {"file": "src/routes/reservations.js", "line": 12}, {"file": "src/routes/reservations.js", "line": 37}, {"file": "src/routes/auth.js", "line": 29}],
+      "evidence": "db.all(\"SELECT * FROM reservations\" ...)",
+      "impact": "Colonnes inutiles transférées (ex. mot_de_passe haché dans auth, tous les champs pour un simple email dans le job). Aucun index défini sur salle_id, utilisateur_id, debut, ce qui rend les scans complets.",
+      "fix": "Lister les colonnes nécessaires ; ajouter CREATE INDEX idx_resa_salle ON reservations(salle_id) et sur utilisateur_id / (rappel_envoye, debut).",
+      "reference": "GreenIT BP 'limiter les données transférées'"
+    },
+    {
+      "id": "GREEN-10",
+      "title": "Logs verbeux : morgan dev, console.log de données utilisateur, stack trace dans la réponse",
+      "severity": "mineure",
+      "locations": [{"file": "src/server.js", "line": 22}, {"file": "src/server.js", "line": 41}, {"file": "src/server.js", "line": 47}, {"file": "src/utils/mail.js", "line": 20}],
+      "evidence": "app.use(morgan(\"dev\")); console.log(\"Nouveau compte :\", JSON.stringify(utilisateur)); res.status(500).json({ erreur: err.message, pile: err.stack })",
+      "impact": "Une ligne de log par requête en format coloré dev, et dump JSON des comptes créés (données personnelles) : volume de logs et stockage inutiles ; la pile d'erreur alourdit aussi les réponses.",
+      "fix": "morgan(\"combined\") conditionné par NODE_ENV (ou skip des 2xx), supprimer le console.log de mail.js, ne pas renvoyer err.stack.",
+      "reference": "GreenIT BP 'limiter les logs'"
+    },
+    {
+      "id": "GREEN-11",
+      "title": "Logo d'e-mail distant sans dimensions optimisées ni alt",
+      "severity": "mineure",
+      "locations": [{"file": "src/templates/confirmation.html", "line": 10}],
+      "evidence": "<img src=\"https://reservsalles.villebrune.example/img/logo-mairie.png\" width=\"180\">",
+      "impact": "Logo PNG chargé à chaque ouverture de mail, taille inconnue (non présent dans le dépôt), sans attribut height ni alt ; l'absence de lazy-loading est sans objet en e-mail.",
+      "fix": "Servir un logo optimisé (SVG ou PNG/WebP compressé < 10 Ko à 2x), avec height et alt.",
+      "reference": "RGESN 4.x"
+    },
+    {
+      "id": "GREEN-12",
+      "title": "Fichiers d'export générés dans le dépôt et servis en listing statique",
+      "severity": "mineure",
+      "locations": [{"file": "src/server.js", "line": 28}],
+      "evidence": "app.use(\"/exports\", express.static(...), serveIndex(...))",
+      "impact": "Chaque export (CSV + ZIP) est conservé indéfiniment et téléchargeable sans Cache-Control maîtrisé ni purge : stockage cumulatif inutile.",
+      "fix": "Supprimer les exports après téléchargement ou via une purge planifiée ; ne pas exposer le répertoire.",
+      "reference": "RGESN 6.x"
+    }
+  ],
+  "discarded": [
+    {"rule": "img-no-lazy", "file": "src/templates/confirmation.html", "reason": "Image d'e-mail HTML : loading=\"lazy\" n'a pas de sens dans un client de messagerie ; conservé seulement comme constat mineur d'optimisation du logo (GREEN-11)."},
+    {"rule": "select-star", "file": "src/routes/reservations.js", "reason": "Lecture par id (table réduite, une ligne) : impact négligeable, regroupé dans GREEN-09."}
+  ]
+}

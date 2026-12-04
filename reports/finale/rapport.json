@@ -1,0 +1,939 @@
+{
+  "repo": "finale",
+  "run": {
+    "model": "sonnet",
+    "commit": "b2d17d7",
+    "source": "https://github.com/RoxaneGall/audit-finale",
+    "seconds": 62
+  },
+  "global_score": 17,
+  "grade": "E",
+  "inventory": {
+    "files": 20,
+    "by_ext": {
+      ".js": 5,
+      ".env": 1,
+      ".json": 1,
+      ".gitignore": 1,
+      ".gitattributes": 1,
+      ".md": 1,
+      ".svg": 1,
+      ".png": 4,
+      ".css": 1,
+      ".ejs": 4
+    },
+    "total_bytes": 6664299,
+    "heaviest": [
+      {
+        "file": "public/img/campus.png",
+        "kb": 3329
+      },
+      {
+        "file": "public/img/avatars/membre-2.png",
+        "kb": 1249
+      },
+      {
+        "file": "public/img/avatars/membre-1.png",
+        "kb": 1079
+      },
+      {
+        "file": "public/img/avatars/membre-3.png",
+        "kb": 840
+      },
+      {
+        "file": "routes/trajets.js",
+        "kb": 2
+      },
+      {
+        "file": "views/index.ejs",
+        "kb": 2
+      },
+      {
+        "file": "routes/compte.js",
+        "kb": 1
+      },
+      {
+        "file": "views/trajet.ejs",
+        "kb": 1
+      },
+      {
+        "file": "public/css/style.css",
+        "kb": 1
+      },
+      {
+        "file": "views/partials/entete.ejs",
+        "kb": 1
+      }
+    ],
+    "npm_dependencies": 7,
+    "stack": [
+      "node (express)"
+    ],
+    "languages": [
+      "javascript"
+    ]
+  },
+  "axes": {
+    "a11y": {
+      "axis": "a11y",
+      "summary": "Le site a de bonnes bases (main/header/footer, labels des formulaires, alt de la bannière) mais cumule des défauts bloquants : focus clavier supprimé partout, bouton « Réserver » qui est un lien href=\"#\" avec onclick, état des places uniquement visuel (couleur), icônes de navigation sans nom accessible. Plusieurs contrastes sont sous 4.5:1 et le message d'erreur est vide.",
+      "score": 42,
+      "findings": [
+        {
+          "id": "A11Y-01",
+          "title": "Indicateur de focus supprimé sur tous les liens et boutons",
+          "severity": "critique",
+          "locations": [
+            {
+              "file": "public/css/style.css",
+              "line": 73
+            }
+          ],
+          "evidence": "button:focus,\n.bouton:focus,\na:focus {\n  outline: 0;\n}",
+          "impact": "Aucun style :focus-visible de remplacement : un utilisateur au clavier ne voit plus où il se trouve sur toute la navigation, la recherche, la connexion et la réservation.",
+          "fix": "Supprimer la règle, ou la remplacer par :\nbutton:focus-visible, .bouton:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 3px solid #1a237e; outline-offset: 2px; }",
+          "reference": "WCAG 2.4.7 / 1.4.11 ; RGAA 10.7"
+        },
+        {
+          "id": "A11Y-02",
+          "title": "Places disponibles indiquées uniquement par la couleur, sans alternative textuelle",
+          "severity": "majeure",
+          "locations": [
+            {
+              "file": "views/trajet.ejs",
+              "line": 8
+            },
+            {
+              "file": "public/css/style.css",
+              "line": 57
+            },
+            {
+              "file": "public/js/carte.js",
+              "line": 12
+            }
+          ],
+          "evidence": "<span class=\"<%= i < trajet.places ? 'place libre' : 'place prise' %>\"></span>",
+          "impact": "Des <span> vides distinguent libre (vert #4caf50) et prise (rouge #e53935) : invisible pour les lecteurs d'écran, indiscernable pour les daltoniens (rouge/vert). Les mises à jour dynamiques ne sont pas annoncées.",
+          "fix": "Ajouter un texte : <p id=\"places-texte\" role=\"status\"><%= trajet.places %> place(s) libre(s) sur 4</p>, marquer les pastilles aria-hidden=\"true\", et différencier par forme/icône en plus de la couleur. Mettre à jour le texte dans carte.js.",
+          "reference": "WCAG 1.4.1 / 1.1.1 / 4.1.3 ; RGAA 3.1, 1.1"
+        },
+        {
+          "id": "A11Y-03",
+          "title": "Bouton « Réserver » : lien href=\"#\" avec onclick et return false",
+          "severity": "majeure",
+          "locations": [
+            {
+              "file": "views/trajet.ejs",
+              "line": 14
+            },
+            {
+              "file": "public/js/carte.js",
+              "line": 17
+            }
+          ],
+          "evidence": "<a href=\"#\" class=\"bouton\" onclick=\"reserver(<%= trajet.id %>); return false;\">Réserver</a>",
+          "impact": "Action déclenchée par un lien : rôle sémantique erroné pour les lecteurs d'écran (lien annoncé, pas bouton), pas d'activation à la barre d'espace. Le résultat est un location.reload() sans annonce du succès ou de l'échec. Reste utilisable au Entrée, d'où la sévérité majeure et non critique.",
+          "fix": "<button type=\"button\" class=\"bouton\" data-reserver=\"<%= trajet.id %>\">Réserver</button>\nPuis addEventListener dans carte.js, et annoncer le résultat dans une zone <div role=\"status\" aria-live=\"polite\">.",
+          "reference": "WCAG 4.1.2 / 2.1.1 / 4.1.3 ; RGAA 7.1, 7.3"
+        },
+        {
+          "id": "A11Y-04",
+          "title": "Icônes de navigation sans nom accessible",
+          "severity": "majeure",
+          "locations": [
+            {
+              "file": "views/partials/entete.ejs",
+              "line": 16
+            },
+            {
+              "file": "views/partials/entete.ejs",
+              "line": 17
+            }
+          ],
+          "evidence": "<a href=\"/\"><i class=\"fa-solid fa-car\"></i></a>\n<a href=\"/compte\"><i class=\"fa-solid fa-user\"></i></a>",
+          "impact": "Liens vides pour les technologies d'assistance : impossible de savoir où ils mènent.",
+          "fix": "<a href=\"/\" aria-label=\"Trajets\"><i class=\"fa-solid fa-car\" aria-hidden=\"true\"></i></a>\n<a href=\"/compte\" aria-label=\"Mon compte\"><i class=\"fa-solid fa-user\" aria-hidden=\"true\"></i></a>",
+          "reference": "WCAG 2.4.4 / 4.1.2 ; RGAA 6.1, 6.2"
+        },
+        {
+          "id": "A11Y-05",
+          "title": "Champs de recherche sans label (ville et filtre)",
+          "severity": "majeure",
+          "locations": [
+            {
+              "file": "views/index.ejs",
+              "line": 9
+            },
+            {
+              "file": "views/index.ejs",
+              "line": 10
+            }
+          ],
+          "evidence": "<input type=\"text\" name=\"ville\" value=\"<%= ville %>\" placeholder=\"Ville de départ\">\n<select name=\"filtre\">",
+          "impact": "Le placeholder disparaît à la saisie et n'est pas un label fiable ; le select n'a aucun nom accessible.",
+          "fix": "<label for=\"ville\">Ville de départ</label><input type=\"text\" id=\"ville\" name=\"ville\" autocomplete=\"address-level2\">\n<label for=\"filtre\">Filtrer</label><select id=\"filtre\" name=\"filtre\">",
+          "reference": "WCAG 1.3.1 / 3.3.2 / 4.1.2 ; RGAA 11.1"
+        },
+        {
+          "id": "A11Y-06",
+          "title": "Message d'erreur vide, non annoncé et purement visuel",
+          "severity": "majeure",
+          "locations": [
+            {
+              "file": "views/index.ejs",
+              "line": 19
+            },
+            {
+              "file": "public/css/style.css",
+              "line": 79
+            }
+          ],
+          "evidence": "<p class=\"message-erreur\"></p>   /* height: 4px; background: #e53935 */",
+          "impact": "L'erreur n'est qu'un trait rouge de 4 px sans texte ni role=\"alert\" : invisible pour les lecteurs d'écran, incompréhensible pour les autres.",
+          "fix": "<p class=\"message-erreur\" role=\"alert\"><%= erreur %></p> avec un texte explicite, un style lisible (couleur de texte contrastée, pas seulement une barre).",
+          "reference": "WCAG 3.3.1 / 4.1.3 ; RGAA 11.10, 11.11"
+        },
+        {
+          "id": "A11Y-07",
+          "title": "Contraste insuffisant : texte secondaire gris clair",
+          "severity": "majeure",
+          "locations": [
+            {
+              "file": "public/css/style.css",
+              "line": 44
+            }
+          ],
+          "evidence": ".details { color: #a8a8a8; font-size: 0.8rem; } /* sur fond blanc */",
+          "impact": "Ratio ≈ 2.38:1 (min 4.5:1) sur du petit texte portant date, prix, conducteur et téléphone.",
+          "fix": "color: #595959; (≈ 7:1 sur blanc)",
+          "reference": "WCAG 1.4.3 ; RGAA 3.2"
+        },
+        {
+          "id": "A11Y-08",
+          "title": "Contraste insuffisant : bouton blanc sur vert clair",
+          "severity": "majeure",
+          "locations": [
+            {
+              "file": "public/css/style.css",
+              "line": 65
+            }
+          ],
+          "evidence": ".bouton { background: #8bc34a; color: #fff; }",
+          "impact": "Ratio ≈ 2.10:1 (min 4.5:1) sur le bouton d'action principal « Réserver ».",
+          "fix": "background: #2e7d32; color: #fff; (≈ 5.1:1)",
+          "reference": "WCAG 1.4.3 ; RGAA 3.2"
+        },
+        {
+          "id": "A11Y-09",
+          "title": "<html> sans attribut lang",
+          "severity": "majeure",
+          "locations": [
+            {
+              "file": "views/partials/entete.ejs",
+              "line": 2
+            }
+          ],
+          "evidence": "<html>",
+          "impact": "Les lecteurs d'écran ne savent pas que le contenu est en français (prononciation incorrecte).",
+          "fix": "<html lang=\"fr\">",
+          "reference": "WCAG 3.1.1 ; RGAA 8.3"
+        },
+        {
+          "id": "A11Y-10",
+          "title": "iframe OpenStreetMap sans titre",
+          "severity": "majeure",
+          "locations": [
+            {
+              "file": "views/trajet.ejs",
+              "line": 16
+            }
+          ],
+          "evidence": "<iframe src=\"https://www.openstreetmap.org/export/embed.html?bbox=...\" width=\"100%\" height=\"300\"></iframe>",
+          "impact": "Cadre sans nom accessible, annoncé comme « frame » sans contexte.",
+          "fix": "<iframe title=\"Carte du lieu de rendez-vous\" ...></iframe>",
+          "reference": "WCAG 4.1.2 / 2.4.1 ; RGAA 2.1, 2.2"
+        },
+        {
+          "id": "A11Y-11",
+          "title": "Hiérarchie des titres : saut h1 → h3 et h2 hors contexte",
+          "severity": "mineure",
+          "locations": [
+            {
+              "file": "views/index.ejs",
+              "line": 27
+            },
+            {
+              "file": "views/index.ejs",
+              "line": 35
+            }
+          ],
+          "evidence": "<h1>Partagez la route…</h1> … <h3><%= t.depart %> → … </h3> … <h2>Se connecter</h2>",
+          "impact": "Les titres de trajets sont en h3 sans h2 parent ; la liste des trajets n'a pas de titre de section.",
+          "fix": "Ajouter <h2>Trajets disponibles</h2> avant la liste (ou passer les trajets en h2) ; conserver h2 pour « Se connecter ».",
+          "reference": "WCAG 1.3.1 / 2.4.6 ; RGAA 9.1"
+        },
+        {
+          "id": "A11Y-12",
+          "title": "Titre de page identique sur toutes les pages et liens « Voir » génériques",
+          "severity": "mineure",
+          "locations": [
+            {
+              "file": "views/partials/entete.ejs",
+              "line": 6
+            },
+            {
+              "file": "views/index.ejs",
+              "line": 29
+            }
+          ],
+          "evidence": "<title>Covoit'Campus</title> ; <a href=\"/trajet/<%= t.id %>\">Voir</a>",
+          "impact": "Le titre ne distingue pas les pages (accueil, trajet) ; vingt liens « Voir » identiques n'ont pas d'intitulé contextuel.",
+          "fix": "Passer le titre en variable (<title><%= titre %> – Covoit'Campus</title>) ; lien : <a href=\"...\">Voir<span class=\"sr-only\"> le trajet <%= t.depart %> → <%= t.arrivee %></span></a>",
+          "reference": "WCAG 2.4.2 / 2.4.4 ; RGAA 8.5, 6.1"
+        },
+        {
+          "id": "A11Y-13",
+          "title": "Formulaire de commentaire : pas de lien de retour sur les erreurs, champs sans required ; carte Leaflet de fond vide",
+          "severity": "mineure",
+          "locations": [
+            {
+              "file": "views/trajet.ejs",
+              "line": 28
+            },
+            {
+              "file": "views/partials/entete.ejs",
+              "line": 20
+            }
+          ],
+          "evidence": "<input type=\"text\" id=\"auteur\" name=\"auteur\">  /  <div id=\"carte-fond\" class=\"carte-fond\"></div>",
+          "impact": "Champs obligatoires non signalés (required/aria-required) ; conteneur de carte vide ajouté à chaque page (masqué en CSS par display:none, donc sans impact lecteur d'écran mais inutile).",
+          "fix": "Ajouter required et une mention « champ obligatoire » ; supprimer #carte-fond s'il est inutilisé.",
+          "reference": "WCAG 3.3.2 ; RGAA 11.10"
+        },
+        {
+          "id": "A11Y-14",
+          "title": "Pas de prefers-reduced-motion ni de lien d'évitement ; police 0.75-0.8rem",
+          "severity": "mineure",
+          "locations": [
+            {
+              "file": "public/css/style.css",
+              "line": 87
+            },
+            {
+              "file": "views/partials/entete.ejs",
+              "line": 13
+            }
+          ],
+          "evidence": ".pied { font-size: 0.75rem; }  /  <header class=\"entete\"> sans lien « Aller au contenu »",
+          "impact": "Pas de lien d'évitement avant la navigation ; texte très petit (12 px). Aucune animation détectée, donc reduced-motion sans effet actuel.",
+          "fix": "Ajouter <a class=\"skip\" href=\"#contenu\">Aller au contenu</a> en début de body et id=\"contenu\" sur <main> ; relever les tailles à ≥ 0.875rem.",
+          "reference": "WCAG 2.4.1 / 1.4.4 ; RGAA 12.7"
+        },
+        {
+          "id": "A11Y-15",
+          "title": "Avatars des trajets sans attribut alt",
+          "severity": "mineure",
+          "locations": [
+            {
+              "file": "views/index.ejs",
+              "line": 25
+            }
+          ],
+          "evidence": "<img src=\"/public/img/avatars/<%= t.avatar %>\" class=\"avatar\">",
+          "impact": "Sans alt, certains lecteurs d'écran annoncent le nom du fichier. L'image est décorative (le prénom est dans le texte adjacent) ; elle devrait porter alt=\"\". Classée mineure car l'information n'est pas perdue.",
+          "fix": "<img src=\"...\" class=\"avatar\" alt=\"\">",
+          "reference": "WCAG 1.1.1 ; RGAA 1.2"
+        }
+      ],
+      "discarded": [
+        {
+          "rule": "outline-none",
+          "file": "public/css/style.css",
+          "reason": "Piste confirmée (A11Y-01), pas un faux positif."
+        },
+        {
+          "rule": "alt-bannière",
+          "file": "views/index.ejs",
+          "reason": "L'image campus.png a un alt pertinent."
+        },
+        {
+          "rule": "alt-avatar-grand",
+          "file": "views/trajet.ejs",
+          "reason": "alt=\"\" correct : image décorative."
+        },
+        {
+          "rule": "zoom",
+          "file": "views/partials/entete.ejs",
+          "reason": "Viewport sans user-scalable=no : zoom non bloqué."
+        },
+        {
+          "rule": "labels-connexion/commentaire",
+          "file": "views/index.ejs",
+          "reason": "Les champs e-mail, mot de passe, auteur et texte ont un label for/id correct."
+        }
+      ]
+    },
+    "securite": {
+      "axis": "securite",
+      "summary": "Le dépôt présente plusieurs failles critiques exploitables sans authentification : exécution de code à distance via eval sur un paramètre d'URL, injection SQL, XSS stocké, et exposition HTTP de tout le dépôt (.env, base SQLite, code) via express.static(__dirname). Les secrets (clé d'API, secret de session) sont commités et la gestion des comptes est faible (SHA1 sans sel, IDOR, cookies non durcis, pas de CSRF, dépendances obsolètes avec CVE).",
+      "score": 3,
+      "findings": [
+        {
+          "id": "SEC-01",
+          "title": "Exécution de code à distance via eval() sur le paramètre ?filtre",
+          "severity": "critique",
+          "locations": [
+            {
+              "file": "routes/trajets.js",
+              "line": 23
+            },
+            {
+              "file": "views/index.ejs",
+              "line": 10
+            }
+          ],
+          "evidence": "liste = lignes.filter(function (trajet) { return eval(req.query.filtre); });",
+          "impact": "Un attaquant anonyme envoie GET /?filtre=require('child_process').execSync('...') (ou process.mainModule.require) et exécute des commandes arbitraires sur le serveur, lit .env et la base.",
+          "fix": "Supprimer eval ; mapper des filtres nommés côté serveur : const FILTRES = { 'prix3': t => t.prix <= 3, 'places2': t => t.places >= 2 }; const f = FILTRES[req.query.filtre]; if (f) liste = lignes.filter(f); et mettre ces clés dans les <option value> du formulaire.",
+          "reference": "OWASP A03 / CWE-95"
+        },
+        {
+          "id": "SEC-02",
+          "title": "XSS stocké dans les commentaires (sortie EJS non échappée)",
+          "severity": "critique",
+          "locations": [
+            {
+              "file": "views/trajet.ejs",
+              "line": 22
+            },
+            {
+              "file": "routes/trajets.js",
+              "line": 44
+            }
+          ],
+          "evidence": "<p><%- c.texte %></p>  (texte issu de req.body.texte, inséré sans filtrage, sans authentification)",
+          "impact": "Un attaquant poste <script>…</script> en commentaire ; il s'exécute chez tous les visiteurs du trajet et, les cookies de session n'étant pas HttpOnly, vole leur session.",
+          "fix": "Utiliser l'échappement : <p><%= c.texte %></p> ; limiter la longueur et exiger une session pour poster.",
+          "reference": "OWASP A03 / CWE-79"
+        },
+        {
+          "id": "SEC-03",
+          "title": "Injection SQL par concaténation du paramètre ?ville",
+          "severity": "critique",
+          "locations": [
+            {
+              "file": "routes/trajets.js",
+              "line": 17
+            }
+          ],
+          "evidence": "\"WHERE t.depart LIKE '%\" + ville + \"%' ORDER BY t.date\"  (ville = req.query.ville)",
+          "impact": "GET /?ville=' UNION SELECT id,email,mot_de_passe,jeton_reinit,... FROM membres-- permet d'extraire les hachés de mots de passe, jetons de réinitialisation et toutes les données de la base, sans authentification.",
+          "fix": "db.all(\"SELECT t.*, m.prenom, m.telephone, m.avatar FROM trajets t JOIN membres m ON m.id = t.conducteur_id WHERE t.depart LIKE ? ORDER BY t.date\", ['%' + ville + '%'], cb);",
+          "reference": "OWASP A03 / CWE-89"
+        },
+        {
+          "id": "SEC-04",
+          "title": "Tout le dépôt servi statiquement (.env, covoit.db, code source)",
+          "severity": "critique",
+          "locations": [
+            {
+              "file": "server.js",
+              "line": 12
+            }
+          ],
+          "evidence": "app.use(express.static(__dirname));",
+          "impact": "Un visiteur télécharge http://hote:8080/.env (clé d'API, secret de session), /covoit.db (tous les membres et hachés) et /server.js sans prérequis ; le secret de session permet ensuite de forger des cookies.",
+          "fix": "Ne servir que le dossier public : app.use('/public', express.static(path.join(__dirname, 'public'))); et déplacer covoit.db hors de la racine web.",
+          "reference": "OWASP A05 / CWE-538, CWE-552"
+        },
+        {
+          "id": "SEC-05",
+          "title": "Secrets commités : .env versionné, clé d'API et secret de session en dur",
+          "severity": "critique",
+          "locations": [
+            {
+              "file": "server.js",
+              "line": 14
+            }
+          ],
+          "evidence": "GEOCODAGE_CLE=gk_live_7Hq2…(masqué) ; SESSION_SECRET=covoit-b…(masqué), repris en valeur par défaut dans server.js ; .gitignore ne contient que node_modules/",
+          "impact": "Toute personne ayant accès au dépôt (ou à l'historique git) réutilise la clé de géocodage live et forge des cookies de session signés pour usurper n'importe quel membre.",
+          "fix": "Révoquer/régénérer la clé et le secret, ajouter .env au .gitignore, retirer le fichier de l'historique (git filter-repo), fournir un .env.example, et faire échouer le démarrage si SESSION_SECRET est absent (supprimer le fallback).",
+          "reference": "OWASP A02 / CWE-798, CWE-540"
+        },
+        {
+          "id": "SEC-06",
+          "title": "Aucune protection CSRF sur les actions POST",
+          "severity": "majeure",
+          "locations": [
+            {
+              "file": "routes/compte.js",
+              "line": 27
+            },
+            {
+              "file": "routes/trajets.js",
+              "line": 44
+            },
+            {
+              "file": "server.js",
+              "line": 13
+            }
+          ],
+          "evidence": "Routes POST (profil, commentaire, mot-de-passe-oublie) sans jeton CSRF et cookie sans SameSite",
+          "impact": "Un site tiers fait soumettre au navigateur d'un membre connecté un formulaire modifiant son profil ou postant des commentaires malveillants.",
+          "fix": "Cookie SameSite=Lax/Strict au minimum, et jeton CSRF (csrf-csrf ou équivalent) dans chaque formulaire.",
+          "reference": "OWASP A01 / CWE-352"
+        },
+        {
+          "id": "SEC-07",
+          "title": "Session faible : cookie sans HttpOnly/Secure/SameSite, objet membre complet stocké",
+          "severity": "majeure",
+          "locations": [
+            {
+              "file": "server.js",
+              "line": 13
+            },
+            {
+              "file": "routes/compte.js",
+              "line": 16
+            }
+          ],
+          "evidence": "cookie: { secure: false, httpOnly: false }, saveUninitialized: true ; req.session.membre = membre (ligne SELECT * incluant mot_de_passe et jeton_reinit)",
+          "impact": "Le cookie est lisible par un script (exploitation du XSS SEC-04) et transmis en clair ; la session contient le haché du mot de passe et le jeton de réinitialisation ; pas de régénération d'ID à la connexion (fixation de session).",
+          "fix": "cookie: { httpOnly: true, secure: true, sameSite: 'lax' }, saveUninitialized: false, resave: false ; req.session.regenerate(...) puis ne stocker que { id, prenom } ; activer app.set('trust proxy', 1) derrière un proxy.",
+          "reference": "OWASP A07 / CWE-1004, CWE-614, CWE-384"
+        },
+        {
+          "id": "SEC-08",
+          "title": "Données personnelles (téléphone) exposées aux anonymes et e-mail sélectionné",
+          "severity": "majeure",
+          "locations": [
+            {
+              "file": "views/index.ejs",
+              "line": 28
+            },
+            {
+              "file": "routes/trajets.js",
+              "line": 17
+            }
+          ],
+          "evidence": "<%= t.prenom %> · <%= t.telephone %> ; SELECT ... m.telephone, m.email ...",
+          "impact": "N'importe quel visiteur non connecté moissonne les numéros de téléphone des conducteurs (scraping, démarchage, harcèlement) ; RGPD non respecté.",
+          "fix": "N'afficher le téléphone qu'aux membres connectés (ou sur demande de réservation) et ne pas sélectionner l'e-mail inutilement.",
+          "reference": "OWASP A01 / CWE-359 / RGPD art. 5"
+        },
+        {
+          "id": "SEC-09",
+          "title": "IDOR : modification du profil de n'importe quel membre",
+          "severity": "majeure",
+          "locations": [
+            {
+              "file": "routes/compte.js",
+              "line": 27
+            }
+          ],
+          "evidence": "if (!req.session.membre) return res.redirect(\"/\"); db.run(\"UPDATE membres SET prenom = ?, telephone = ? WHERE id = ?\", [..., req.params.id])",
+          "impact": "Un membre connecté POST /compte/<autre id>/profil et modifie nom et téléphone d'un autre utilisateur (usurpation, harcèlement).",
+          "fix": "Ignorer req.params.id et utiliser req.session.membre.id dans la clause WHERE.",
+          "reference": "OWASP A01 / CWE-639"
+        },
+        {
+          "id": "SEC-10",
+          "title": "Mots de passe hachés en SHA-1 sans sel",
+          "severity": "majeure",
+          "locations": [
+            {
+              "file": "routes/compte.js",
+              "line": 8
+            }
+          ],
+          "evidence": "return crypto.createHash(\"sha1\").update(mdp).digest(\"hex\");",
+          "impact": "Combiné à SEC-02/SEC-03, les hachés fuités sont cassés en quelques secondes par rainbow tables ou GPU, exposant les comptes (et mots de passe réutilisés).",
+          "fix": "Utiliser bcrypt/argon2 : const hash = await bcrypt.hash(mdp, 12); bcrypt.compare(mdp, hash). Migrer les hachés existants à la prochaine connexion.",
+          "reference": "OWASP A02 / CWE-916, CWE-328"
+        },
+        {
+          "id": "SEC-11",
+          "title": "Dépendances obsolètes avec vulnérabilités connues",
+          "severity": "majeure",
+          "locations": [
+            {
+              "file": "package.json",
+              "line": 10
+            }
+          ],
+          "evidence": "axios 0.27.2, ejs 3.1.6, express 4.17.1, express-session 1.17.0, moment 2.29.3, sqlite3 5.0.2, dotenv 16.0.0",
+          "impact": "ejs 3.1.6 : CVE-2022-29078 (injection de template/RCE via options), moment 2.29.3 : CVE-2022-31129 (ReDoS), axios 0.27.2 : CVE-2023-45857 (fuite XSRF), express 4.17.1 et express-session anciens (CVE de dépendances transitives type qs/body-parser/cookie) ; npm audit à confirmer.",
+          "fix": "Mettre à jour (ejs ≥3.1.10, axios ≥1.7, express 4.21+, moment ≥2.30.1, express-session ≥1.18, sqlite3 récent), commiter le lockfile et lancer npm audit en CI.",
+          "reference": "OWASP A06 / CWE-1104"
+        },
+        {
+          "id": "SEC-12",
+          "title": "En-têtes de sécurité absents et ressources CDN sans SRI",
+          "severity": "mineure",
+          "locations": [
+            {
+              "file": "server.js",
+              "line": 8
+            },
+            {
+              "file": "views/partials/entete.ejs",
+              "line": 7
+            },
+            {
+              "file": "views/partials/entete.ejs",
+              "line": 8
+            },
+            {
+              "file": "views/partials/entete.ejs",
+              "line": 10
+            }
+          ],
+          "evidence": "Pas de helmet/CSP/HSTS ; <script src=\"https://unpkg.com/leaflet@1.9.4/dist/leaflet.js\"> sans integrity ; iframe OSM sans sandbox",
+          "impact": "Sans CSP, un XSS s'exécute sans frein ; un CDN compromis injecte du script sans détection ; X-Powered-By expose Express.",
+          "fix": "app.use(helmet()) avec CSP adaptée ; ajouter integrity=\"sha384-…\" crossorigin sur leaflet/font-awesome ; app.disable('x-powered-by').",
+          "reference": "OWASP A05 / CWE-693, CWE-829"
+        },
+        {
+          "id": "SEC-13",
+          "title": "Réinitialisation de mot de passe avec jeton prévisible, sans limitation de débit",
+          "severity": "mineure",
+          "locations": [
+            {
+              "file": "routes/compte.js",
+              "line": 22
+            },
+            {
+              "file": "routes/compte.js",
+              "line": 11
+            }
+          ],
+          "evidence": "const jeton = Math.random().toString(36).slice(2, 10);",
+          "impact": "Jeton de 8 caractères issu d'un PRNG non cryptographique, sans expiration ; si le flux est complété, il est devinable. Login et reset sans rate limiting : force brute possible.",
+          "fix": "crypto.randomBytes(32).toString('hex'), stocker son haché avec une date d'expiration, ajouter express-rate-limit sur /compte/connexion et /mot-de-passe-oublie.",
+          "reference": "OWASP A07 / CWE-338, CWE-307"
+        },
+        {
+          "id": "SEC-14",
+          "title": "Pas de lockfile",
+          "severity": "mineure",
+          "locations": [
+            {
+              "file": "package.json",
+              "line": null
+            }
+          ],
+          "evidence": "Aucun package-lock.json dans le dépôt",
+          "impact": "Les dépendances transitives ne sont pas figées : build non reproductible et risque d'installer une version compromise.",
+          "fix": "Commiter package-lock.json et utiliser npm ci en déploiement.",
+          "reference": "OWASP A06 / CWE-1104"
+        }
+      ],
+      "discarded": [
+        {
+          "rule": "ssrf (axios.get process.env.GEOCODAGE_URL)",
+          "file": "routes/trajets.js",
+          "reason": "URL issue de la configuration serveur, le paramètre utilisateur ne va que dans les params de requête vers un hôte fixe."
+        },
+        {
+          "rule": "xss (<%= %> dans index.ejs / trajet.ejs)",
+          "file": "views/index.ejs",
+          "reason": "Les sorties <%= %> sont échappées par EJS ; seul <%- c.texte %> est vulnérable (SEC-04)."
+        },
+        {
+          "rule": "sql-injection (requêtes avec ?)",
+          "file": "routes/compte.js",
+          "reason": "Requêtes paramétrées ; seule la concaténation de trajets.js:17 est vulnérable."
+        }
+      ]
+    },
+    "green": {
+      "axis": "green",
+      "summary": "Le site est pénalisé par ~6,5 Mo d'images PNG non optimisées (dont une de 3,3 Mo chargée sur la page d'accueil), un polling toutes les 2 s et un appel de géocodage externe séquentiel par trajet à chaque affichage de la liste. Aucun cache, aucune compression et tout le dépôt est servi en statique ; plusieurs bibliothèques sont chargées pour un usage trivial.",
+      "score": 5,
+      "findings": [
+        {
+          "id": "GREEN-01",
+          "title": "Avatars PNG de 0,8 à 1,2 Mo affichés en petites vignettes",
+          "severity": "critique",
+          "locations": [
+            {
+              "file": "public/img/avatars/membre-1.png",
+              "line": null
+            },
+            {
+              "file": "public/img/avatars/membre-2.png",
+              "line": null
+            },
+            {
+              "file": "public/img/avatars/membre-3.png",
+              "line": null
+            },
+            {
+              "file": "views/index.ejs",
+              "line": 25
+            },
+            {
+              "file": "views/trajet.ejs",
+              "line": 4
+            }
+          ],
+          "evidence": "membre-1.png 1079 Ko, membre-2.png 1249 Ko, membre-3.png 840 Ko ; <img src=\"/public/img/avatars/<%= t.avatar %>\" class=\"avatar\">",
+          "impact": "Deux avatars dépassent 1 Mo, le troisième 840 Ko ; ~3,2 Mo au total pour des vignettes de quelques dizaines de pixels, rechargés pour chaque trajet listé.",
+          "fix": "Générer des versions 96x96 / 192x192 en WebP/AVIF (~3-10 Ko chacune, gain ≈ 3,1 Mo), ajouter width/height, loading=\"lazy\" et srcset ; stocker le nom du fichier optimisé en base.",
+          "reference": "RGESN 4.1 / GreenIT BP 29-31"
+        },
+        {
+          "id": "GREEN-02",
+          "title": "Image d'accroche campus.png de 3,3 Mo",
+          "severity": "critique",
+          "locations": [
+            {
+              "file": "public/img/campus.png",
+              "line": null
+            },
+            {
+              "file": "views/index.ejs",
+              "line": 4
+            }
+          ],
+          "evidence": "<img src=\"/public/img/campus.png\" ...> — 3329 Ko, PNG, sans width/height, srcset ni lazy",
+          "impact": "Image > 1 Mo chargée à chaque visite de la page d'accueil : ~3,3 Mo de transfert par page vue, très pénalisant sur mobile.",
+          "fix": "Redimensionner (≤ 1600 px) et convertir en AVIF/WebP (~100-200 Ko, gain ≈ 3,1 Mo, -95 %) : <picture><source srcset=\"/public/img/campus.avif\" type=\"image/avif\"><source srcset=\"/public/img/campus.webp\" type=\"image/webp\"><img src=\"/public/img/campus.jpg\" width=\"1600\" height=\"600\" alt=\"...\"></picture>",
+          "reference": "RGESN 4.1 / GreenIT BP 29-31"
+        },
+        {
+          "id": "GREEN-03",
+          "title": "Polling fetch toutes les 2 secondes",
+          "severity": "critique",
+          "locations": [
+            {
+              "file": "public/js/carte.js",
+              "line": 7
+            }
+          ],
+          "evidence": "setInterval(function () { fetch(\"/api/places/\" + zonePlaces.dataset.trajet) ... }, 2000);",
+          "impact": "Polling < 10 s : 30 requêtes HTTP + 30 requêtes SQL par minute et par onglet ouvert, sans arrêt même onglet masqué (1800 requêtes/heure/utilisateur).",
+          "fix": "Supprimer le polling (le nombre de places ne change qu'à la réservation, déjà suivie d'un reload) ou passer en SSE/WebSocket ; à défaut intervalle ≥ 60 s et pause via document.visibilityState : if (document.hidden) return;",
+          "reference": "RGESN 6.2 / GreenIT BP 3"
+        },
+        {
+          "id": "GREEN-04",
+          "title": "Moment.js utilisé pour un seul formatage de date",
+          "severity": "majeure",
+          "locations": [
+            {
+              "file": "routes/trajets.js",
+              "line": 3
+            },
+            {
+              "file": "routes/trajets.js",
+              "line": 27
+            },
+            {
+              "file": "package.json",
+              "line": 15
+            }
+          ],
+          "evidence": "moment(trajet.date).format(\"dddd D MMMM [à] HH[h]mm\")",
+          "impact": "Bibliothèque lourde (~290 Ko installée avec locales, en maintenance) pour une seule utilisation que l'API native couvre.",
+          "fix": "new Intl.DateTimeFormat('fr-FR', { weekday:'long', day:'numeric', month:'long', hour:'2-digit', minute:'2-digit' }).format(new Date(trajet.date)) puis npm uninstall moment.",
+          "reference": "RGESN 4.3 / GreenIT BP 56"
+        },
+        {
+          "id": "GREEN-05",
+          "title": "Géocodage externe séquentiel par trajet à chaque affichage de la liste (N+1 réseau)",
+          "severity": "majeure",
+          "locations": [
+            {
+              "file": "routes/trajets.js",
+              "line": 25
+            },
+            {
+              "file": "routes/trajets.js",
+              "line": 8
+            }
+          ],
+          "evidence": "for (const trajet of liste) { trajet.position = await coordonnees(trajet.depart); ... }",
+          "impact": "N appels HTTP sortants séquentiels par page vue, sans cache, pour des adresses identiques répétées ; latence et consommation serveur/réseau proportionnelles au nombre de trajets. De plus la position calculée n'est pas utilisée dans index.ejs.",
+          "fix": "Supprimer l'appel s'il est inutile, sinon géocoder une fois à la création du trajet et stocker lat/lon en base, ou mettre en cache (Map/LRU par adresse) ; au minimum dédoublonner les adresses et utiliser Promise.all.",
+          "reference": "RGESN 6.1 / GreenIT BP 35"
+        },
+        {
+          "id": "GREEN-06",
+          "title": "Aucune compression ni cache HTTP, et tout le dépôt servi en statique",
+          "severity": "majeure",
+          "locations": [
+            {
+              "file": "server.js",
+              "line": 12
+            }
+          ],
+          "evidence": "app.use(express.static(__dirname));  // pas de compression(), pas de maxAge/etag explicite",
+          "impact": "Le middleware compression est absent (HTML/CSS/JS/SVG transmis bruts) et aucun Cache-Control long n'est défini : les images lourdes sont revalidées/retéléchargées. Servir __dirname expose aussi node_modules, .env, la base et le code (impact sécurité et poids).",
+          "fix": "npm i compression ; app.use(compression()); app.use('/public', express.static(path.join(__dirname,'public'), { maxAge: '30d', immutable: true })); ne plus servir __dirname.",
+          "reference": "RGESN 4.4 / GreenIT BP 17-19"
+        },
+        {
+          "id": "GREEN-07",
+          "title": "Font Awesome complet chargé pour 2 icônes",
+          "severity": "majeure",
+          "locations": [
+            {
+              "file": "views/partials/entete.ejs",
+              "line": 8
+            }
+          ],
+          "evidence": "<link rel=\"stylesheet\" href=\"https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.css\"> ; usage : fa-car, fa-user",
+          "impact": "all.css (~100 Ko) plus les webfonts associées (solid/regular/brands, plusieurs dizaines de Ko chacune) pour seulement 2 icônes, et requêtes tierces supplémentaires (DNS/TLS) sur chaque page.",
+          "fix": "Remplacer par 2 SVG inline (≈ 1 Ko) dans entete.ejs.",
+          "reference": "RGESN 4.3 / GreenIT BP 24, 67"
+        },
+        {
+          "id": "GREEN-08",
+          "title": "Leaflet, carte de tuiles OSM et iframe chargés sur toutes les pages",
+          "severity": "mineure",
+          "locations": [
+            {
+              "file": "views/partials/entete.ejs",
+              "line": 7
+            },
+            {
+              "file": "views/partials/entete.ejs",
+              "line": 10
+            },
+            {
+              "file": "public/js/carte.js",
+              "line": 2
+            },
+            {
+              "file": "views/trajet.ejs",
+              "line": 22
+            }
+          ],
+          "evidence": "<script src=\"https://unpkg.com/leaflet@1.9.4/dist/leaflet.js\"></script> ; L.tileLayer(\"https://tile.openstreetmap.org/...\") ; <iframe src=\"https://www.openstreetmap.org/export/embed.html...\"> sans loading=\"lazy\"",
+          "impact": "Une carte décorative (fond) est chargée sur chaque page (~150 Ko de JS/CSS + tuiles), script bloquant sans defer, et la page trajet charge en plus une seconde carte via iframe non lazy.",
+          "fix": "Charger Leaflet seulement là où une carte est utile, ajouter defer, supprimer la carte de fond décorative ; ajouter loading=\"lazy\" à l'iframe.",
+          "reference": "RGESN 4.2 / GreenIT BP 28, 36"
+        },
+        {
+          "id": "GREEN-09",
+          "title": "SELECT * sur membres et commentaires",
+          "severity": "mineure",
+          "locations": [
+            {
+              "file": "routes/compte.js",
+              "line": 12
+            },
+            {
+              "file": "routes/trajets.js",
+              "line": 38
+            },
+            {
+              "file": "routes/trajets.js",
+              "line": 17
+            }
+          ],
+          "evidence": "SELECT * FROM commentaires WHERE trajet_id = ? ; SELECT * FROM membres WHERE email = ? AND ...",
+          "impact": "Colonnes inutiles lues et transférées (ex. hash du mot de passe, téléphone) ; t.* dans la liste.",
+          "fix": "Lister les colonnes nécessaires : SELECT auteur, texte FROM commentaires WHERE trajet_id = ?",
+          "reference": "RGESN 6.1 / GreenIT BP 59"
+        },
+        {
+          "id": "GREEN-10",
+          "title": "Axios pour un unique GET (fetch natif disponible)",
+          "severity": "mineure",
+          "locations": [
+            {
+              "file": "routes/trajets.js",
+              "line": 2
+            },
+            {
+              "file": "package.json",
+              "line": 10
+            }
+          ],
+          "evidence": "const { data } = await axios.get(process.env.GEOCODAGE_URL, { params: ... })",
+          "impact": "Dépendance supplémentaire (et ancienne, 0.27.2) pour une seule requête ; gain modeste côté serveur.",
+          "fix": "const r = await fetch(url + '?' + new URLSearchParams({ q: adresse, key })); const data = await r.json(); puis retirer axios.",
+          "reference": "RGESN 4.3"
+        },
+        {
+          "id": "GREEN-11",
+          "title": "Lazy-loading et dimensions absents sur les images",
+          "severity": "mineure",
+          "locations": [
+            {
+              "file": "views/index.ejs",
+              "line": 25
+            },
+            {
+              "file": "views/trajet.ejs",
+              "line": 4
+            }
+          ],
+          "evidence": "<img src=\"/public/img/avatars/<%= t.avatar %>\" class=\"avatar\">",
+          "impact": "Toutes les vignettes de la liste sont chargées d'emblée, même hors écran ; pas de width/height (décalages de mise en page).",
+          "fix": "Ajouter loading=\"lazy\" decoding=\"async\" width=\"48\" height=\"48\" aux avatars.",
+          "reference": "GreenIT BP 36"
+        },
+        {
+          "id": "GREEN-12",
+          "title": "console.log de démarrage",
+          "severity": "mineure",
+          "locations": [
+            {
+              "file": "server.js",
+              "line": 29
+            }
+          ],
+          "evidence": "console.log(\"Covoit'Campus démarré\");",
+          "impact": "Un seul log de démarrage, sans effet réel ; à remplacer par un logger à niveaux en production.",
+          "fix": "Utiliser un logger configurable (niveau via LOG_LEVEL).",
+          "reference": "GreenIT BP 83"
+        }
+      ],
+      "discarded": [
+        {
+          "rule": "console-log",
+          "file": "server.js",
+          "reason": "Conservé en mineur seulement : log unique au démarrage, non verbeux (GREEN-12)."
+        }
+      ]
+    }
+  },
+  "validation": {
+    "a11y": {
+      "locations": 25,
+      "invalid": 0,
+      "unverified": 0
+    },
+    "securite": {
+      "locations": 27,
+      "invalid": 3,
+      "unverified": 0
+    },
+    "green": {
+      "locations": 27,
+      "invalid": 0,
+      "unverified": 0
+    }
+  },
+  "agents": {
+    "a11y": {
+      "cost": 0.2238528,
+      "turns": 10,
+      "seconds": 49.217
+    },
+    "securite": {
+      "cost": 0.24839870000000003,
+      "turns": 16,
+      "seconds": 56.684
+    },
+    "green": {
+      "cost": 0.19894810000000002,
+      "turns": 8,
+      "seconds": 40.247
+    }
+  }
+}

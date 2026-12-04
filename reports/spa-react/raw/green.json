@@ -1,0 +1,173 @@
+{
+  "axis": "green",
+  "summary": "Le site est très peu sobre : 11 Mo d'images PNG de bandeau chargées d'un coup, un useEffect sans dépendances qui relance l'appel /evenements à chaque rendu (boucle infinie de requêtes), un polling à 5 s, et un bundle de ~950 Ko (jQuery, Moment, Lodash, Bootstrap JS, FontAwesome complet, Chart.js complet). Trois trackers tiers et 3 familles de polices (≈ 20 graisses) alourdissent encore chaque page.",
+  "score": 0,
+  "findings": [
+    {
+      "id": "GREEN-01",
+      "title": "Images de bandeau PNG de 3,2 à 3,9 Mo chacune (11 Mo au total)",
+      "severity": "critique",
+      "locations": [
+        {"file": "public/img/bandeau-1.png"},
+        {"file": "public/img/bandeau-2.png"},
+        {"file": "public/img/bandeau-3.png"},
+        {"file": "src/components/Bandeau.jsx", "line": 20}
+      ],
+      "evidence": "bandeau-1.png 3191 Ko, bandeau-2.png 3929 Ko, bandeau-3.png 3897 Ko (PNG 1920x800). Les 3 images sont rendues en même temps dans le DOM : <img key={image.src} src={image.src} className={i === courant ? \"visible\" : \"cachee\"} />",
+      "impact": "≈ 11 Mo téléchargés à chaque première visite alors que 2/3 des images sont masquées. Un équivalent WebP/AVIF 1920 px pèse 80-200 Ko : gain ≈ 10,5 Mo (−95 %) par visite.",
+      "fix": "Convertir en WebP/AVIF qualité ~75 (`cwebp -q 75 bandeau-1.png -o bandeau-1.webp`), fournir plusieurs largeurs via <picture>/srcset (480/960/1920), ne charger que la première image au départ (loading=\"lazy\" + fetchpriority=\"high\" sur la première), ajouter width/height.",
+      "reference": "RGESN 3.x / GreenIT.fr BP 31 (optimiser les images), BP 17"
+    },
+    {
+      "id": "GREEN-02",
+      "title": "useEffect sans tableau de dépendances : requête /evenements relancée à chaque rendu (boucle infinie)",
+      "severity": "critique",
+      "locations": [{"file": "src/components/ListeEvenements.jsx", "line": 10}],
+      "evidence": "useEffect(() => { api.get(\"/evenements\").then((reponse) => setEvenements(reponse.data)); });",
+      "impact": "Le setState déclenche un rendu, qui relance l'effet, qui refait la requête : appels réseau en continu tant que l'onglet est ouvert (plusieurs requêtes/s), charge serveur, batterie et données consommées. Le console.log de api.js amplifie encore le coût.",
+      "fix": "Ajouter un tableau de dépendances vide : useEffect(() => { api.get(\"/evenements\").then(r => setEvenements(r.data)); }, []); idéalement avec un cache (React Query/SWR) et un filtrage côté serveur par catégorie.",
+      "reference": "RGESN 6.x (limiter les requêtes) / GreenIT.fr BP 24-25"
+    },
+    {
+      "id": "GREEN-03",
+      "title": "Polling toutes les 5 s sur les statistiques de fréquentation, même onglet masqué",
+      "severity": "critique",
+      "locations": [
+        {"file": "src/components/Graphique.jsx", "line": 14},
+        {"file": "src/config.js", "line": 9}
+      ],
+      "evidence": "const minuteur = setInterval(charger, RAFRAICHISSEMENT_MS); // RAFRAICHISSEMENT_MS = 5000",
+      "impact": "12 requêtes/min (720/h) par utilisateur pour des statistiques agrégées qui changent rarement ; continue en arrière-plan. Polling < 10 s = critique au barème.",
+      "fix": "Supprimer le polling ou passer à ≥ 60 s, suspendre via document.visibilityState / Page Visibility API, ou utiliser un bouton « Actualiser » / ETag + Cache-Control côté API.",
+      "reference": "RGESN 6.x / GreenIT.fr BP 24"
+    },
+    {
+      "id": "GREEN-04",
+      "title": "Bibliothèques lourdes pour un usage trivial (moment, lodash complet, jQuery, Bootstrap JS)",
+      "severity": "majeure",
+      "locations": [
+        {"file": "src/App.jsx", "line": 2},
+        {"file": "src/App.jsx", "line": 3},
+        {"file": "src/main.jsx", "line": 4},
+        {"file": "src/main.jsx", "line": 6},
+        {"file": "src/components/ListeEvenements.jsx", "line": 2},
+        {"file": "src/components/ListeEvenements.jsx", "line": 3}
+      ],
+      "evidence": "import $ from \"jquery\"; $(\"html, body\").animate({ scrollTop: 0 }, 600); | import \"moment/min/locales\"; moment(evenement.date).format(...) | import _ from \"lodash\"; _.orderBy/_.filter/_.xor | import \"bootstrap\";",
+      "impact": "jQuery (~87 Ko), Moment + toutes les locales (~290 Ko), lodash complet (~70 Ko), Bootstrap JS (~80 Ko, non utilisé : aucun composant JS Bootstrap dans le code) : ≈ 500 Ko minifiés évitables sur un bundle total de ~950 Ko. L'usage réel se réduit à un scroll, un formatage de date, un tri/filtre et un xor.",
+      "fix": "window.scrollTo({ top: 0, behavior: 'smooth' }) ; new Intl.DateTimeFormat('fr-FR', { dateStyle: 'full', timeStyle: 'short' }).format(new Date(date)) ; Array.prototype.filter + sort ; basculer favori via filter/concat ; retirer jquery, moment, lodash et `import \"bootstrap\"` des dépendances.",
+      "reference": "RGESN 4.x / GreenIT.fr BP 35 (limiter le nombre de requêtes et la taille des scripts)"
+    },
+    {
+      "id": "GREEN-05",
+      "title": "Scripts tiers de tracking chargés de façon bloquante (GTM, Hotjar, Facebook Pixel)",
+      "severity": "majeure",
+      "locations": [
+        {"file": "index.html", "line": 8},
+        {"file": "index.html", "line": 9},
+        {"file": "index.html", "line": 10}
+      ],
+      "evidence": "<script src=\"https://connect.facebook.net/fr_FR/fbevents.js\"></script> (+ googletagmanager.com/gtag/js, hotjar)",
+      "impact": "3 requêtes tierces synchrones sur le chemin critique (plusieurs dizaines à centaines de Ko, plus requêtes en cascade), sans async/defer, pour un site associatif local. Surcoût CPU/réseau et blocage du rendu ; fbevents.js est la version standard servie par Facebook (le constat « non minifié » du pré-scan est un faux positif sur le fond, mais la dépendance reste injustifiée).",
+      "fix": "Supprimer les trackers non indispensables (Facebook Pixel, Hotjar) ; remplacer GA par une mesure sobre auto-hébergée (Matomo/Plausible) ; sinon charger avec async/defer après consentement.",
+      "reference": "RGESN 4.x / GreenIT.fr BP 35, BP 36"
+    },
+    {
+      "id": "GREEN-06",
+      "title": "Dossier dist/ (17 Mo) et sourcemap de 3,8 Mo versionnés, sourcemaps activées en production",
+      "severity": "majeure",
+      "locations": [
+        {"file": "dist/assets/index-B_TXm7Th.js.map"},
+        {"file": "dist/img/bandeau-2.png"},
+        {"file": "vite.config.js", "line": 12},
+        {"file": ".gitignore"}
+      ],
+      "evidence": "git ls-files dist → 16 fichiers ; build: { sourcemap: true, chunkSizeWarningLimit: 5000 } ; .gitignore ne contient que node_modules/ et .DS_Store",
+      "impact": "17 Mo de build (dont 11 Mo d'images dupliquées et 3,8 Mo de sourcemap) alourdissent le dépôt et chaque clone/CI. Si dist est servi tel quel, la sourcemap expose le code source. L'avertissement de taille de chunk est neutralisé (5000 Ko), ce qui masque le bundle de ~950 Ko.",
+      "fix": "Ajouter `dist/` au .gitignore et `git rm -r --cached dist`; mettre sourcemap: false (ou 'hidden') en production; remettre chunkSizeWarningLimit par défaut (500) et découper le bundle (lazy import de Graphique/Administration).",
+      "reference": "RGESN 4.x / GreenIT.fr BP 32 (minifier), fichiers lourds versionnés"
+    },
+    {
+      "id": "GREEN-07",
+      "title": "Serveur de développement Vite lancé dans l'image Docker de production, image node:latest complète",
+      "severity": "majeure",
+      "locations": [
+        {"file": "Dockerfile", "line": 1},
+        {"file": "Dockerfile", "line": 8}
+      ],
+      "evidence": "FROM node:latest ... COPY . . ... RUN npm install ... CMD [\"npm\", \"run\", \"dev\", \"--\", \"--host\", \"0.0.0.0\"]",
+      "impact": "Le site est servi non minifié, sans compression ni cache HTTP, avec HMR actif : bundle de dev beaucoup plus lourd (plusieurs Mo de modules non optimisés) et image de ~1 Go. Cache/compression absents = majeur au barème.",
+      "fix": "Build multi-étapes : FROM node:22-alpine AS build (npm ci && npm run build) puis FROM nginx:alpine avec COPY --from=build /app/dist /usr/share/nginx/html, gzip/brotli et Cache-Control long sur /assets ; ajouter un .dockerignore.",
+      "reference": "RGESN 7.x / GreenIT.fr BP 7-8 (compression, cache)"
+    },
+    {
+      "id": "GREEN-08",
+      "title": "Bibliothèques CSS/icônes chargées en entier (Bootstrap CSS, FontAwesome Free complet, Chart.js registerables)",
+      "severity": "majeure",
+      "locations": [
+        {"file": "src/main.jsx", "line": 3},
+        {"file": "src/main.jsx", "line": 5},
+        {"file": "src/components/Graphique.jsx", "line": 7},
+        {"file": "package.json"}
+      ],
+      "evidence": "import \"bootstrap/dist/css/bootstrap.css\"; import \"@fortawesome/fontawesome-free/css/all.css\"; Chart.register(...registerables);",
+      "impact": "FontAwesome embarque ~1,5 Mo de polices (brands/solid/regular/v4compat en woff2 + ttf dans dist) alors que seules 4-5 icônes sont utilisées (arrow-up, trash, heart, chevron-down). Bootstrap CSS complet (~230 Ko non minifié, `.css` et non `.min`) pour quelques classes. Chart.js enregistre tous les types alors que seul Bar est utilisé (~100 Ko évitables).",
+      "fix": "Remplacer par 4-5 SVG inline ; importer uniquement les composants Bootstrap/SCSS utiles ou écrire le CSS nécessaire ; Chart.register(BarController, BarElement, CategoryScale, LinearScale, Tooltip, Legend) ; charger Graphique via React.lazy.",
+      "reference": "GreenIT.fr BP 3 (limiter le nombre de requêtes/poids), BP 32"
+    },
+    {
+      "id": "GREEN-09",
+      "title": "Polices Google : 3 familles dont 22 graisses, dépendance externe",
+      "severity": "mineure",
+      "locations": [{"file": "index.html", "line": 6}],
+      "evidence": "family=Poppins:wght@100;200;...;900&family=Merriweather:wght@300;400;700;900&family=Caveat",
+      "impact": "9 graisses Poppins + 4 Merriweather + Caveat (non utilisée dans app.css) : plusieurs dizaines de Ko de polices superflues et requêtes vers fonts.googleapis.com / gstatic.",
+      "fix": "Conserver 1 famille avec 2 graisses (ex. Poppins 400;600), supprimer Caveat, ou utiliser la pile de polices système ; auto-héberger en woff2 avec font-display: swap.",
+      "reference": "GreenIT.fr BP 3 (polices), RGESN 3.x"
+    },
+    {
+      "id": "GREEN-10",
+      "title": "Images sans lazy-loading ni dimensions (affiches d'événements, logo, bandeau)",
+      "severity": "mineure",
+      "locations": [
+        {"file": "src/components/ListeEvenements.jsx", "line": 29},
+        {"file": "src/components/Bandeau.jsx", "line": 20},
+        {"file": "src/App.jsx", "line": 26}
+      ],
+      "evidence": "<img src={evenement.affiche} className=\"affiche\" />",
+      "impact": "Toutes les affiches de la liste sont téléchargées d'emblée même hors écran ; pas de width/height (décalages de mise en page) ni de srcset ; pas d'alt (aussi un défaut d'accessibilité). Le logo SVG est léger : faux positif pour lui seul.",
+      "fix": "<img src={evenement.affiche} alt=\"\" loading=\"lazy\" decoding=\"async\" width=\"320\" height=\"200\" /> ; fournir des variantes WebP via srcset côté API.",
+      "reference": "GreenIT.fr BP 31-32 (lazy loading)"
+    },
+    {
+      "id": "GREEN-11",
+      "title": "console.log de chaque réponse API (données complètes)",
+      "severity": "mineure",
+      "locations": [{"file": "src/api.js", "line": 13}],
+      "evidence": "console.log(\"API\", reponse.config.url, reponse.data);",
+      "impact": "Sérialisation/affichage de toutes les réponses en production, coût CPU/mémoire, démultiplié par la boucle de GREEN-02 ; fuite possible de données personnelles (inscriptions admin) en console.",
+      "fix": "Supprimer, ou conditionner à import.meta.env.DEV ; `esbuild: { drop: ['console'] }` dans vite.config.js pour la production.",
+      "reference": "GreenIT.fr BP 53 (logs)"
+    },
+    {
+      "id": "GREEN-12",
+      "title": "Rendus inutiles : clé d'index dans la liste, tri/filtre recalculés à chaque rendu, bandeau qui re-rend toutes les 3 s",
+      "severity": "mineure",
+      "locations": [
+        {"file": "src/components/ListeEvenements.jsx", "line": 14},
+        {"file": "src/components/ListeEvenements.jsx", "line": 26},
+        {"file": "src/components/Bandeau.jsx", "line": 13}
+      ],
+      "evidence": "const visibles = _.orderBy(_.filter(...)) (sans useMemo) ; <article key={index} ...>",
+      "impact": "Recalcul complet et re-création de tout le DOM de la liste à chaque rendu (aggravé par GREEN-02) ; le carrousel en rotation continue toutes les 3 s consomme CPU même hors écran/avec prefers-reduced-motion.",
+      "fix": "useMemo pour `visibles`, key={evenement.id}, React.memo sur les cartes, mettre en pause le carrousel hors viewport / onglet masqué.",
+      "reference": "RGESN 4.x / GreenIT.fr BP 64"
+    }
+  ],
+  "discarded": [
+    {"rule": "unminified-cdn-script", "file": "index.html", "reason": "fbevents.js est le script officiel servi par Facebook, déjà minifié ; retenu uniquement au titre des trackers tiers (GREEN-05)."},
+    {"rule": "heavy-dependency", "file": "package.json", "reason": "Pointage FontAwesome conservé mais fusionné dans GREEN-08 (CSS/polices complets pour 4 icônes)."},
+    {"rule": "img-no-lazy", "file": "src/App.jsx", "reason": "Logo SVG léger, au-dessus de la ligne de flottaison : lazy-loading non pertinent (fusionné dans GREEN-10 pour dimensions/alt seulement)."},
+    {"rule": "full-lib-import (moment/lodash)", "file": "src/App.jsx, src/components/ListeEvenements.jsx", "reason": "Regroupés en un seul constat GREEN-04 (sévérité majeure, bibliothèque lourde pour usage trivial)."}
+  ]
+}

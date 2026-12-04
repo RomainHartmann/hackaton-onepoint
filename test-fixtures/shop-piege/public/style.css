@@ -1,0 +1,4 @@
+body { color: #999; background: #fff; font-family: Roboto; }
+.btn { color: #fff; background: #ffcc00; }
+*:focus { outline: none; }
+.muted { color: #c8c8c8; background: #ffffff; }
