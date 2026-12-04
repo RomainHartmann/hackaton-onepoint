@@ -2,10 +2,133 @@
   "repo": "audit-04-spa-react",
   "stats": {
     "files": 40,
-    "llm_calls": 44,
+    "llm_calls": 45,
+    "llm_failed": 0,
     "dropped_unverified": 0,
-    "critic_removed": 7,
-    "critic_added": 7
+    "regex_hints": 22,
+    "discarded": [
+      {
+        "line": 1,
+        "rule": "docker-image-not-pinned",
+        "reason": "Réel mais retenu sous SEC-17 (mineure), pas comme constat distinct.",
+        "file": "Dockerfile",
+        "axis": "security"
+      },
+      {
+        "line": 12,
+        "rule": "no-main-landmark",
+        "reason": "index.html ne contient que le conteneur <div id=\"root\"> rempli par React ; l'absence de <main> ici n'est pas vérifiable et relève des composants (landmarks, mineur), pas un défaut concret du fichier.",
+        "file": "index.html",
+        "axis": "a11y"
+      },
+      {
+        "line": 12,
+        "rule": "heavy-dependency",
+        "reason": "fontawesome-free : le poids des polices est déjà traité par le scanner et l'usage réel (all.css vs icônes ciblées) n'est pas visible dans package.json.",
+        "file": "package.json",
+        "axis": "green"
+      },
+      {
+        "line": 13,
+        "rule": "heavy-dependency",
+        "reason": "axios 0.21.1 est léger (~15 Ko) ; pas un problème Green IT notable.",
+        "file": "package.json",
+        "axis": "green"
+      },
+      {
+        "line": 14,
+        "rule": "heavy-dependency",
+        "reason": "bootstrap : l'import complet du CSS ne peut pas être vérifié depuis ce fichier seul (src/main.jsx non fourni).",
+        "file": "package.json",
+        "axis": "green"
+      },
+      {
+        "line": 3,
+        "rule": "full-lib-import",
+        "reason": "Le vrai problème (moment utilisé uniquement pour locale) est signalé en l.12 ; pas de doublon.",
+        "file": "src/App.jsx",
+        "axis": "green"
+      },
+      {
+        "line": 26,
+        "rule": "img-no-lazy",
+        "reason": "Le logo est dans l'en-tête, au-dessus de la ligne de flottaison, et c'est un SVG de 271 o : pas de lazy-loading nécessaire.",
+        "file": "src/App.jsx",
+        "axis": "green"
+      },
+      {
+        "line": 12,
+        "rule": "sql-concat",
+        "reason": "Faux positif : ce n'est pas une requête SQL. C'est une concaténation d'un chemin d'URL côté client, et l'id vient des données renvoyées par l'API (i.id), pas d'une saisie de l'attaquant. L'autorisation et la validation relèvent du serveur, qui n'est pas dans ce fichier.",
+        "file": "src/components/Administration.jsx",
+        "axis": "security"
+      },
+      {
+        "line": 20,
+        "rule": "img-no-lazy",
+        "reason": "Partiellement retenue : seules les images masquées posent problème, l'image courante est en haut de page et ne doit pas être lazy.",
+        "file": "src/components/Bandeau.jsx",
+        "axis": "green"
+      },
+      {
+        "line": 13,
+        "rule": "GREEN-12",
+        "reason": "Le setInterval de 3 s ne fait aucune requête réseau, il change juste un index d'état ; ce n'est pas du polling.",
+        "file": "src/components/Bandeau.jsx",
+        "axis": "green"
+      },
+      {
+        "line": 37,
+        "rule": "form-field-no-label",
+        "reason": "Vrai problème, déjà couvert par le constat A11Y-03 (placeholder seul comme label) ; pas de doublon.",
+        "file": "src/components/Connexion.jsx",
+        "axis": "a11y"
+      },
+      {
+        "line": 44,
+        "rule": "form-field-no-label",
+        "reason": "Même problème que pour le champ e-mail, fusionné dans le constat A11Y-03.",
+        "file": "src/components/Connexion.jsx",
+        "axis": "a11y"
+      },
+      {
+        "line": 34,
+        "rule": "xss-sink",
+        "reason": "Piste retenue comme constat SEC-06 (majeure) : la sévérité est ramenée à majeure car l'attaquant doit pouvoir écrire une description d'événement.",
+        "file": "src/components/ListeEvenements.jsx",
+        "axis": "security"
+      },
+      {
+        "line": 2,
+        "rule": "full-lib-import",
+        "reason": "Signalé (GREEN-05), regroupé avec les autres constats lodash : import réel mais usage limité à 3 appels.",
+        "file": "src/components/ListeEvenements.jsx",
+        "axis": "green"
+      },
+      {
+        "line": 3,
+        "rule": "full-lib-import",
+        "reason": "Signalé en GREEN-05 : usage trivial d'une bibliothèque lourde.",
+        "file": "src/components/ListeEvenements.jsx",
+        "axis": "green"
+      },
+      {
+        "line": 29,
+        "rule": "img-no-lazy",
+        "reason": "Signalé en GREEN-03 : les cartes en liste sont majoritairement sous la ligne de flottaison.",
+        "file": "src/components/ListeEvenements.jsx",
+        "axis": "green"
+      }
+    ],
+    "consolidation": {
+      "groups": 23,
+      "severity_changes": 5
+    },
+    "critic_removed": 4,
+    "critic_added": 12,
+    "critic_moved": 0,
+    "seconds": 202.40619206428528,
+    "cost_usd": 2.8025814000000002
   },
   "findings": [
     {
@@ -13,36 +136,41 @@
       "severity": "critique",
       "line": 28,
       "snippet": "<div className={vue === \"agenda\" ? \"onglet actif\" : \"onglet\"} onClick={() => setVue(\"agenda\")}>Agenda</div>",
-      "description": "Les onglets de navigation (Agenda, Statistiques, Administration) sont des <div> cliquables sans role, sans tabIndex et sans gestion clavier, donc inaccessibles au clavier et aux lecteurs d'écran.",
-      "fix": "Remplacer ces <div> par des <button type=\"button\"> (avec aria-current ou aria-pressed pour l'onglet actif) dans le <nav>.",
+      "description": "Plusieurs commandes sont des <div> avec onClick, sans role, sans tabindex et sans gestion du clavier : les onglets de navigation (src/App.jsx:28), le bouton d'ouverture du filtre (src/components/FiltreCategorie.jsx:14) et les options du filtre (FiltreCategorie.jsx:19 et 21). Personne ne peut les utiliser au clavier ni au lecteur d'écran.",
+      "fix": "Remplacer ces <div> par des <button type=\"button\">. Pour les onglets, ajouter aria-current (ou utiliser un tablist avec aria-selected). Pour le filtre, ajouter aria-expanded/aria-controls au bouton et utiliser une liste de boutons ou un <select> natif pour les options.",
       "axis": "a11y",
       "file": "src/App.jsx",
       "source": "llm",
-      "id": "F001"
+      "id": "F001",
+      "locations": [
+        {
+          "file": "src/App.jsx",
+          "line": 28,
+          "snippet": "<div className={vue === \"agenda\" ? \"onglet actif\" : \"onglet\"} onClick={() => setVue(\"agenda\")}>Agenda</div>"
+        },
+        {
+          "file": "src/components/FiltreCategorie.jsx",
+          "line": 14,
+          "snippet": "<div className=\"filtre-bouton\" onClick={() => setOuvert(!ouvert)}>"
+        },
+        {
+          "file": "src/components/FiltreCategorie.jsx",
+          "line": 19,
+          "snippet": "<div className=\"filtre-option\" onClick={() => choisir(null)}>Toutes les catégories</div>"
+        }
+      ]
     },
     {
-      "rule_id": "A11Y-07",
+      "rule_id": "A11Y-09",
       "severity": "critique",
-      "line": 14,
-      "snippet": "<div className=\"filtre-bouton\" onClick={() => setOuvert(!ouvert)}>",
-      "description": "Le bouton d'ouverture du filtre est un <div> cliquable sans role, sans tabIndex et sans gestion clavier, donc inaccessible au clavier et aux lecteurs d'écran.",
-      "fix": "Remplacer ce <div> par un <button type=\"button\"> avec aria-expanded={ouvert} et aria-controls pointant vers l'id de la liste.",
+      "line": 15,
+      "snippet": "outline: none !important;",
+      "description": "La règle `*:focus` supprime l'outline et le box-shadow avec `!important` sur tous les éléments, sans aucun style de focus de remplacement, donc la navigation au clavier n'a plus d'indicateur visible sur les liens et boutons.",
+      "fix": "Supprimer cette règle ou la remplacer par `*:focus-visible { outline: 3px solid var(--bleu); outline-offset: 2px; }` sans `!important`.",
       "axis": "a11y",
-      "file": "src/components/FiltreCategorie.jsx",
+      "file": "src/styles/app.css",
       "source": "llm",
       "id": "F002"
-    },
-    {
-      "rule_id": "A11Y-07",
-      "severity": "critique",
-      "line": 19,
-      "snippet": "<div className=\"filtre-option\" onClick={() => choisir(null)}>Toutes les catégories</div>",
-      "description": "Les options de filtre (ligne 19 et ligne 21 dans le map sur CATEGORIES) sont des <div> cliquables sans role, sans focus clavier ni gestion des touches, donc impossibles à choisir sans souris.",
-      "fix": "Rendre chaque option avec un <button type=\"button\"> (ou <li role=\"option\" tabIndex={0}> avec onKeyDown Entrée/Espace) appelant choisir(c).",
-      "axis": "a11y",
-      "file": "src/components/FiltreCategorie.jsx",
-      "source": "llm",
-      "id": "F003"
     },
     {
       "rule_id": "A11Y-04",
@@ -54,53 +182,101 @@
       "description": "`<html>` sans attribut `lang`.",
       "fix": "Ajouter `lang=\"fr\"`.",
       "source": "scanner",
-      "id": "F004"
+      "id": "F003"
     },
     {
-      "rule_id": "A11Y-01",
+      "rule_id": "LEARNED-34",
       "severity": "majeure",
-      "line": 26,
-      "snippet": "<img src=\"/img/logo.svg\" className=\"logo\" />",
-      "description": "L'image du logo n'a pas d'attribut alt.",
-      "fix": "Ajouter alt=\"Maison des associations\" (ou alt=\"\" si purement décorative).",
+      "line": 12,
+      "snippet": "adminApi.delete(\"/inscriptions/\" + id).then(() => setInscrits(inscrits.filter((i) => i.id !== id)));",
+      "description": "Des boutons focalisés sont retirés du DOM sans que le focus soit replacé : « Supprimer » dans src/components/Administration.jsx:12, ainsi que « Connexion » et « Se déconnecter » dans src/components/Connexion.jsx:51/30. Le focus retombe sur le body et le changement n'est pas annoncé (WCAG 2.4.3).",
+      "fix": "Après chaque action, déplacer le focus avec une ref vers un élément pertinent (ligne suivante ou titre du tableau, bloc utilisateur, bouton de connexion) et annoncer le résultat dans une zone aria-live.",
       "axis": "a11y",
-      "file": "src/App.jsx",
+      "file": "src/components/Administration.jsx",
+      "source": "critic+llm",
+      "id": "F004",
+      "locations": [
+        {
+          "file": "src/components/Administration.jsx",
+          "line": 12,
+          "snippet": "adminApi.delete(\"/inscriptions/\" + id).then(() => setInscrits(inscrits.filter((i) => i.id !== id)));"
+        },
+        {
+          "file": "src/components/Connexion.jsx",
+          "line": 51,
+          "snippet": "<button type=\"submit\">Connexion</button>"
+        }
+      ]
+    },
+    {
+      "rule_id": "LEARNED-22",
+      "severity": "majeure",
+      "line": 13,
+      "snippet": "const minuteur = setInterval(() => setCourant((c) => (c + 1) % IMAGES.length), 3000);",
+      "description": "Le bandeau change d'image toutes les 3 secondes via setInterval sans aucun bouton pause/arrêt, ce qui contrevient à WCAG 2.2.2.",
+      "fix": "Ajouter dans Bandeau un <button> pause/lecture (état `enPause`) qui interrompt le setInterval, et suspendre la rotation au focus/survol.",
+      "axis": "a11y",
+      "file": "src/components/Bandeau.jsx",
       "source": "llm",
       "id": "F005"
-    },
-    {
-      "axis": "a11y",
-      "severity": "majeure",
-      "file": "src/components/Bandeau.jsx",
-      "line": 13,
-      "snippet": "setInterval(() => setCourant((c) => (c + 1) % IMAGES.length), 3000)",
-      "description": "Le carrousel défile automatiquement toutes les 3 s sans aucun bouton pause/arrêt (WCAG 2.2.2), le texte change trop vite pour être lu par certains utilisateurs.",
-      "fix": "Ajouter un bouton pause/lecture, arrêter le défilement au survol/focus et respecter prefers-reduced-motion.",
-      "rule_id": "OTHER",
-      "source": "critic",
-      "id": "F006"
     },
     {
       "rule_id": "A11Y-01",
       "severity": "majeure",
       "line": 20,
       "snippet": "<img key={image.src} src={image.src} className={i === courant ? \"visible\" : \"cachee\"} />",
-      "description": "Les `<img>` du carrousel générées dans `IMAGES.map` n'ont aucun attribut `alt`, alors que `image.texte` contient déjà le texte de chaque bandeau.",
-      "fix": "Ajouter `alt={image.texte}` (ou `alt=\"\"` si le `<p className=\"bandeau-texte\">` suffit) sur l'`<img>` dans `IMAGES.map`.",
+      "description": "Des images porteuses d'information n'ont pas d'attribut alt : les affiches du bandeau (src/components/Bandeau.jsx:20) et l'affiche de chaque événement (src/components/ListeEvenements.jsx:29).",
+      "fix": "Ajouter alt={image.texte} dans Bandeau et un alt décrivant l'affiche (ou alt=\"\" si le titre de l'événement est déjà affiché à côté) dans ListeEvenements.",
       "axis": "a11y",
       "file": "src/components/Bandeau.jsx",
       "source": "llm",
-      "id": "F007"
+      "id": "F006",
+      "locations": [
+        {
+          "file": "src/components/Bandeau.jsx",
+          "line": 20,
+          "snippet": "<img key={image.src} src={image.src} className={i === courant ? \"visible\" : \"cachee\"} />"
+        },
+        {
+          "file": "src/components/ListeEvenements.jsx",
+          "line": 29,
+          "snippet": "<img src={evenement.affiche} className=\"affiche\" />"
+        }
+      ]
     },
     {
       "rule_id": "A11Y-10",
       "severity": "majeure",
       "line": 3,
       "snippet": "<button type=\"button\" className=\"bouton-icone\" onClick={onClick}>",
-      "description": "Le bouton de BoutonIcone ne contient qu'une icône Font Awesome `<i>` sans texte ni `aria-label`, donc il n'a aucun nom accessible pour les lecteurs d'écran.",
-      "fix": "Ajouter une prop `label` à BoutonIcone, la passer en `aria-label={label}` sur le `<button>` et ajouter `aria-hidden=\"true\"` sur l'`<i>`.",
+      "description": "Le composant BoutonIcone (src/components/BoutonIcone.jsx:3) ne rend qu'une icône <i> sans texte ni aria-label. Le bouton favori qui l'utilise (src/components/ListeEvenements.jsx:35) n'a donc ni nom accessible ni état.",
+      "fix": "Ajouter une prop `libelle` obligatoire rendue en aria-label (ou en texte visuellement masqué), mettre aria-hidden=\"true\" sur l'<i>, et passer aria-pressed pour le bouton favori.",
       "axis": "a11y",
       "file": "src/components/BoutonIcone.jsx",
+      "source": "llm",
+      "id": "F007",
+      "locations": [
+        {
+          "file": "src/components/BoutonIcone.jsx",
+          "line": 3,
+          "snippet": "<button type=\"button\" className=\"bouton-icone\" onClick={onClick}>"
+        },
+        {
+          "file": "src/components/ListeEvenements.jsx",
+          "line": 35,
+          "snippet": "<BoutonIcone"
+        }
+      ]
+    },
+    {
+      "rule_id": "LEARNED-51",
+      "severity": "majeure",
+      "line": 17,
+      "snippet": "setErreur(true);",
+      "description": "En cas d'échec, `envoyer` ne fait que passer `erreur` à true, ce qui change la classe CSS `champ invalide` sans texte d'erreur, sans `aria-invalid` et sans déplacer le focus.",
+      "fix": "Afficher un message textuel dans un élément `role=\"alert\"` quand `erreur` est vrai, ajouter `aria-invalid={erreur}` aux champs et replacer le focus sur le premier champ.",
+      "axis": "a11y",
+      "file": "src/components/Connexion.jsx",
       "source": "llm",
       "id": "F008"
     },
@@ -109,408 +285,403 @@
       "severity": "majeure",
       "line": 39,
       "snippet": "placeholder=\"E-mail\"",
-      "description": "Les champs e-mail et mot de passe n'ont que `placeholder` comme libellé, sans `<label>`, `aria-label` ni `aria-labelledby`, donc pas de nom accessible fiable (le placeholder disparaît à la saisie).",
-      "fix": "Ajouter un `<label htmlFor>` (ou `aria-label`) lié à chaque `<input>` avec un `id`, par exemple pour les champs e-mail et mot de passe du formulaire de `Connexion`.",
+      "description": "Les champs e-mail et mot de passe n'ont que `placeholder` comme libellé, sans `<label>`, `aria-label` ni `aria-labelledby`, donc pas de nom accessible fiable.",
+      "fix": "Ajouter `aria-label=\"E-mail\"` et `aria-label=\"Mot de passe\"` (ou des `<label htmlFor>` avec `id`) sur les deux `<input>` du formulaire.",
       "axis": "a11y",
       "file": "src/components/Connexion.jsx",
       "source": "llm",
       "id": "F009"
     },
     {
-      "rule_id": "A11Y-12",
+      "rule_id": "LEARNED-22",
       "severity": "majeure",
-      "line": 26,
-      "snippet": "backgroundColor: [\"#e8f1fb\", \"#d6e6f5\", \"#c4dbef\", \"#b2d0e9\", \"#a0c5e3\"],",
-      "description": "Les barres de `backgroundColor` sont des bleus très pâles dont le contraste avec le fond blanc est très inférieur à 3:1, ce qui les rend quasi invisibles pour les personnes malvoyantes.",
-      "fix": "Utiliser des couleurs plus foncées (par ex. `#1f5fa8`) ou ajouter un `borderColor`/`borderWidth` pour atteindre un contraste d'au moins 3:1 avec le fond.",
+      "line": 16,
+      "snippet": "const minuteur = setInterval(charger, RAFRAICHISSEMENT_MS);",
+      "description": "Le graphique est rafraîchi automatiquement par setInterval sans aucun contrôle pour mettre en pause ou arrêter la mise à jour (WCAG 2.2.2).",
+      "fix": "Ajouter un bouton pause/reprise qui appelle clearInterval (état dans le composant) ou un bouton « Actualiser » manuel à la place du rafraîchissement automatique.",
       "axis": "a11y",
       "file": "src/components/Graphique.jsx",
       "source": "llm",
       "id": "F010"
     },
     {
-      "rule_id": "A11Y-01",
+      "rule_id": "LEARNED-03",
       "severity": "majeure",
-      "line": 29,
-      "snippet": "<img src={evenement.affiche} className=\"affiche\" />",
-      "description": "L'image d'affiche dans ListeEvenements n'a pas d'attribut alt, donc les lecteurs d'écran annoncent le nom du fichier.",
-      "fix": "Ajouter alt={`Affiche de ${evenement.titre}`} (ou alt=\"\" si l'affiche est purement décorative) sur l'<img>.",
+      "line": 41,
+      "snippet": "<Bar data={donnees} />",
+      "description": "Le graphique est un canvas Chart.js sans nom accessible ni alternative textuelle : les valeurs de fréquentation par catégorie sont inaccessibles aux lecteurs d'écran.",
+      "fix": "Ajouter role=\"img\" et aria-label sur le <Bar> (ou son conteneur) et fournir un tableau de données ou un résumé texte construit depuis `stats` à côté du graphique.",
       "axis": "a11y",
-      "file": "src/components/ListeEvenements.jsx",
+      "file": "src/components/Graphique.jsx",
       "source": "llm",
       "id": "F011"
     },
     {
-      "rule_id": "A11Y-10",
+      "rule_id": "OTHER",
       "severity": "majeure",
-      "line": 35,
-      "snippet": "<BoutonIcone",
-      "description": "Le bouton favori est rendu avec une icône seule (prop icone) et sans libellé accessible ni état aria-pressed, donc il est muet pour les lecteurs d'écran.",
-      "fix": "Passer un aria-label explicite (ex. `Ajouter ${evenement.titre} aux favoris`) et aria-pressed={favoris.includes(evenement.id)} à BoutonIcone, qui doit les transmettre au <button>.",
-      "axis": "a11y",
-      "file": "src/components/ListeEvenements.jsx",
-      "source": "llm",
-      "id": "F012"
-    },
-    {
-      "rule_id": "A11Y-09",
-      "severity": "majeure",
-      "line": 15,
-      "snippet": "outline: none !important;",
-      "description": "Le sélecteur `*:focus` supprime l'outline et le box-shadow de tous les éléments avec `!important`, sans style de focus de remplacement, ce qui rend le focus clavier invisible.",
-      "fix": "Supprimer cette règle ou la remplacer par un style `:focus-visible` visible (ex. `outline: 3px solid var(--jaune); outline-offset: 2px;`).",
+      "line": 115,
+      "snippet": "animation: pulsation 1.5s infinite;",
+      "description": "`.bouton-icone` pulse en boucle infinie (src/styles/app.css:115, `animation: pulsation 1.5s infinite`) sans possibilité de pause ni respect de prefers-reduced-motion (WCAG 2.2.2). L'animation consomme aussi du CPU/GPU en permanence.",
+      "fix": "Limiter l'animation à quelques itérations (ou la déclencher seulement au survol ou au clic) et la désactiver dans `@media (prefers-reduced-motion: reduce)`.",
       "axis": "a11y",
       "file": "src/styles/app.css",
       "source": "llm",
-      "id": "F013"
+      "id": "F012",
+      "locations": [
+        {
+          "file": "src/styles/app.css",
+          "line": 115,
+          "snippet": "animation: pulsation 1.5s infinite;"
+        }
+      ]
     },
     {
       "rule_id": "A11Y-12",
-      "severity": "majeure",
-      "line": 90,
-      "snippet": "color: #9aa5b1;",
-      "description": "Les classes `.date` et `.lieu` utilisent #9aa5b1 sur le fond blanc de `.carte-evenement`, soit un contraste d'environ 2,5:1, inférieur à 4,5:1.",
-      "fix": "Assombrir la couleur (ex. #5f6b7a ou plus foncé) pour atteindre au moins 4,5:1 sur blanc.",
       "axis": "a11y",
+      "severity": "majeure",
       "file": "src/styles/app.css",
-      "source": "llm",
+      "line": 130,
+      "snippet": "color: #b0b8c1;",
+      "description": "Plusieurs textes ont un contraste inférieur à 4.5:1 : le texte de `.pied` (#b0b8c1 sur #f4f6f8, 1.85:1, src/styles/app.css:130), son lien (#0d6efd sur #f4f6f8, environ 4.2:1, src/App.jsx:54) et `.date`/`.lieu` (#9aa5b1 sur blanc, 2.50:1, app.css:90).",
+      "fix": "Assombrir ces couleurs pour atteindre au moins 4.5:1, par exemple #5f6b7a pour .pied, .date et .lieu, et #0a58ca pour le lien du pied de page.",
+      "source": "critic+llm+scanner",
+      "id": "F013",
+      "locations": [
+        {
+          "file": "src/styles/app.css",
+          "line": 130,
+          "snippet": "color: #b0b8c1;"
+        },
+        {
+          "file": "src/styles/app.css",
+          "line": 90,
+          "snippet": "color: #9aa5b1;"
+        },
+        {
+          "file": "src/App.jsx",
+          "line": 54,
+          "snippet": "<a href=\"https://www.villebrune.example/associations\" target=\"_blank\""
+        }
+      ]
+    },
+    {
+      "severity": "mineure",
+      "file": "index.html",
+      "line": 6,
+      "snippet": "<title>Agenda des assos</title>",
+      "description": "Le titre du document reste « Agenda des assos » quelle que soit la vue affichée (Agenda, Statistiques, Administration) : le changement de vue n'est ni distinctif ni annoncé (WCAG 2.4.2).",
+      "fix": "Mettre à jour document.title dans un useEffect dépendant de `vue` (par exemple « Statistiques – Agenda des assos »).",
+      "rule_id": "A11Y-05",
+      "axis": "a11y",
+      "source": "critic",
       "id": "F014"
     },
     {
-      "rule_id": "LEARNED-08",
-      "severity": "majeure",
-      "line": 130,
-      "snippet": "color: #b0b8c1;",
-      "description": "Le texte de `.pied` (#b0b8c1) sur le fond #f4f6f8 offre un contraste d'environ 1,9:1, très inférieur à 4,5:1.",
-      "fix": "Utiliser une couleur de texte foncée (ex. #4a5561) sur le fond de `.pied`.",
+      "rule_id": "A11Y-01",
+      "severity": "mineure",
+      "line": 26,
+      "snippet": "<img src=\"/img/logo.svg\" className=\"logo\" />",
+      "description": "L'image du logo n'a aucun attribut alt.",
+      "fix": "Ajouter alt=\"Maison des associations de Villebrune\" (ou alt=\"\" si purement décorative) à l'<img> du logo.",
       "axis": "a11y",
-      "file": "src/styles/app.css",
+      "file": "src/App.jsx",
       "source": "llm",
       "id": "F015"
     },
     {
-      "rule_id": "OTHER",
       "severity": "mineure",
-      "line": 36,
-      "snippet": "<button type=\"button\" className=\"btn btn-sm btn-danger\" onClick={() => supprimer(i.id)}>",
-      "description": "Chaque ligne affiche un bouton au nom accessible identique « Supprimer », donc un lecteur d'écran ne peut pas savoir quelle inscription (i.nom) sera supprimée.",
-      "fix": "Ajouter `aria-label={`Supprimer l'inscription de ${i.nom}`}` sur le bouton dans le `map` des inscrits.",
+      "file": "src/App.jsx",
+      "line": 28,
+      "snippet": "vue === \"agenda\" ? \"onglet actif\" : \"onglet\"",
+      "description": "L'onglet actif n'est signalé que visuellement, par une bordure jaune via la classe `actif`, sans aria-current ni aria-selected : un lecteur d'écran ne sait pas quelle vue est affichée (WCAG 1.3.1 / 4.1.2).",
+      "fix": "Utiliser des <button> avec aria-current=\"page\" (ou role=\"tab\" avec aria-selected) sur l'onglet actif.",
+      "rule_id": "A11Y-13",
       "axis": "a11y",
-      "file": "src/components/Administration.jsx",
-      "source": "llm",
+      "source": "critic",
       "id": "F016"
     },
     {
-      "rule_id": "LEARNED-01",
+      "rule_id": "LEARNED-35",
       "severity": "mineure",
-      "line": 22,
-      "snippet": "<p className=\"bandeau-texte\">{IMAGES[courant].texte}</p>",
-      "description": "Le texte du paragraphe `bandeau-texte` change toutes les 3 secondes via `setCourant` sans `aria-live` ni `role`, donc le changement n'est pas annoncé (et aucun contrôle de pause n'est prévu pour ce défilement automatique).",
-      "fix": "Ajouter `role=\"status\"` (ou `aria-live=\"polite\"`) sur le `<p className=\"bandeau-texte\">` et prévoir un bouton pause pour l'intervalle de `useEffect`.",
+      "line": 8,
+      "snippet": "adminApi.get(\"/inscriptions\").then((r) => setInscrits(r.data));",
+      "description": "Les appels API de src/components/Administration.jsx:8 (chargement et suppression) et de src/components/Graphique.jsx:14 n'ont pas de .catch : en cas d'échec, aucun message d'erreur textuel n'est affiché ni annoncé.",
+      "fix": "Ajouter un .catch qui stocke un message d'erreur et l'affiche dans un élément role=\"alert\".",
       "axis": "a11y",
-      "file": "src/components/Bandeau.jsx",
+      "file": "src/components/Administration.jsx",
       "source": "llm",
-      "id": "F017"
+      "id": "F017",
+      "locations": [
+        {
+          "file": "src/components/Administration.jsx",
+          "line": 8,
+          "snippet": "adminApi.get(\"/inscriptions\").then((r) => setInscrits(r.data));"
+        },
+        {
+          "file": "src/components/Graphique.jsx",
+          "line": 14,
+          "snippet": "api.get(\"/stats/frequentation?periode=\" + periode).then((r) => setStats(r.data));"
+        }
+      ]
     },
     {
-      "rule_id": "LEARNED-01",
+      "rule_id": "LEARNED-46",
       "severity": "mineure",
-      "line": 42,
-      "snippet": "className={erreur ? \"champ invalide\" : \"champ\"}",
-      "description": "L'état d'erreur (`erreur`) n'est signalé que par une classe CSS (couleur) : aucun message texte, `aria-invalid` ni `role=\"alert\"` n'est rendu, donc l'échec de connexion n'est ni annoncé ni perceptible sans la couleur.",
-      "fix": "Afficher un message `<p role=\"alert\">` quand `erreur` est vrai et ajouter `aria-invalid={erreur}` sur les deux champs.",
+      "line": 38,
+      "snippet": "type=\"email\"",
+      "description": "L'`<input type=\"email\">` collecte une donnée personnelle sans attribut `autocomplete`.",
+      "fix": "Ajouter `autoComplete=\"email\"` sur l'input e-mail (et `autoComplete=\"current-password\"` sur le mot de passe).",
       "axis": "a11y",
       "file": "src/components/Connexion.jsx",
       "source": "llm",
       "id": "F018"
     },
     {
-      "rule_id": "A11Y-10",
       "severity": "mineure",
-      "line": 15,
-      "snippet": "<i className=\"fa-solid fa-chevron-down\"></i>",
-      "description": "L'icône chevron Font Awesome est décorative mais n'est pas masquée aux technologies d'assistance.",
-      "fix": "Ajouter aria-hidden=\"true\" sur l'<i> du chevron dans le bouton du filtre.",
-      "axis": "a11y",
       "file": "src/components/FiltreCategorie.jsx",
-      "source": "llm",
+      "line": 14,
+      "snippet": "onClick={() => setOuvert(!ouvert)}",
+      "description": "Le contrôle qui ouvre ou ferme la liste des catégories n'expose ni aria-expanded ni aria-controls : même une fois converti en bouton, son état ouvert ou fermé n'est pas communiqué (WCAG 4.1.2).",
+      "fix": "Utiliser <button type=\"button\" aria-expanded={ouvert} aria-controls=\"filtre-liste\">, avec id=\"filtre-liste\" sur la liste, ou un <select> natif.",
+      "rule_id": "LEARNED-02",
+      "axis": "a11y",
+      "source": "critic",
       "id": "F019"
     },
     {
-      "rule_id": "LEARNED-03",
+      "rule_id": "OTHER",
       "severity": "mineure",
-      "line": 41,
-      "snippet": "<Bar data={donnees} />",
-      "description": "Le graphique `<Bar>` est rendu dans un `<canvas>` sans nom accessible ni alternative textuelle (tableau ou résumé des participants par catégorie), donc son contenu est invisible aux lecteurs d'écran.",
-      "fix": "Passer `aria-label` et `role=\"img\"` à `<Bar>` et ajouter à côté un tableau ou une liste visuellement masquée construite à partir de `stats` (catégorie, participants).",
+      "line": 26,
+      "snippet": "backgroundColor: [\"#e8f1fb\", \"#d6e6f5\", \"#c4dbef\", \"#b2d0e9\", \"#a0c5e3\"],",
+      "description": "Les barres du graphique utilisent des bleus très pâles dont le contraste avec le fond blanc est très inférieur à 3:1 (WCAG 1.4.11), et elles se distinguent à peine entre elles.",
+      "fix": "Utiliser dans `backgroundColor` des couleurs plus foncées (contraste ≥ 3:1 avec le fond) et ajouter une bordure (borderColor/borderWidth).",
       "axis": "a11y",
       "file": "src/components/Graphique.jsx",
       "source": "llm",
       "id": "F020"
     },
     {
+      "severity": "mineure",
+      "file": "src/components/Graphique.jsx",
+      "line": 33,
+      "snippet": "<h2>Fréquentation par catégorie</h2>",
+      "description": "Le seul <h1> de l'application n'est rendu que dans la vue Agenda. Les vues Statistiques et Administration commencent directement par un <h2> et n'ont aucun <h1>.",
+      "fix": "Utiliser un <h1> comme titre principal de chaque vue.",
       "rule_id": "A11Y-06",
-      "severity": "mineure",
-      "line": 31,
-      "snippet": "<h3>{evenement.titre}</h3>",
-      "description": "Le titre de chaque carte est un <h3> alors que le composant ne rend aucun h1/h2 au-dessus, ce qui provoque un saut de niveau de titre.",
-      "fix": "Utiliser un <h2> pour evenement.titre (ou garantir un h2 parent dans la page).",
       "axis": "a11y",
-      "file": "src/components/ListeEvenements.jsx",
-      "source": "llm",
+      "source": "critic",
       "id": "F021"
-    },
-    {
-      "rule_id": "OTHER",
-      "severity": "mineure",
-      "line": 115,
-      "snippet": "animation: pulsation 1.5s infinite;",
-      "description": "`.bouton-icone` pulse indéfiniment sans respecter `prefers-reduced-motion`, ce qui gêne les utilisateurs sensibles au mouvement.",
-      "fix": "Envelopper l'animation dans `@media (prefers-reduced-motion: no-preference)` ou la désactiver avec `@media (prefers-reduced-motion: reduce) { .bouton-icone { animation: none; } }`.",
-      "axis": "a11y",
-      "file": "src/styles/app.css",
-      "source": "llm",
-      "id": "F022"
-    },
-    {
-      "rule_id": "A11Y-13",
-      "severity": "mineure",
-      "line": 124,
-      "snippet": "border-color: #e63946;",
-      "description": "L'état `.champ.invalide` n'est signalé que par un changement de couleur de bordure, sans icône ni texte dans ce style.",
-      "fix": "Ajouter un indicateur non coloré (message d'erreur lié via aria-describedby, icône ou bordure plus épaisse/différente) pour `.champ.invalide`.",
-      "axis": "a11y",
-      "file": "src/styles/app.css",
-      "source": "llm",
-      "id": "F023"
     },
     {
       "rule_id": "LEARNED-18",
       "severity": "critique",
       "line": 4,
       "snippet": "pull_request_target:",
-      "description": "Le déclencheur `pull_request_target` s'exécute avec accès aux secrets et le job checkout le SHA de la PR (`github.event.pull_request.head.sha`) puis lance `npm install`/`npm run build` : une PR externe peut exécuter du code arbitraire et voler `FTP_USER`/`FTP_PASSWORD` ou déployer du contenu malveillant.",
-      "fix": "Supprimer `pull_request_target` (utiliser `pull_request` sans secrets pour le build) et ne déployer que sur `push` vers main, sans checkout du code de la PR.",
+      "description": "Le déclencheur pull_request_target s'exécute avec accès aux secrets (FTP_USER, FTP_PASSWORD) et, via checkout du head.sha de la PR (ligne 15), puis npm install/npm run build, exécute le code d'une PR externe : un attaquant peut exfiltrer les identifiants FTP ou publier du contenu arbitraire sur l'hébergement.",
+      "fix": "Remplacer pull_request_target par pull_request (sans secrets) et ne déployer que sur push vers main, sans jamais récupérer le head.sha de la PR dans un job disposant de secrets.",
       "axis": "security",
       "file": ".github/workflows/deploy.yml",
       "source": "llm",
-      "id": "F024"
+      "id": "F022"
     },
     {
+      "rule_id": "SEC-01",
       "axis": "security",
       "severity": "critique",
       "file": "dist/assets/index-B_TXm7Th.js",
       "line": 234,
-      "snippet": "eyJhbGciOiJIUzI1NiIs",
-      "description": "Le jeton d'administration (JWT du compte de service) est présent en clair dans le bundle de production commité (et dans sa source map). Il est donc déjà publié : il doit être révoqué, pas seulement retiré du source.",
-      "fix": "Révoquer et régénérer le jeton côté API, purger dist/ de l'historique git, ne plus jamais placer de secret dans le code client (passer par un backend authentifié).",
-      "rule_id": "LEARNED-17",
-      "source": "critic",
-      "id": "F025"
-    },
-    {
-      "rule_id": "SEC-01",
-      "severity": "critique",
-      "line": 19,
-      "snippet": "headers: { Authorization: \"Bearer \" + ADMIN_TOKEN },",
-      "description": "Le jeton d'administration ADMIN_TOKEN est importé depuis la config et injecté dans les en-têtes de adminApi, donc embarqué dans le bundle JS client et accessible à tout visiteur.",
-      "fix": "Supprimer ADMIN_TOKEN du code front et authentifier l'administrateur par une session/jeton obtenu à la connexion (comme `jeton` dans l'intercepteur), avec contrôle d'autorisation côté serveur, puis révoquer le jeton exposé.",
-      "axis": "security",
-      "file": "src/api.js",
-      "source": "llm",
-      "id": "F026"
-    },
-    {
-      "rule_id": "SEC-06",
-      "severity": "critique",
-      "line": 34,
-      "snippet": "dangerouslySetInnerHTML={{ __html: evenement.description }}",
-      "description": "Le champ `evenement.description` issu de l'API est injecté tel quel en HTML dans le composant ListeEvenements, ce qui permet une XSS stockée si une description contient du script.",
-      "fix": "Afficher `evenement.description` comme texte React, ou l'assainir avec DOMPurify avant de le passer à `dangerouslySetInnerHTML`.",
-      "axis": "security",
-      "file": "src/components/ListeEvenements.jsx",
-      "source": "llm",
-      "id": "F027"
-    },
-    {
-      "rule_id": "SEC-01",
-      "axis": "security",
-      "severity": "critique",
-      "file": "src/config.js",
-      "line": 4,
-      "snippet": "export const ADMIN_TOKEN = \"eyJh***\";",
-      "description": "JWT en dur dans le code.",
-      "fix": "Révoquer la valeur, la déplacer dans une variable d'environnement / un coffre.",
-      "source": "scanner",
-      "id": "F028"
+      "snippet": "http://api.maison-assos.example/v1\",BB=\"eyJh***\",UB=[\"Sport\",\"Culture\",\"Solidarité\",\"Je",
+      "description": "Le jeton administrateur ADMIN_TOKEN (JWT) est en dur dans src/config.js:4 et ajouté à l'en-tête Authorization de adminApi (src/api.js:19). Il se retrouve donc dans le bundle public commité (dist/assets/index-B_TXm7Th.js:234) et dans sa sourcemap (dist/assets/index-B_TXm7Th.js.map:1) : n'importe quel visiteur peut l'extraire et appeler les routes /admin.",
+      "fix": "Révoquer immédiatement ce JWT côté API. Supprimer ADMIN_TOKEN du code front et utiliser le jeton de session obtenu à la connexion d'un administrateur, vérifié côté serveur. Retirer dist/ de l'historique git (git filter-repo) puis reconstruire.",
+      "source": "llm+scanner",
+      "id": "F023",
+      "locations": [
+        {
+          "file": "dist/assets/index-B_TXm7Th.js",
+          "line": 234,
+          "snippet": "http://api.maison-assos.example/v1\",BB=\"eyJh***\",UB=[\"Sport\",\"Culture\",\"Solidarité\",\"Je"
+        },
+        {
+          "file": "dist/assets/index-B_TXm7Th.js.map",
+          "line": 1,
+          "snippet": "istration\\nexport const ADMIN_TOKEN = \\\"eyJh***\\\";\\n\\nexport const CATEGORIES = [\\\"Spor"
+        },
+        {
+          "file": "src/config.js",
+          "line": 4,
+          "snippet": "export const ADMIN_TOKEN = \"eyJh***\";"
+        },
+        {
+          "file": "src/api.js",
+          "line": 19,
+          "snippet": "headers: { Authorization: \"Bearer \" + ADMIN_TOKEN },"
+        }
+      ]
     },
     {
       "rule_id": "LEARNED-18",
       "severity": "majeure",
       "line": 10,
       "snippet": "build-deploy:",
-      "description": "Le workflow ne définit aucun bloc `permissions:` restrictif, donc le `GITHUB_TOKEN` hérite des droits par défaut du dépôt pour le job `build-deploy`.",
-      "fix": "Ajouter `permissions: contents: read` au niveau du workflow ou du job `build-deploy`.",
+      "description": "Aucun bloc permissions: restrictif n'est défini : le GITHUB_TOKEN reçoit les droits par défaut du dépôt, potentiellement en écriture, alors que le job exécute du code de PR.",
+      "fix": "Ajouter au niveau du workflow `permissions: contents: read` et n'élargir que si nécessaire.",
       "axis": "security",
       "file": ".github/workflows/deploy.yml",
       "source": "llm",
-      "id": "F029"
+      "id": "F024"
+    },
+    {
+      "rule_id": "SEC-01",
+      "severity": "majeure",
+      "line": 26,
+      "snippet": "echo \"Connexion FTP avec ${{ secrets.FTP_USER }} / ${{ secrets.FTP_PASSWORD }}\"",
+      "description": "Le mot de passe FTP est interpolé dans la commande echo et écrit dans les logs ; le masquage GitHub n'est pas fiable (transformations, code de PR qui le lit) et l'exposition est aggravée par le déclencheur pull_request_target.",
+      "fix": "Supprimer cette ligne echo et ne jamais afficher secrets.FTP_USER ni secrets.FTP_PASSWORD.",
+      "axis": "security",
+      "file": ".github/workflows/deploy.yml",
+      "source": "llm",
+      "id": "F025"
     },
     {
       "rule_id": "SEC-15",
       "severity": "majeure",
       "line": 28,
       "snippet": "curl -T \"$f\" \"ftp://ftp.maison-assos.example/www/${f#dist/}\" --user",
-      "description": "Le déploiement utilise FTP en clair via `curl`, donc identifiants et fichiers déployés transitent non chiffrés et peuvent être interceptés ou modifiés.",
-      "fix": "Utiliser `ftps://` avec `--ssl-reqd` (ou SFTP/`scp`) pour l'envoi des fichiers.",
+      "description": "Le déploiement utilise FTP en clair : identifiants et fichiers transitent sans chiffrement et peuvent être interceptés ; de plus les secrets sont interpolés directement dans la ligne de commande (visible dans la liste des processus).",
+      "fix": "Utiliser SFTP ou FTPS (ftps:// avec --ssl-reqd) et passer les identifiants via des variables d'environnement (env:) plutôt que par interpolation ${{ }} dans le script.",
       "axis": "security",
       "file": ".github/workflows/deploy.yml",
       "source": "llm",
-      "id": "F030"
+      "id": "F026"
     },
     {
-      "rule_id": "LEARNED-19",
       "severity": "majeure",
-      "line": 8,
-      "snippet": "<script src=\"https://www.googletagmanager.com/gtag/js?id=G-4KD82LQZ1M\"></script>",
-      "description": "Les scripts Google Tag Manager, Hotjar (session replay) et Facebook Pixel (lignes 8 à 10) sont chargés directement dans le <head> sans aucun mécanisme de consentement préalable (RGPD/ePrivacy).",
-      "fix": "Retirer ces trois balises du <head> et les injecter dynamiquement uniquement après acceptation via un bandeau de consentement (CMP).",
-      "axis": "security",
-      "file": "index.html",
-      "source": "llm",
-      "id": "F031"
-    },
-    {
-      "rule_id": "SEC-16",
-      "severity": "majeure",
-      "line": 13,
-      "snippet": "\"axios\": \"0.21.1\"",
-      "description": "axios 0.21.1 est figé sur une version ancienne affectée par des vulnérabilités connues (SSRF/fuite de credentials via redirections, ReDoS).",
-      "fix": "Mettre à jour axios vers une version 1.x à jour (par ex. `npm install axios@latest`) et vérifier avec `npm audit`.",
-      "axis": "security",
       "file": "package.json",
-      "source": "llm",
-      "id": "F032"
-    },
-    {
+      "line": 25,
+      "snippet": "\"vite\": \"5.4.11\"",
+      "description": "Vite 5.4.11 est touché par les avis de contournement de server.fs.deny (lecture de fichiers arbitraires via ?raw??, ?import&raw, /@fs/… : GHSA-x574-m823-4x7w et suivants, corrigés en 5.4.15–5.4.19). C'est réellement exploitable ici : le Dockerfile lance `npm run dev -- --host 0.0.0.0` et vite.config.js fixe `server.host: true`. N'importe qui sur le réseau qui atteint le port 5173 peut donc lire des fichiers hors de la racine servie (/etc/passwd, et dans l'image les fichiers copiés par `COPY . .` comme un éventuel .env ou .git).",
+      "fix": "Passer Vite à ≥5.4.19 (ou 6.x à jour). Ne jamais exposer le serveur de développement : en conteneur, servir `dist/` avec un serveur statique durci (nginx) et retirer `host: true`.",
       "rule_id": "SEC-16",
-      "severity": "majeure",
-      "line": 17,
-      "snippet": "\"lodash\": \"4.17.20\"",
-      "description": "lodash 4.17.20 est affecté par des vulnérabilités connues (injection de commande via `template`, ReDoS) corrigées dans 4.17.21.",
-      "fix": "Passer lodash à 4.17.21 ou plus récent.",
       "axis": "security",
-      "file": "package.json",
-      "source": "llm",
-      "id": "F033"
+      "source": "critic",
+      "id": "F027"
     },
     {
-      "rule_id": "LEARNED-13",
+      "rule_id": "SEC-06",
       "severity": "majeure",
-      "line": 13,
-      "snippet": "console.log(\"API\", reponse.config.url, reponse.data);",
-      "description": "L'intercepteur de réponse journalise reponse.data pour toutes les requêtes, ce qui peut exposer dans la console des jetons de connexion ou des données personnelles.",
-      "fix": "Supprimer ce console.log ou le limiter à l'URL et au statut en mode développement uniquement.",
+      "line": 34,
+      "snippet": "dangerouslySetInnerHTML={{ __html: evenement.description }}",
+      "description": "Le champ `evenement.description` reçu de l'API est injecté tel quel en HTML dans ListeEvenements sans assainissement, d'où un XSS stocké exécuté chez tous les visiteurs si une description contient du script (ex. `<img onerror=...>`).",
+      "fix": "Afficher `evenement.description` comme texte ({evenement.description}) ou l'assainir avec DOMPurify.sanitize() avant de le passer à dangerouslySetInnerHTML.",
       "axis": "security",
-      "file": "src/api.js",
+      "file": "src/components/ListeEvenements.jsx",
       "source": "llm",
-      "id": "F034"
-    },
-    {
-      "rule_id": "SEC-13",
-      "severity": "majeure",
-      "line": 13,
-      "snippet": "localStorage.setItem(\"jeton\", data.jeton);",
-      "description": "Dans envoyer(), le jeton d'authentification est stocké dans localStorage, lisible par n'importe quel script JS, donc volable par la moindre XSS (contrairement à un cookie HttpOnly).",
-      "fix": "Faire poser le jeton par l'API dans un cookie HttpOnly, Secure et SameSite, et ne plus appeler localStorage.setItem pour le jeton.",
-      "axis": "security",
-      "file": "src/components/Connexion.jsx",
-      "source": "llm",
-      "id": "F035"
+      "id": "F028"
     },
     {
       "rule_id": "SEC-15",
       "severity": "majeure",
       "line": 1,
       "snippet": "export const API_URL = \"http://api.maison-assos.example/v1\";",
-      "description": "`API_URL` utilise HTTP en clair, ce qui expose les requêtes et le jeton admin à l'interception et à la modification en transit.",
-      "fix": "Passer `API_URL` en `https://` et activer TLS sur l'API.",
+      "description": "L'URL de l'API est en HTTP en clair, donc le jeton administrateur et les données envoyés avec les appels construits sur API_URL peuvent être interceptés ou modifiés sur le réseau.",
+      "fix": "Remplacer API_URL par une URL en https:// (et activer TLS sur l'API).",
       "axis": "security",
       "file": "src/config.js",
       "source": "llm",
-      "id": "F036"
+      "id": "F029"
     },
     {
-      "rule_id": "OTHER",
-      "severity": "majeure",
-      "line": 11,
-      "snippet": "sourcemap: true,",
-      "description": "L'option build.sourcemap à true génère des source maps (dist/assets/index-B_TXm7Th.js.map) qui exposent en production le code source complet de l'application, y compris la logique d'administration.",
-      "fix": "Passer build.sourcemap à false (ou « hidden ») pour le build de production et ne pas publier les fichiers .map.",
-      "axis": "security",
-      "file": "vite.config.js",
-      "source": "llm",
-      "id": "F037"
-    },
-    {
-      "rule_id": "SEC-17",
+      "rule_id": "SEC-16",
       "severity": "mineure",
       "line": 13,
       "snippet": "- uses: actions/checkout@v3",
-      "description": "Les actions `actions/checkout@v3` et `actions/setup-node@v3` sont référencées par tag mutable et en versions anciennes, et `npm install` (ligne 21) ignore le lockfile, rendant le build non reproductible.",
-      "fix": "Épingler les actions sur un SHA de commit récent et remplacer `npm install` par `npm ci`.",
+      "description": "Les actions actions/checkout@v3 et actions/setup-node@v3 sont des versions anciennes (Node 18 en fin de vie) référencées par tag mutable et non par SHA.",
+      "fix": "Passer à actions/checkout@v4 et setup-node@v4 (Node LTS supporté), idéalement épinglées par SHA de commit.",
       "axis": "security",
       "file": ".github/workflows/deploy.yml",
       "source": "llm",
-      "id": "F038"
+      "id": "F030"
     },
     {
-      "axis": "security",
       "severity": "mineure",
       "file": ".gitignore",
       "line": 1,
       "snippet": "node_modules/",
-      "description": "Le .gitignore n'exclut que node_modules et .DS_Store : ni `.env*`, ni les clés (*.pem, *.key), ni le dossier de build `dist/` (qui est d'ailleurs commité avec le secret et la source map).",
-      "fix": "Ajouter `dist/`, `.env*` (sauf `.env.example`), `*.pem`, `*.key`, `*.map` au .gitignore et créer un .dockerignore équivalent.",
-      "rule_id": "LEARNED-15",
+      "description": "Le .gitignore n'exclut ni `.env*`, ni `*.pem`/`*.key`, ni le dossier de build `dist/`. C'est d'ailleurs ainsi que le bundle et la sourcemap contenant le jeton admin ont été commités. Tout futur fichier de secrets serait commité de la même façon.",
+      "fix": "Ajouter `.env*` (avec `!.env.example`), `*.pem`, `*.key` et `dist/` au .gitignore, puis retirer dist/ de l'index git.",
+      "rule_id": "LEARNED-27",
+      "axis": "security",
       "source": "critic",
-      "id": "F039"
+      "id": "F031"
     },
     {
       "rule_id": "SEC-19",
+      "axis": "security",
+      "severity": "mineure",
+      "file": "Dockerfile",
+      "line": null,
+      "snippet": "",
+      "description": "Le conteneur tourne en root (aucune instruction `USER`).",
+      "fix": "Ajouter un utilisateur non privilégié (`USER node`) avant le `CMD`.",
+      "source": "scanner",
+      "id": "F032"
+    },
+    {
+      "rule_id": "SEC-17",
       "severity": "mineure",
       "line": 1,
       "snippet": "FROM node:latest",
-      "description": "L'image de base `node:latest` n'est pas figée, ce qui rend le build non reproductible et peut embarquer une version vulnérable ou incompatible.",
-      "fix": "Épingler une version précise et légère, par exemple `FROM node:22-alpine` (idéalement avec son digest).",
+      "description": "Le Dockerfile:1 part de `node:latest` : la version n'est pas figée (build non reproductible, version de Node non vérifiée) et l'image Debian complète est volumineuse.",
+      "fix": "Utiliser une image figée et légère, par exemple `node:22-alpine` épinglée par digest, ou un build multi-étapes qui sert dist/ avec nginx:alpine.",
       "axis": "security",
       "file": "Dockerfile",
       "source": "llm",
-      "id": "F040"
+      "id": "F033",
+      "locations": [
+        {
+          "file": "Dockerfile",
+          "line": 1,
+          "snippet": "FROM node:latest"
+        }
+      ]
     },
     {
       "rule_id": "LEARNED-15",
       "severity": "mineure",
       "line": 4,
       "snippet": "COPY . .",
-      "description": "`COPY . .` copie tout le contexte (dont `.env`, `.git`, clés éventuelles) dans l'image, et aucun `.dockerignore` n'apparaît dans l'arborescence du dépôt.",
-      "fix": "Créer un `.dockerignore` excluant `.env*`, `*.pem`, `*.key`, `.git` et `node_modules`, ou copier uniquement les fichiers nécessaires.",
+      "description": "Sans .dockerignore, `COPY . .` (Dockerfile:4) copie tout le contexte dans l'image : .git, dist/, node_modules et d'éventuels .env ou clés. L'image est alourdie et le cache invalidé avant npm install.",
+      "fix": "Ajouter un .dockerignore (.git, node_modules, dist, .env*, *.pem, *.key), copier package*.json et lancer `npm ci` avant de copier les sources.",
       "axis": "security",
       "file": "Dockerfile",
       "source": "llm",
-      "id": "F041"
+      "id": "F034",
+      "locations": [
+        {
+          "file": "Dockerfile",
+          "line": 4,
+          "snippet": "COPY . ."
+        }
+      ]
     },
     {
-      "rule_id": "SEC-19",
+      "rule_id": "OTHER",
       "severity": "mineure",
       "line": 8,
       "snippet": "CMD [\"npm\", \"run\", \"dev\", \"--\", \"--host\", \"0.0.0.0\"]",
-      "description": "Le conteneur exécute le serveur de développement Vite en `root` (aucune instruction `USER`) et l'expose sur toutes les interfaces avec `--host 0.0.0.0`.",
-      "fix": "Ajouter `USER node` avant le `CMD`, et servir le build `dist` via nginx ou `vite preview` plutôt que le serveur de dev.",
+      "description": "Le conteneur lance le serveur de développement Vite exposé sur toutes les interfaces (Dockerfile:8). Il sert les sources avec un serveur non durci, des watchers/HMR et les devDependencies au lieu du build statique.",
+      "fix": "Utiliser un Dockerfile multi-étapes : `npm ci && npm run build`, puis servir dist/ avec un serveur statique (nginx:alpine) en utilisateur non root.",
       "axis": "security",
       "file": "Dockerfile",
       "source": "llm",
-      "id": "F042"
+      "id": "F035",
+      "locations": [
+        {
+          "file": "Dockerfile",
+          "line": 8,
+          "snippet": "CMD [\"npm\", \"run\", \"dev\", \"--\", \"--host\", \"0.0.0.0\"]"
+        }
+      ]
     },
     {
       "rule_id": "SEC-21",
@@ -519,10 +690,34 @@
       "file": "dist/assets/index-B_TXm7Th.js.map",
       "line": null,
       "snippet": "",
-      "description": "Sourcemap publiée (4.0 Mo) : expose le code source et alourdit le dépôt.",
-      "fix": "Ne pas générer/servir les sourcemaps en production.",
-      "source": "scanner",
-      "id": "F043"
+      "description": "`build.sourcemap: true` dans vite.config.js:11 génère dist/assets/index-B_TXm7Th.js.map (4 Mo). Ce fichier est commité et publié par la CI : il expose tout le code source et alourdit le déploiement.",
+      "fix": "Passer `build.sourcemap` à false (ou 'hidden' avec un envoi privé vers l'outil de suivi d'erreurs) et exclure les *.map du déploiement.",
+      "source": "llm+scanner",
+      "id": "F036",
+      "locations": [
+        {
+          "file": "dist/assets/index-B_TXm7Th.js.map",
+          "line": null,
+          "snippet": ""
+        },
+        {
+          "file": "vite.config.js",
+          "line": 11,
+          "snippet": "sourcemap: true,"
+        }
+      ]
+    },
+    {
+      "rule_id": "LEARNED-04",
+      "severity": "mineure",
+      "line": 4,
+      "snippet": "<meta charset=\"UTF-8\" />",
+      "description": "La page charge des scripts tiers (googletagmanager, hotjar, facebook) sans Content-Security-Policy, donc rien ne limite l'impact d'un script tiers compromis ou d'une XSS.",
+      "fix": "Ajouter une balise <meta http-equiv=\"Content-Security-Policy\"> restreignant script-src et connect-src aux seules origines nécessaires.",
+      "axis": "security",
+      "file": "index.html",
+      "source": "llm",
+      "id": "F037"
     },
     {
       "rule_id": "SEC-18",
@@ -531,118 +726,123 @@
       "file": "index.html",
       "line": 8,
       "snippet": "<script src=\"https://www.googletagmanager.com/gtag/js?id=G-4KD82LQZ1M\">",
-      "description": "Script tiers chargé depuis un CDN sans `integrity` (SRI).",
-      "fix": "Ajouter `integrity` + `crossorigin`, ou héberger le script localement.",
+      "description": "Les scripts tiers Google Tag Manager, Hotjar et Facebook Pixel (index.html:8-10) sont chargés depuis des CDN sans attribut integrity.",
+      "fix": "Supprimer ces scripts s'ils ne servent pas. Sinon, les auto-héberger dans une version figée ou ajouter integrity + crossorigin quand le fournisseur le permet, et les encadrer par une CSP.",
       "source": "scanner",
-      "id": "F044"
+      "id": "F038",
+      "locations": [
+        {
+          "file": "index.html",
+          "line": 8,
+          "snippet": "<script src=\"https://www.googletagmanager.com/gtag/js?id=G-4KD82LQZ1M\">"
+        },
+        {
+          "file": "index.html",
+          "line": 9,
+          "snippet": "<script src=\"https://static.hotjar.example/c/hotjar-3812044.js?sv=6\">"
+        },
+        {
+          "file": "index.html",
+          "line": 10,
+          "snippet": "<script src=\"https://connect.facebook.net/fr_FR/fbevents.js\">"
+        }
+      ]
     },
     {
-      "rule_id": "SEC-18",
-      "axis": "security",
-      "severity": "mineure",
-      "file": "index.html",
-      "line": 9,
-      "snippet": "<script src=\"https://static.hotjar.example/c/hotjar-3812044.js?sv=6\">",
-      "description": "Script tiers chargé depuis un CDN sans `integrity` (SRI).",
-      "fix": "Ajouter `integrity` + `crossorigin`, ou héberger le script localement.",
-      "source": "scanner",
-      "id": "F045"
-    },
-    {
-      "rule_id": "LEARNED-04",
-      "severity": "mineure",
-      "line": 9,
-      "snippet": "<script src=\"https://static.hotjar.example/c/hotjar-3812044.js?sv=6\"></script>",
-      "description": "La page charge plusieurs scripts tiers (GTM, Hotjar, Facebook) sans Content-Security-Policy, donc rien ne limite l'impact d'un de ces scripts compromis ou d'une XSS.",
-      "fix": "Ajouter une balise <meta http-equiv=\"Content-Security-Policy\"> (ou un en-tête serveur) avec une liste blanche script-src limitée aux domaines nécessaires.",
-      "axis": "security",
-      "file": "index.html",
-      "source": "llm",
-      "id": "F046"
-    },
-    {
-      "rule_id": "SEC-18",
-      "axis": "security",
-      "severity": "mineure",
-      "file": "index.html",
-      "line": 10,
-      "snippet": "<script src=\"https://connect.facebook.net/fr_FR/fbevents.js\">",
-      "description": "Script tiers chargé depuis un CDN sans `integrity` (SRI).",
-      "fix": "Ajouter `integrity` + `crossorigin`, ou héberger le script localement.",
-      "source": "scanner",
-      "id": "F047"
-    },
-    {
+      "rule_id": "SEC-17",
       "axis": "security",
       "severity": "mineure",
       "file": "package.json",
-      "line": 11,
-      "snippet": "\"dependencies\": {",
-      "description": "Aucun lockfile (package-lock.json) n'est commité : `npm install` en CI et dans le Dockerfile résout les versions au moment du build, ce qui empêche les builds reproductibles et facilite une attaque de la chaîne d'approvisionnement.",
-      "fix": "Commiter package-lock.json et utiliser `npm ci` en CI et dans le Dockerfile.",
-      "rule_id": "SEC-17",
-      "source": "critic",
-      "id": "F048"
+      "line": null,
+      "snippet": "",
+      "description": "Le dépôt n'a aucun lockfile et la CI lance `npm install` (.github/workflows/deploy.yml:21) : les dépendances transitives ne sont pas figées et les builds ne sont pas reproductibles.",
+      "fix": "Générer et commiter package-lock.json, puis utiliser `npm ci` dans la CI et le Dockerfile.",
+      "source": "llm+scanner",
+      "id": "F039",
+      "locations": [
+        {
+          "file": "package.json",
+          "line": null,
+          "snippet": ""
+        },
+        {
+          "file": ".github/workflows/deploy.yml",
+          "line": 21,
+          "snippet": "- run: npm install"
+        }
+      ]
     },
     {
       "rule_id": "SEC-16",
-      "severity": "mineure",
-      "line": 18,
-      "snippet": "\"moment\": \"2.29.1\"",
-      "description": "moment 2.29.1 est affecté par des ReDoS et un path traversal corrigés dans 2.29.4, et la bibliothèque est en mode maintenance.",
-      "fix": "Mettre à jour moment vers 2.30.x ou migrer vers date-fns/dayjs.",
       "axis": "security",
+      "severity": "mineure",
       "file": "package.json",
-      "source": "llm",
-      "id": "F049"
+      "line": 13,
+      "snippet": "\"axios\": \"0.21.1\",",
+      "description": "`axios` : 23 avis de sécurité connus via npm audit (versions résolues depuis package.json), dont axios : axios Inefficient Regular Expression Complexity vulnerability (GHSA-cph5-m8f7-6c5x, high); axios : axios Requests Vulnerable To Possible SSRF and Credential Leakage via Absolute URL (GHSA-jr5f-v2jv-69x6, high); axios : Axios: Incomplete Fix for CVE-2025-62718 — NO_PROXY Protection Bypassed via RFC 1122 Loopback Subnet (127.0.0.0/8) in Axios 1.15.0 (GHSA-pmwg-cvhr-8vh7, high).",
+      "fix": "Mettre à jour vers axios@0.21.4.",
+      "source": "scanner",
+      "id": "F040"
+    },
+    {
+      "rule_id": "SEC-16",
+      "axis": "security",
+      "severity": "mineure",
+      "file": "package.json",
+      "line": 17,
+      "snippet": "\"lodash\": \"4.17.20\",",
+      "description": "`lodash` : 4 avis de sécurité connus via npm audit (versions résolues depuis package.json), dont lodash : Command Injection in lodash (GHSA-35jh-r3h4-6jhm, high); lodash : lodash vulnerable to Code Injection via `_.template` imports key names (GHSA-r5fr-rjxr-66jc, high); lodash : Regular Expression Denial of Service (ReDoS) in lodash (GHSA-29mw-wpgm-hmr9, moderate).",
+      "fix": "Mettre à jour vers lodash@4.18.1.",
+      "source": "scanner",
+      "id": "F041"
+    },
+    {
+      "rule_id": "SEC-16",
+      "axis": "security",
+      "severity": "mineure",
+      "file": "package.json",
+      "line": 18,
+      "snippet": "\"moment\": \"2.29.1\",",
+      "description": "`moment` : 2 avis de sécurité connus via npm audit (versions résolues depuis package.json), dont moment : Path Traversal: 'dir/../../filename' in moment.locale (GHSA-8hfj-j24r-96c4, high); moment : Moment.js vulnerable to Inefficient Regular Expression Complexity (GHSA-wc69-rhjr-hc9g, high).",
+      "fix": "Mettre à jour vers moment@2.31.0.",
+      "source": "scanner",
+      "id": "F042"
     },
     {
       "rule_id": "SEC-10",
       "severity": "mineure",
-      "line": 16,
-      "snippet": "const [utilisateur, setUtilisateur] = useState(JSON.parse(localStorage.getItem(\"utilisateur\") || \"null\"));",
-      "description": "Le rôle `utilisateur.role` qui affiche l'onglet et le composant `Administration` est lu depuis `localStorage`, modifiable par n'importe quel visiteur, donc ce contrôle d'accès côté client ne protège rien sans vérification serveur.",
-      "fix": "Ne pas se fier au rôle stocké dans `localStorage` : faire vérifier le rôle admin par l'API sur chaque appel d'administration et récupérer le rôle depuis une session serveur validée.",
+      "line": 30,
+      "snippet": "{utilisateur && utilisateur.role === \"admin\" && (",
+      "description": "L'onglet Administration est affiché d'après `utilisateur.role` lu dans localStorage (ligne 16), valeur modifiable par n'importe quel visiteur, donc ce contrôle n'est qu'un affichage et n'offre aucune protection de la vue `<Administration />`.",
+      "fix": "Considérer ce test comme cosmétique et vérifier le rôle admin côté serveur sur chaque appel utilisé par `Administration` (jeton signé validé par l'API).",
       "axis": "security",
       "file": "src/App.jsx",
       "source": "llm",
-      "id": "F050"
+      "id": "F043"
     },
     {
       "rule_id": "OTHER",
       "severity": "mineure",
-      "line": 7,
-      "snippet": "host: true,",
-      "description": "server.host à true fait écouter le serveur de développement Vite sur toutes les interfaces réseau, l'exposant à tout le réseau local avec ses sources.",
-      "fix": "Retirer host: true (ou utiliser 'localhost') sauf besoin explicite, par exemple dans un conteneur Docker.",
+      "line": 13,
+      "snippet": "localStorage.setItem(\"jeton\", data.jeton);",
+      "description": "Le jeton d'authentification renvoyé par /auth/connexion est stocké dans localStorage, lisible par tout script de la page, donc volé par la moindre XSS (aucune XSS n'est visible dans ce fichier).",
+      "fix": "Faire poser le jeton par le serveur dans un cookie HttpOnly; Secure; SameSite=Lax au lieu de l'écrire dans localStorage depuis envoyer().",
       "axis": "security",
-      "file": "vite.config.js",
+      "file": "src/components/Connexion.jsx",
       "source": "llm",
-      "id": "F051"
+      "id": "F044"
     },
     {
-      "rule_id": "GREEN-17",
-      "severity": "majeure",
-      "line": 4,
-      "snippet": "COPY . .",
-      "description": "Le `COPY . .` sans fichier `.dockerignore` visible embarque dans l'image `dist/` (dont ~12 Mo de PNG et une source map de 4 Mo), `public/` et `.git`, ce qui alourdit inutilement l'image et son transfert.",
-      "fix": "Ajouter un `.dockerignore` excluant `dist`, `.git`, `node_modules` et `*.map`, ou utiliser un build multi-étapes qui ne copie que le nécessaire.",
+      "rule_id": "GREEN-11",
+      "severity": "critique",
+      "line": 11,
+      "snippet": "useEffect(() => {",
+      "description": "Le useEffect sans tableau de dépendances s'exécute à chaque rendu, et son setEvenements déclenche un nouveau rendu : boucle infinie de requêtes GET /evenements.",
+      "fix": "Ajouter un tableau de dépendances vide `[]` à ce useEffect pour ne charger les événements qu'une fois au montage.",
       "axis": "green",
-      "file": "Dockerfile",
+      "file": "src/components/ListeEvenements.jsx",
       "source": "llm",
-      "id": "F052"
-    },
-    {
-      "rule_id": "OTHER",
-      "severity": "majeure",
-      "line": 8,
-      "snippet": "CMD [\"npm\", \"run\", \"dev\", \"--\", \"--host\", \"0.0.0.0\"]",
-      "description": "L'image lance le serveur de développement Vite (`npm run dev`) au lieu de servir le build statique, ce qui consomme plus de CPU/mémoire (HMR, watchers, transformations à la volée) et sert du JS non minifié.",
-      "fix": "Utiliser un build multi-étapes : `RUN npm run build` dans une étape node, puis servir `dist/` avec une image légère (`nginx:alpine`) avec compression et `Cache-Control` activés.",
-      "axis": "green",
-      "file": "Dockerfile",
-      "source": "llm",
-      "id": "F053"
+      "id": "F045"
     },
     {
       "rule_id": "GREEN-17",
@@ -654,7 +854,7 @@
       "description": "Dossier de build `dist/` commité (17.6 Mo) : artefacts générés versionnés et dupliqués.",
       "fix": "Ajouter `dist/` au .gitignore, le générer en CI.",
       "source": "scanner",
-      "id": "F054"
+      "id": "F046"
     },
     {
       "rule_id": "GREEN-01",
@@ -663,274 +863,218 @@
       "file": "dist/img/bandeau-1.png",
       "line": null,
       "snippet": "",
-      "description": "Image de 3.3 Mo en PNG.",
-      "fix": "Redimensionner à la taille d'affichage et convertir en WebP/AVIF (viser < 200 Ko).",
-      "source": "scanner",
-      "id": "F055"
+      "description": "Les trois images du bandeau (bandeau-1/2/3.png, de 3,3 à 4 Mo chacune) sont des PNG de type photo. Elles existent dans public/img/ et en double dans dist/img/, et sont référencées dans le tableau IMAGES de src/components/Bandeau.jsx:4.",
+      "fix": "Convertir ces visuels en WebP ou AVIF redimensionnés à la largeur réelle d'affichage (viser moins de 200 Ko chacun), proposer des tailles via srcset et mettre à jour les chemins dans Bandeau.jsx.",
+      "source": "llm+scanner",
+      "id": "F047",
+      "locations": [
+        {
+          "file": "dist/img/bandeau-1.png",
+          "line": null,
+          "snippet": ""
+        },
+        {
+          "file": "dist/img/bandeau-2.png",
+          "line": null,
+          "snippet": ""
+        },
+        {
+          "file": "dist/img/bandeau-3.png",
+          "line": null,
+          "snippet": ""
+        },
+        {
+          "file": "public/img/bandeau-1.png",
+          "line": null,
+          "snippet": ""
+        },
+        {
+          "file": "public/img/bandeau-2.png",
+          "line": null,
+          "snippet": ""
+        },
+        {
+          "file": "public/img/bandeau-3.png",
+          "line": null,
+          "snippet": ""
+        },
+        {
+          "file": "src/components/Bandeau.jsx",
+          "line": 4,
+          "snippet": "{ src: \"/img/bandeau-1.png\", texte: \"Forum des associations — samedi 6 septembre\" },"
+        }
+      ]
     },
     {
-      "rule_id": "GREEN-01",
-      "axis": "green",
-      "severity": "majeure",
-      "file": "dist/img/bandeau-2.png",
-      "line": null,
-      "snippet": "",
-      "description": "Image de 4.0 Mo en PNG.",
-      "fix": "Redimensionner à la taille d'affichage et convertir en WebP/AVIF (viser < 200 Ko).",
-      "source": "scanner",
-      "id": "F056"
-    },
-    {
-      "rule_id": "GREEN-01",
-      "axis": "green",
-      "severity": "majeure",
-      "file": "dist/img/bandeau-3.png",
-      "line": null,
-      "snippet": "",
-      "description": "Image de 4.0 Mo en PNG.",
-      "fix": "Redimensionner à la taille d'affichage et convertir en WebP/AVIF (viser < 200 Ko).",
-      "source": "scanner",
-      "id": "F057"
-    },
-    {
-      "rule_id": "GREEN-09",
+      "rule_id": "LEARNED-19",
       "severity": "majeure",
       "line": 8,
       "snippet": "<script src=\"https://www.googletagmanager.com/gtag/js?id=G-4KD82LQZ1M\"></script>",
-      "description": "Trois scripts tiers de tracking (Google Tag Manager, Hotjar, Facebook Pixel) sont chargés de manière bloquante depuis trois domaines différents, ce qui ajoute des requêtes, du poids et du JS exécuté inutilement.",
-      "fix": "Supprimer les scripts gtag, hotjar et fbevents (lignes 8-10) ou n'en conserver qu'un seul, chargé en `async`/`defer` et uniquement après consentement.",
+      "description": "Les traceurs Google Tag Manager, Hotjar (session replay) et Facebook Pixel sont chargés de façon synchrone dans le <head> de toutes les pages (index.html:8-10). Ils ne servent pas à l'application, ajoutent des requêtes tierces et sont lancés sans recueil de consentement (RGPD/ePrivacy).",
+      "fix": "Retirer Hotjar et le pixel Facebook. Si une mesure d'audience est nécessaire, utiliser un outil sobre exempté de consentement (Matomo configuré, Plausible), sinon charger les traceurs uniquement après consentement via un gestionnaire de consentement, en async.",
       "axis": "green",
       "file": "index.html",
       "source": "llm",
-      "id": "F058"
+      "id": "F048",
+      "locations": [
+        {
+          "file": "index.html",
+          "line": 8,
+          "snippet": "<script src=\"https://www.googletagmanager.com/gtag/js?id=G-4KD82LQZ1M\"></script>"
+        },
+        {
+          "file": "index.html",
+          "line": 9,
+          "snippet": "<script src=\"https://static.hotjar.example/c/hotjar-3812044.js?sv=6\"></script>"
+        },
+        {
+          "file": "index.html",
+          "line": 10,
+          "snippet": "<script src=\"https://connect.facebook.net/fr_FR/fbevents.js\"></script>"
+        }
+      ]
     },
     {
       "rule_id": "GREEN-05",
       "severity": "majeure",
       "line": 16,
       "snippet": "\"jquery\": \"3.6.0\"",
-      "description": "jQuery est embarqué alors que Bootstrap 5.3.2 n'en a plus besoin et que l'application React (src/ ne fait que quelques Ko) manipule le DOM via React, donc très peu voire aucun usage réel.",
-      "fix": "Vérifier les imports de 'jquery' dans src/ et retirer la dépendance (remplacer les rares usages par du JS natif ou des composants React).",
+      "description": "jQuery (package.json:16) est importé en entier dans src/App.jsx:2 pour un seul usage, `$(\"html, body\").animate(...)` dans remonter(). Il fait doublon avec React.",
+      "fix": "Remplacer par `window.scrollTo({ top: 0, behavior: 'smooth' })` et retirer la dépendance jquery.",
       "axis": "green",
       "file": "package.json",
       "source": "llm",
-      "id": "F059"
+      "id": "F049",
+      "locations": [
+        {
+          "file": "package.json",
+          "line": 16,
+          "snippet": "\"jquery\": \"3.6.0\""
+        },
+        {
+          "file": "src/App.jsx",
+          "line": 2,
+          "snippet": "import $ from \"jquery\";"
+        }
+      ]
+    },
+    {
+      "rule_id": "GREEN-05",
+      "severity": "majeure",
+      "line": 17,
+      "snippet": "\"lodash\": \"4.17.20\"",
+      "description": "lodash complet (package.json:17) est importé en entier dans src/components/ListeEvenements.jsx:2 pour trois appels (orderBy, filter, xor). Une bibliothèque lourde est envoyée au navigateur pour un usage trivial.",
+      "fix": "Remplacer ces appels par Array.prototype.filter/sort et une petite fonction de bascule, puis retirer lodash (ou à défaut importer lodash-es fonction par fonction).",
+      "axis": "green",
+      "file": "package.json",
+      "source": "llm",
+      "id": "F050",
+      "locations": [
+        {
+          "file": "package.json",
+          "line": 17,
+          "snippet": "\"lodash\": \"4.17.20\""
+        },
+        {
+          "file": "src/components/ListeEvenements.jsx",
+          "line": 2,
+          "snippet": "import _ from \"lodash\";"
+        }
+      ]
     },
     {
       "rule_id": "GREEN-05",
       "severity": "majeure",
       "line": 18,
       "snippet": "\"moment\": \"2.29.1\"",
-      "description": "moment embarque toutes ses locales et alourdit le bundle pour un usage de formatage de dates probablement limité dans src/ (ListeEvenements, Graphique).",
-      "fix": "Remplacer moment par Intl.DateTimeFormat / Date natifs (ou date-fns/dayjs) et retirer la dépendance.",
+      "description": "moment est déclaré dans package.json:18, importé avec toutes ses locales (src/main.jsx:6) et utilisé seulement pour `moment.locale(\"fr\")` (src/App.jsx:12) et un formatage de date (src/components/ListeEvenements.jsx:3/32). Une bibliothèque lourde est donc envoyée au navigateur pour un usage trivial.",
+      "fix": "Remplacer moment par Intl.DateTimeFormat('fr-FR', …) (ou dayjs avec la seule locale fr), supprimer l'import de moment/min/locales et retirer la dépendance.",
       "axis": "green",
       "file": "package.json",
       "source": "llm",
-      "id": "F060"
+      "id": "F051",
+      "locations": [
+        {
+          "file": "package.json",
+          "line": 18,
+          "snippet": "\"moment\": \"2.29.1\""
+        },
+        {
+          "file": "src/App.jsx",
+          "line": 12,
+          "snippet": "moment.locale(\"fr\");"
+        },
+        {
+          "file": "src/components/ListeEvenements.jsx",
+          "line": 3,
+          "snippet": "import moment from \"moment\";"
+        },
+        {
+          "file": "src/main.jsx",
+          "line": 6,
+          "snippet": "import \"moment/min/locales\";"
+        }
+      ]
     },
     {
-      "rule_id": "GREEN-01",
-      "axis": "green",
       "severity": "majeure",
-      "file": "public/img/bandeau-1.png",
-      "line": null,
-      "snippet": "",
-      "description": "Image de 3.3 Mo en PNG.",
-      "fix": "Redimensionner à la taille d'affichage et convertir en WebP/AVIF (viser < 200 Ko).",
-      "source": "scanner",
-      "id": "F061"
-    },
-    {
-      "rule_id": "GREEN-01",
-      "axis": "green",
-      "severity": "majeure",
-      "file": "public/img/bandeau-2.png",
-      "line": null,
-      "snippet": "",
-      "description": "Image de 4.0 Mo en PNG.",
-      "fix": "Redimensionner à la taille d'affichage et convertir en WebP/AVIF (viser < 200 Ko).",
-      "source": "scanner",
-      "id": "F062"
-    },
-    {
-      "rule_id": "GREEN-01",
-      "axis": "green",
-      "severity": "majeure",
-      "file": "public/img/bandeau-3.png",
-      "line": null,
-      "snippet": "",
-      "description": "Image de 4.0 Mo en PNG.",
-      "fix": "Redimensionner à la taille d'affichage et convertir en WebP/AVIF (viser < 200 Ko).",
-      "source": "scanner",
-      "id": "F063"
-    },
-    {
-      "rule_id": "GREEN-05",
-      "severity": "majeure",
-      "line": 2,
-      "snippet": "import $ from \"jquery\";",
-      "description": "jQuery entier est embarqué dans le bundle pour un seul usage (`$(\"html, body\").animate` dans `remonter`), alors que React est déjà présent.",
-      "fix": "Supprimer l'import de jquery et remplacer `remonter` par `window.scrollTo({ top: 0, behavior: \"smooth\" })`.",
-      "axis": "green",
       "file": "src/App.jsx",
-      "source": "llm",
-      "id": "F064"
-    },
-    {
+      "line": 7,
+      "snippet": "import Graphique from \"./components/Graphique\";",
+      "description": "Graphique (chart.js + registerables + react-chartjs-2) et Administration sont importés de façon statique dans le point d'entrée, alors qu'ils ne s'affichent que dans les vues « stats » et « admin » (admin réservée à un rôle). Toute la pile chart.js part donc dans le bundle principal téléchargé par chaque visiteur de l'agenda, qui ne voit jamais le graphique.",
+      "fix": "Charger ces vues à la demande : const Graphique = React.lazy(() => import('./components/Graphique')) dans un <Suspense>, et faire de même pour Administration.",
       "rule_id": "GREEN-05",
-      "severity": "majeure",
-      "line": 3,
-      "snippet": "import moment from \"moment\";",
-      "description": "moment (avec ses locales) est importé uniquement pour `moment.locale(\"fr\")` et n'est pas utilisé ailleurs dans ce fichier, ce qui alourdit le bundle.",
-      "fix": "Retirer l'import et l'appel `moment.locale(\"fr\")` d'App.jsx, puis utiliser `Intl.DateTimeFormat(\"fr\")` ou date-fns/dayjs là où des dates sont formatées.",
       "axis": "green",
-      "file": "src/App.jsx",
-      "source": "llm",
-      "id": "F065"
-    },
-    {
-      "rule_id": "GREEN-15",
-      "severity": "majeure",
-      "line": 8,
-      "snippet": "adminApi.get(\"/inscriptions\").then((r) => setInscrits(r.data));",
-      "description": "Le composant Administration charge toutes les inscriptions en un seul appel `/inscriptions` et les affiche toutes dans le tableau, sans pagination ni limite, ce qui alourdit le transfert, la mémoire et le DOM quand la liste grossit.",
-      "fix": "Paginer l'appel (par exemple `/inscriptions?page=…&limit=…`) et n'afficher que la page courante dans `inscrits.map`, avec des contrôles de pagination.",
-      "axis": "green",
-      "file": "src/components/Administration.jsx",
-      "source": "llm",
-      "id": "F066"
-    },
-    {
-      "rule_id": "GREEN-03",
-      "severity": "majeure",
-      "line": 20,
-      "snippet": "<img key={image.src} src={image.src} className={i === courant ? \"visible\" : \"cachee\"} />",
-      "description": "Les trois images du bandeau sont toutes rendues dans `IMAGES.map` sans `width`/`height` ni `loading=\"lazy\"`, donc les images masquées (classe `cachee`) sont téléchargées immédiatement.",
-      "fix": "Ajouter `width`/`height` et `loading={i === 0 ? \"eager\" : \"lazy\"}` sur l'`<img>` du `map` pour ne charger que l'image visible au départ.",
-      "axis": "green",
-      "file": "src/components/Bandeau.jsx",
-      "source": "llm",
-      "id": "F067"
+      "source": "critic",
+      "id": "F052"
     },
     {
       "rule_id": "GREEN-12",
       "severity": "majeure",
-      "line": 16,
-      "snippet": "const minuteur = setInterval(charger, RAFRAICHISSEMENT_MS);",
-      "description": "Le composant Graphique relance en boucle l'appel `/stats/frequentation` via `setInterval` (polling) alors que des statistiques de fréquentation par période changent rarement et ne nécessitent pas de rafraîchissement périodique.",
-      "fix": "Supprimer le polling de `charger` (ou allonger fortement RAFRAICHISSEMENT_MS, ou passer à un rafraîchissement sur évènement/SSE) et ne recharger que lors du changement de `periode`.",
+      "line": 8,
+      "snippet": "export const RAFRAICHISSEMENT_MS = 5000;",
+      "description": "RAFRAICHISSEMENT_MS = 5000 (src/config.js:8) fait appeler /stats/frequentation toutes les 5 s par setInterval dans src/components/Graphique.jsx:16, même onglet masqué, pour des statistiques qui changent rarement.",
+      "fix": "Supprimer le polling (chargement à l'ouverture de la vue plus un bouton « Actualiser »), ou à défaut passer à 60 s minimum et le suspendre quand document.hidden est vrai.",
       "axis": "green",
-      "file": "src/components/Graphique.jsx",
+      "file": "src/config.js",
       "source": "llm",
-      "id": "F068"
-    },
-    {
-      "rule_id": "GREEN-05",
-      "severity": "majeure",
-      "line": 2,
-      "snippet": "import _ from \"lodash\";",
-      "description": "Tout lodash est importé pour seulement trois usages (orderBy, filter, xor) facilement remplaçables par `Array.prototype.filter`, `sort` et un toggle natif.",
-      "fix": "Supprimer lodash et utiliser `evenements.filter(...).sort(...)` et `favoris.includes(id) ? favoris.filter(f => f !== id) : [...favoris, id]`.",
-      "axis": "green",
-      "file": "src/components/ListeEvenements.jsx",
-      "source": "llm",
-      "id": "F069"
-    },
-    {
-      "rule_id": "GREEN-05",
-      "severity": "majeure",
-      "line": 3,
-      "snippet": "import moment from \"moment\";",
-      "description": "La bibliothèque moment (lourde, avec toutes ses locales) n'est utilisée que pour un seul formatage de date dans le rendu (ligne 32).",
-      "fix": "Remplacer moment par `Intl.DateTimeFormat('fr-FR', {...})` natif ou par date-fns/dayjs avec import ciblé.",
-      "axis": "green",
-      "file": "src/components/ListeEvenements.jsx",
-      "source": "llm",
-      "id": "F070"
-    },
-    {
-      "rule_id": "GREEN-11",
-      "severity": "majeure",
-      "line": 11,
-      "snippet": "useEffect(() => {",
-      "description": "Le useEffect sans tableau de dépendances s'exécute à chaque rendu, et comme setEvenements déclenche un nouveau rendu, api.get(\"/evenements\") boucle indéfiniment en requêtes réseau.",
-      "fix": "Ajouter un tableau de dépendances vide `[]` au useEffect pour ne charger les événements qu'une seule fois au montage.",
-      "axis": "green",
-      "file": "src/components/ListeEvenements.jsx",
-      "source": "llm",
-      "id": "F071"
-    },
-    {
-      "rule_id": "GREEN-15",
-      "severity": "majeure",
-      "line": 12,
-      "snippet": "api.get(\"/evenements\").then((reponse) => setEvenements(reponse.data));",
-      "description": "Tous les événements sont récupérés et rendus d'un coup, sans pagination ni limite, dans `ListeEvenements`.",
-      "fix": "Paginer l'appel (`/evenements?page=&limit=`) et afficher la liste par pages ou avec un chargement progressif.",
-      "axis": "green",
-      "file": "src/components/ListeEvenements.jsx",
-      "source": "llm",
-      "id": "F072"
-    },
-    {
-      "rule_id": "GREEN-05",
-      "severity": "majeure",
-      "line": 6,
-      "snippet": "import \"moment/min/locales\";",
-      "description": "L'import de `moment/min/locales` embarque toutes les locales de moment (et la bibliothèque obèse moment elle-même) dans le bundle principal alors que main.jsx ne s'en sert pas directement.",
-      "fix": "Supprimer cet import et remplacer moment par `Intl.DateTimeFormat` ou `date-fns`/`dayjs`, ou n'importer que la locale `fr` nécessaire (`moment/locale/fr`).",
-      "axis": "green",
-      "file": "src/main.jsx",
-      "source": "llm",
-      "id": "F073"
+      "id": "F053",
+      "locations": [
+        {
+          "file": "src/config.js",
+          "line": 8,
+          "snippet": "export const RAFRAICHISSEMENT_MS = 5000;"
+        },
+        {
+          "file": "src/components/Graphique.jsx",
+          "line": 16,
+          "snippet": "const minuteur = setInterval(charger, RAFRAICHISSEMENT_MS);"
+        }
+      ]
     },
     {
       "rule_id": "OTHER",
       "severity": "mineure",
       "line": 21,
-      "snippet": "run: npm install",
-      "description": "`npm install` re-télécharge toutes les dépendances à chaque exécution car `actions/setup-node` n'active pas `cache: npm`, ce qui gaspille bande passante et CPU du runner.",
-      "fix": "Ajouter `cache: npm` dans le `with:` de `actions/setup-node` et remplacer `npm install` par `npm ci`.",
+      "snippet": "- run: npm install",
+      "description": "`actions/setup-node` est utilisé sans `cache: npm` et l'étape lance `npm install`, ce qui retélécharge toutes les dépendances à chaque exécution de la CI.",
+      "fix": "Ajouter `cache: npm` dans la configuration de `actions/setup-node` et remplacer `npm install` par `npm ci`.",
       "axis": "green",
       "file": ".github/workflows/deploy.yml",
       "source": "llm",
-      "id": "F074"
+      "id": "F054"
     },
     {
       "rule_id": "GREEN-11",
       "severity": "mineure",
       "line": 28,
-      "snippet": "curl -T \"$f\" \"ftp://ftp.maison-assos.example/www/${f#dist/}\"",
-      "description": "La boucle `for f in $(find dist -type f)` lance un `curl` par fichier, ouvrant une nouvelle connexion FTP et ré-authentifiant à chaque envoi, et retransmet tout `dist` même inchangé.",
-      "fix": "Remplacer la boucle par un seul transfert synchronisé (par ex. `lftp mirror -R --only-newer` ou une action FTP de synchronisation différentielle) qui réutilise une connexion et n'envoie que les fichiers modifiés.",
+      "snippet": "curl -T \"$f\" \"ftp://ftp.maison-assos.example/www/${f#dist/}\" --user",
+      "description": "La boucle `for f in $(find dist -type f)` lance un curl, donc une nouvelle connexion FTP, par fichier et renvoie tout `dist` à chaque déploiement, sans synchroniser uniquement les fichiers modifiés.",
+      "fix": "Remplacer la boucle par une seule session de synchronisation différentielle (par exemple `lftp mirror -R` ou une action FTP-deploy) qui ne transfère que les fichiers changés.",
       "axis": "green",
       "file": ".github/workflows/deploy.yml",
       "source": "llm",
-      "id": "F075"
-    },
-    {
-      "rule_id": "OTHER",
-      "severity": "mineure",
-      "line": 1,
-      "snippet": "FROM node:latest",
-      "description": "L'image de base `node:latest` est volumineuse (Debian complète) et non épinglée, ce qui augmente le poids téléchargé et stocké et rend les builds non reproductibles.",
-      "fix": "Épingler une version LTS en variante légère, par exemple `FROM node:22-alpine`, ou utiliser nginx:alpine pour l'étape finale.",
-      "axis": "green",
-      "file": "Dockerfile",
-      "source": "llm",
-      "id": "F076"
-    },
-    {
-      "rule_id": "OTHER",
-      "severity": "mineure",
-      "line": 5,
-      "snippet": "RUN npm install",
-      "description": "Le `npm install` est exécuté après `COPY . .`, donc le cache de couches est invalidé à chaque modification de code et réinstalle toutes les dépendances (dev incluses) à chaque build.",
-      "fix": "Copier d'abord `package*.json`, lancer `npm ci`, puis `COPY . .` ; en production, utiliser `npm ci --omit=dev` dans l'image finale.",
-      "axis": "green",
-      "file": "Dockerfile",
-      "source": "llm",
-      "id": "F077"
+      "id": "F055"
     },
     {
       "rule_id": "GREEN-08",
@@ -939,154 +1083,171 @@
       "file": "index.html",
       "line": 7,
       "snippet": "<link rel=\"stylesheet\" href=\"https://fonts.googleapis.com/css2?family=Poppins:wght@100;200;300;400;500;600;700;800;900&family=Merriweather:wght@300;400;700;900&",
-      "description": "Police chargée depuis Google Fonts (requêtes tierces, RGPD).",
-      "fix": "Auto-héberger en WOFF2 sous-ensemblé ou utiliser une police système.",
-      "source": "scanner",
-      "id": "F078"
+      "description": "Les polices viennent de Google Fonts (index.html:7, repris dans dist/index.html), avec de nombreuses graisses de Poppins et trois familles (Poppins, Merriweather, Caveat dans src/styles/app.css:7/11/69). Cela multiplie les téléchargements et transmet l'IP de chaque visiteur à Google sans consentement.",
+      "fix": "Auto-héberger en WOFF2 uniquement les graisses réellement utilisées, limiter le nombre de familles (ou utiliser une pile de polices système) et supprimer le lien vers fonts.googleapis.com.",
+      "source": "critic+llm+scanner",
+      "id": "F056",
+      "locations": [
+        {
+          "file": "index.html",
+          "line": 7,
+          "snippet": "https://fonts.googleapis.com/css2?family=Poppins"
+        },
+        {
+          "file": "src/styles/app.css",
+          "line": 7,
+          "snippet": "font-family: \"Poppins\", sans-serif;"
+        }
+      ]
     },
     {
-      "rule_id": "GREEN-03",
-      "severity": "mineure",
-      "line": 26,
-      "snippet": "<img src=\"/img/logo.svg\" className=\"logo\" />",
-      "description": "L'image du logo dans l'en-tête n'a ni `width`/`height` explicites, ce qui provoque un décalage de mise en page au chargement.",
-      "fix": "Ajouter `width` et `height` à l'`<img>` du logo (ainsi qu'un `alt`).",
-      "axis": "green",
-      "file": "src/App.jsx",
-      "source": "llm",
-      "id": "F079"
-    },
-    {
-      "rule_id": "OTHER",
+      "rule_id": "LEARNED-13",
       "severity": "mineure",
       "line": 13,
       "snippet": "console.log(\"API\", reponse.config.url, reponse.data);",
-      "description": "L'intercepteur de réponse journalise le corps complet de chaque réponse API dans la console en production, ce qui consomme du CPU et de la mémoire (les objets restent référencés par la console) pour chaque appel.",
-      "fix": "Supprimer ce `console.log` de l'intercepteur de `api`, ou le conditionner à `import.meta.env.DEV`.",
+      "description": "L'intercepteur de réponse de src/api.js:13 écrit dans la console l'URL et le corps complet de chaque réponse, y compris des données d'inscrits ou des jetons. Cela coûte du CPU et de la mémoire en production et expose ces données dans la console.",
+      "fix": "Supprimer ce console.log, ou le limiter au développement (`if (import.meta.env.DEV)`) sans journaliser reponse.data.",
       "axis": "green",
       "file": "src/api.js",
       "source": "llm",
-      "id": "F080"
+      "id": "F057",
+      "locations": [
+        {
+          "file": "src/api.js",
+          "line": 13,
+          "snippet": "console.log(\"API\", reponse.config.url, reponse.data);"
+        }
+      ]
     },
     {
-      "rule_id": "GREEN-14",
+      "rule_id": "GREEN-15",
       "severity": "mineure",
+      "line": 8,
+      "snippet": "adminApi.get(\"/inscriptions\").then((r) => setInscrits(r.data));",
+      "description": "L'effet charge toute la liste des inscriptions en un seul appel et le tableau affiche toutes les lignes sans pagination, ce qui alourdit la réponse et le DOM à mesure que les inscriptions augmentent.",
+      "fix": "Paginer l'appel (paramètres page/limit sur `adminApi.get(\"/inscriptions\")`) et n'afficher que la page courante de `inscrits` avec des contrôles de navigation.",
+      "axis": "green",
+      "file": "src/components/Administration.jsx",
+      "source": "llm",
+      "id": "F058"
+    },
+    {
+      "severity": "mineure",
+      "file": "src/components/Bandeau.jsx",
       "line": 13,
       "snippet": "const minuteur = setInterval(() => setCourant((c) => (c + 1) % IMAGES.length), 3000);",
-      "description": "Le `setInterval` de 3 s force un nouveau rendu du composant `Bandeau` en continu, même onglet masqué ou avec `prefers-reduced-motion`, ce qui consomme du CPU inutilement.",
-      "fix": "Suspendre le minuteur quand `document.hidden` est vrai ou si `prefers-reduced-motion` est actif, ou passer à une animation CSS.",
+      "description": "Le carrousel, affiché sur toutes les vues, relance un rendu et un fondu en opacité sur trois images plein écran de 3 à 4 Mo toutes les 3 s, sans fin, même quand l'onglet est masqué ou que le bandeau est sorti de l'écran.",
+      "fix": "Mettre le minuteur en pause sur visibilitychange ou quand le bandeau n'est plus visible (IntersectionObserver), et respecter prefers-reduced-motion.",
+      "rule_id": "GREEN-14",
       "axis": "green",
-      "file": "src/components/Bandeau.jsx",
-      "source": "llm",
-      "id": "F081"
+      "source": "critic",
+      "id": "F059"
     },
     {
-      "rule_id": "GREEN-05",
+      "rule_id": "LEARNED-21",
       "severity": "mineure",
-      "line": 2,
-      "snippet": "import { Chart, registerables } from \"chart.js\";",
-      "description": "`Chart.register(...registerables)` embarque tous les types de graphiques, échelles et plugins de chart.js alors que seul le composant `Bar` est utilisé.",
-      "fix": "Enregistrer uniquement les éléments nécessaires (`BarController`, `BarElement`, `CategoryScale`, `LinearScale`, `Tooltip`, `Legend`) au lieu de `registerables` pour permettre le tree-shaking.",
+      "line": 7,
+      "snippet": "Chart.register(...registerables);",
+      "description": "`registerables` enregistre tous les types de graphiques, échelles et plugins de chart.js alors que seul le composant `Bar` est utilisé, ce qui alourdit inutilement le bundle.",
+      "fix": "Importer et enregistrer uniquement `BarElement`, `CategoryScale`, `LinearScale`, `Tooltip` et `Legend` à la place de `registerables`.",
       "axis": "green",
       "file": "src/components/Graphique.jsx",
       "source": "llm",
-      "id": "F082"
+      "id": "F060"
+    },
+    {
+      "rule_id": "GREEN-15",
+      "severity": "mineure",
+      "line": 12,
+      "snippet": "api.get(\"/evenements\").then((reponse) => setEvenements(reponse.data));",
+      "description": "Tous les événements sont récupérés et affichés d'un coup, sans pagination ni limite, avec une image par carte.",
+      "fix": "Paginer l'appel (paramètres page/limit) et afficher les événements par lots avec un bouton « Voir plus ».",
+      "axis": "green",
+      "file": "src/components/ListeEvenements.jsx",
+      "source": "llm",
+      "id": "F061"
     },
     {
       "rule_id": "GREEN-14",
       "severity": "mineure",
       "line": 15,
       "snippet": "const visibles = _.orderBy(",
-      "description": "Le filtrage et le tri de `evenements` sont recalculés à chaque rendu (renders répétés, y compris à chaque bascule de favori) sans mémoïsation.",
-      "fix": "Envelopper le calcul de `visibles` dans `useMemo` avec les dépendances `[evenements, categorie]`.",
+      "description": "Le filtrage et le tri de la liste `visibles` sont recalculés à chaque rendu, alors qu'avec la boucle de requêtes ils le sont en continu.",
+      "fix": "Mémoriser `visibles` avec useMemo dépendant de `evenements` et `categorie`.",
       "axis": "green",
       "file": "src/components/ListeEvenements.jsx",
       "source": "llm",
-      "id": "F083"
+      "id": "F062"
     },
     {
       "rule_id": "GREEN-03",
       "severity": "mineure",
       "line": 29,
       "snippet": "<img src={evenement.affiche} className=\"affiche\" />",
-      "description": "L'image `affiche` de chaque carte n'a ni `width`/`height` ni `loading=\"lazy\"`, donc toutes les affiches de la liste sont chargées immédiatement.",
-      "fix": "Ajouter `loading=\"lazy\"`, `decoding=\"async\"` et des attributs `width`/`height` à l'`<img>`.",
+      "description": "Les images d'affiche de la liste n'ont ni loading=\"lazy\" ni width/height, alors que la plupart sont hors écran.",
+      "fix": "Ajouter loading=\"lazy\", decoding=\"async\" et des attributs width/height à l'<img> des affiches.",
       "axis": "green",
       "file": "src/components/ListeEvenements.jsx",
       "source": "llm",
-      "id": "F084"
+      "id": "F063"
     },
     {
-      "axis": "green",
       "severity": "mineure",
       "file": "src/main.jsx",
+      "line": 3,
+      "snippet": "import \"bootstrap/dist/css/bootstrap.css\";",
+      "description": "Toute la feuille Bootstrap (environ 230 Ko non minifiés) est importée alors que l'application n'utilise que quelques classes (container, table, btn btn-sm btn-danger) et a sa propre feuille app.css.",
+      "fix": "N'importer que les modules SCSS utiles de Bootstrap (grid/tables/buttons) ou purger le CSS inutilisé (PurgeCSS).",
+      "rule_id": "GREEN-10",
+      "axis": "green",
+      "source": "critic",
+      "id": "F064"
+    },
+    {
+      "rule_id": "LEARNED-21",
+      "severity": "mineure",
       "line": 4,
       "snippet": "import \"bootstrap\";",
-      "description": "Tout le JavaScript de Bootstrap (et Popper) est importé alors qu'aucun composant JS de Bootstrap (modal, dropdown, collapse…) n'est utilisé dans l'application React : du code mort embarqué dans le bundle.",
-      "fix": "Supprimer l'import du JS Bootstrap et ne garder que la CSS, idéalement réduite aux modules utilisés.",
-      "rule_id": "GREEN-10",
-      "source": "critic",
-      "id": "F085"
+      "description": "Import global par effet de bord du bundle JS complet de Bootstrap, dont aucun symbole n'est utilisé dans main.jsx.",
+      "fix": "Importer uniquement les plugins nécessaires (ex. `import Collapse from \"bootstrap/js/dist/collapse\"`) ou retirer l'import si le JS Bootstrap n'est pas utilisé.",
+      "axis": "green",
+      "file": "src/main.jsx",
+      "source": "llm",
+      "id": "F065"
     },
     {
-      "axis": "green",
+      "rule_id": "LEARNED-21",
       "severity": "mineure",
-      "file": "src/main.jsx",
       "line": 5,
       "snippet": "import \"@fortawesome/fontawesome-free/css/all.css\";",
-      "description": "La CSS complète de Font Awesome est importée avec ses 4 familles de polices (solid, regular, brands, v4compat) alors que seulement 4 icônes sont utilisées : les fichiers brands et v4compatibility sont générés pour rien.",
-      "fix": "Utiliser les icônes SVG à l'unité (@fortawesome/react-fontawesome avec import nommé) ou ne charger que solid.css/regular.css.",
-      "rule_id": "GREEN-05",
-      "source": "critic",
-      "id": "F086"
-    },
-    {
-      "rule_id": "GREEN-08",
-      "severity": "mineure",
-      "line": 7,
-      "snippet": "font-family: \"Poppins\", sans-serif;",
-      "description": "Le fichier utilise trois familles de polices web distinctes (Poppins sur body, Merriweather sur h1-h3, Caveat sur .bandeau-texte) sans aucun @font-face ni font-display, ce qui multiplie les téléchargements de polices.",
-      "fix": "Réduire à une seule famille (ou une police système) et, si une police web est conservée, la servir en woff2 sous-ensemble avec font-display: swap.",
+      "description": "src/main.jsx:5 importe le all.css de Font Awesome. Toutes les familles sont donc embarquées, avec leurs polices TTF publiées dans dist/assets (fa-brands 208 Ko, fa-regular 68 Ko, fa-solid 420 Ko), alors que seules quelques icônes servent.",
+      "fix": "N'importer que les icônes utilisées (paquets @fortawesome/free-solid-svg-icons + react-fontawesome, ou des SVG inline) et supprimer l'import de all.css.",
       "axis": "green",
-      "file": "src/styles/app.css",
-      "source": "llm",
-      "id": "F087"
-    },
-    {
-      "rule_id": "OTHER",
-      "severity": "mineure",
-      "line": 115,
-      "snippet": "animation: pulsation 1.5s infinite;",
-      "description": "L'animation `pulsation` de `.bouton-icone` tourne en boucle infinie en permanence, ce qui sollicite inutilement le CPU/GPU et la batterie, sans garde `prefers-reduced-motion`.",
-      "fix": "Limiter l'animation au survol/focus (ou à quelques itérations) et la désactiver via @media (prefers-reduced-motion: reduce).",
-      "axis": "green",
-      "file": "src/styles/app.css",
-      "source": "llm",
-      "id": "F088"
-    },
-    {
-      "rule_id": "OTHER",
-      "severity": "mineure",
-      "line": 11,
-      "snippet": "sourcemap: true,",
-      "description": "`build.sourcemap: true` génère un fichier .js.map de ~4 Mo dans dist/ qui est déployé avec l'application, gaspillant stockage et bande passante en production.",
-      "fix": "Désactiver `build.sourcemap` (ou le passer à `'hidden'` et ne pas publier les .map) pour le build de production.",
-      "axis": "green",
-      "file": "vite.config.js",
-      "source": "llm",
-      "id": "F089"
-    },
-    {
-      "rule_id": "OTHER",
-      "severity": "mineure",
-      "line": 12,
-      "snippet": "chunkSizeWarningLimit: 5000,",
-      "description": "`chunkSizeWarningLimit: 5000` masque l'avertissement de Vite alors que le bundle JS fait environ 970 Ko, sans aucun découpage (`manualChunks`) ni lazy-loading.",
-      "fix": "Remettre la limite par défaut (500) et découper le bundle via `build.rollupOptions.output.manualChunks` ou des imports dynamiques.",
-      "axis": "green",
-      "file": "vite.config.js",
-      "source": "llm",
-      "id": "F090"
+      "file": "src/main.jsx",
+      "source": "llm+scanner",
+      "id": "F066",
+      "locations": [
+        {
+          "file": "src/main.jsx",
+          "line": 5,
+          "snippet": "import \"@fortawesome/fontawesome-free/css/all.css\";"
+        },
+        {
+          "file": "dist/assets/fa-brands-400-DtZKBM2a.ttf",
+          "line": null,
+          "snippet": ""
+        },
+        {
+          "file": "dist/assets/fa-regular-400-BMFokQJ2.ttf",
+          "line": null,
+          "snippet": ""
+        },
+        {
+          "file": "dist/assets/fa-solid-900-DM0teJdg.ttf",
+          "line": null,
+          "snippet": ""
+        }
+      ]
     }
   ]
 }
