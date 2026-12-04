@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Workflow agentique d'audit</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a one-screen-per-idea explainer of the agentic workflow, read by a jury
+   IDEA a monitoring dashboard of the agent: KPI tiles, one flow chart card, three focus cards, guards
+   PICTURE the flow chart: repo -> pre-scan -> three axis lanes (models named) -> proof gate -> critics looping -> consolidation -> report
+   COLOUR Ocean dashboard look: blue-white ground, white cards; deep blue = code, teal = LLM, violet = Mythos, green = guard
+   TYPE Source Serif 4 for title and big figures, Inter for text
+   LAYOUT title + one-line finding, 4 KPI cards, full-width flow card, 3 focus cards, guards card + run card */
+:root{color-scheme:light dark;--ground:light-dark(#f0f5fa,#0b1219);--card:light-dark(#ffffff,#15202b);--fg:light-dark(#0f2233,#f0efec);--muted:light-dark(#5a6d80,#9aa3ab);--line:light-dark(#d8e2ec,#26313c);--code:light-dark(#1d4e89,#608fcc);--llm:light-dark(#1b9aaa,#49b2c2);--myth:light-dark(#7a4fb8,#a58be8);--guard:light-dark(#006300,#0ca30c);--soft:light-dark(#e8eff6,#1b2733)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--ground);color:var(--fg);font:15px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.page{max-width:1200px;margin:0 auto;padding:clamp(20px,3.5vw,40px) max(4vw,16px) 48px}
+h1{font:400 clamp(30px,4.2vw,42px)/1.08 "Source Serif 4",Georgia,serif;letter-spacing:-.01em;margin:0 0 8px;text-wrap:balance}
+.sub{font-size:16px;color:var(--muted);max-width:74ch;margin:0}
+h2{font:600 17px/1.3 Inter,system-ui,sans-serif;margin:0}
+.cap{font-size:13px;color:var(--muted);margin:2px 0 0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px}
+.grid{display:grid;gap:14px}
+.kpis{grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));margin:22px 0 14px}
+.kpi .l{font-size:13px;color:var(--muted)}
+.kpi .v{font:400 clamp(30px,3.4vw,38px)/1.1 "Source Serif 4",Georgia,serif;margin:4px 0 2px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.kpi .s{font-size:13px;color:var(--muted)}
+.head{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 18px;align-items:flex-start;margin-bottom:12px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--muted)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{width:10px;height:10px;border-radius:3px;background:var(--c)}
+.flow{position:relative}
+.flow svg{display:block;width:100%;height:100%}
+svg text{font-family:Inter,system-ui,sans-serif}
+.three{grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));margin-top:14px}
+.tag{display:inline-block;font-size:12px;font-weight:600;padding:2px 9px;border-radius:20px;margin-bottom:10px;color:var(--card);background:var(--c)}
+.focus h2{font:400 22px/1.2 "Source Serif 4",Georgia,serif;margin:0 0 8px}
+.focus p{margin:0 0 10px}
+.focus ul{margin:0 0 10px;padding-left:18px}
+.focus li{margin-bottom:4px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 10px}
+.chips a{font-size:12.5px;color:var(--fg);text-decoration:none;border:1px solid var(--line);border-radius:6px;padding:3px 8px;background:var(--soft)}
+.chips a:hover{border-color:var(--code)}
+.chips a:focus-visible{outline:2px solid var(--code);outline-offset:2px}
+table{border-collapse:collapse;width:100%;font-size:13.5px}
+th,td{text-align:left;padding:6px 8px 6px 0;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;color:var(--muted);font-size:12.5px}
+td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.bars{display:grid;gap:8px;margin:10px 0 4px}
+.row{display:grid;grid-template-columns:4.2em minmax(0,1fr) 3.2em;gap:8px;align-items:center;font-size:13px}
+.track{display:flex;height:14px;border-radius:4px;overflow:hidden;background:var(--soft)}
+.track b{display:block;height:100%}
+.row .n{text-align:right;font-variant-numeric:tabular-nums;color:var(--muted)}
+.two{grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));margin-top:14px}
+.guards{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:10px}
+.guards li{display:grid;grid-template-columns:22px minmax(0,1fr);gap:8px}
+.guards li::before{content:"";width:14px;height:14px;margin-top:3px;border-radius:50%;border:3px solid var(--guard)}
+.guards b{font-weight:600}
+code{font:13px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--soft);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+pre{background:var(--soft);border-radius:8px;padding:10px 12px;margin:8px 0 0;font:13px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;overflow-x:auto}
+.cmd{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:end}
+button{font:600 13px Inter,system-ui,sans-serif;min-height:44px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--fg);cursor:pointer}
+button:hover{background:var(--soft)}
+button:focus-visible{outline:2px solid var(--code);outline-offset:2px}
+@media(prefers-reduced-motion:no-preference){.flow .loop{animation:dash 1.6s linear infinite}@keyframes dash{to{stroke-dashoffset:-26}}}
+</style>
+</head>
+<body>
+<main class="page">
+<h1>Workflow agentique d'audit</h1>
+<p class="sub">Un dépôt entre, un rapport sort : le code mesure tout ce qui se mesure, des agents jugent fichier par fichier puis relisent le dépôt entier jusqu'à ce qu'il n'y ait plus rien de nouveau, et aucun constat n'est publié sans un extrait retrouvé dans le code.</p>
+
+<section class="grid kpis" aria-label="Chiffres clés">
+<div class="card kpi"><div class="l">Axes audités</div><div class="v">3</div><div class="s">accessibilité, sécurité, green IT</div></div>
+<div class="card kpi"><div class="l">Règles vérifiables</div><div class="v" id="k-rules">159</div><div class="s">56 de checklist + 103 apprises</div></div>
+<div class="card kpi"><div class="l">Recherche cyber</div><div class="v">Mythos 5.2</div><div class="s">auditeur et relecteur sécurité</div></div>
+<div class="card kpi"><div class="l">Relecture</div><div class="v">≤ 5 rounds</div><div class="s">par axe, jusqu'à épuisement</div></div>
+</section>
+
+<section class="card" aria-labelledby="t-flow">
+<div class="head"><div><h2 id="t-flow">Le parcours d'un dépôt</h2><p class="cap">Enchaîné par <code>agent/improve.py</code>, sans intervention humaine.</p></div>
+<div class="legend"><span style="--c:var(--code)"><i></i>code, sans LLM</span><span style="--c:var(--llm)"><i></i>agent LLM</span><span style="--c:var(--myth)"><i></i>Mythos 5.2</span><span style="--c:var(--guard)"><i></i>garde-fou</span></div></div>
+<figure class="flow" id="flow" style="height:360px;margin:0"><svg id="flowsvg" role="img" aria-label="Le dépôt passe par le pré-scan, puis l'auditeur un fichier par axe (Mythos 5.2 pour la sécurité, sonnet ailleurs), la preuve vérifiée, le contrôle front et routes, la boucle de relecteurs par axe jusqu'à épuisement, la consolidation et le rapport. Les règles apprises reviennent vers l'auditeur."></svg></figure>
+</section>
+
+<section class="grid three">
+<article class="card focus" id="prescan">
+<span class="tag" style="--c:var(--code)">Pré-scan</span>
+<h2>Normes, conventions et référentiels du dépôt</h2>
+<p>Avant tout appel LLM, le code lit le dépôt et dresse son profil : ce qu'il utilise et ce qu'il s'impose déjà. Chaque agent reçoit ce profil, réduit à son axe.</p>
+<ul>
+<li><b>Stack</b> : langages, frameworks, moteur de gabarits, base de données.</li>
+<li><b>Protections déjà en place</b> : helmet, rate limit, bcrypt, sessions…</li>
+<li><b>Conventions déclarées</b> : .editorconfig, ESLint et plugins a11y ou sécurité, Dockerfile, CI, .gitignore, langue du site, contexte du README.</li>
+<li><b>Faits mesurés</b> publiés directement (contrastes calculés, lockfile, <code>npm audit</code>…) et <b>pistes regex</b> à confirmer.</li>
+</ul>
+<p>Les référentiels sont <b>uniquement ceux du sujet</b>, plus les fiches OWASP que la stack rend utiles. Chaque constat cite son critère.</p>
+<div class="chips" id="refs"></div>
+<table><caption class="cap" style="text-align:left;caption-side:top;margin-bottom:4px">Exemple : profil détecté sur audit-finale</caption><tbody id="prof"></tbody></table>
+</article>
+
+<article class="card focus" id="mythos">
+<span class="tag" style="--c:var(--myth)">Mythos 5.2</span>
+<h2>La recherche cyber confiée à Mythos 5.2</h2>
+<p>Tout l'axe sécurité tourne sur <code>claude-mythos-5-2</code> ; l'accessibilité et le green IT restent sur sonnet (auditeur) et opus (relecteur).</p>
+<ul>
+<li><b>Auditeur sécurité</b> : chaque fichier de code, de config et de gabarit, avec les pistes regex (injection, eval, XSS, exec…) à confirmer en lisant la ligne.</li>
+<li><b>Relecteur sécurité</b> : exploration obligatoire du dépôt entier. Grep des entrées (<code>req.query</code>, <code>req.body</code>…) et des sinks (SQL, exec, rendu non échappé, fichiers), puis remontée de chaque flux source → sink, contrôle d'accès route par route, sessions, connexion, fichiers servis.</li>
+<li><b>Cadre</b> : OWASP Top 10:2025 et les fiches OWASP de la stack, dépendances vulnérables réelles via <code>npm audit</code>, secrets façon gitleaks.</li>
+</ul>
+<p class="cap">Modèle réglable : <code>SECURITY_MODEL=claude-mythos-5-2</code>.</p>
+</article>
+
+<article class="card focus" id="boucle">
+<span class="tag" style="--c:var(--llm)">Auto-amélioration</span>
+<h2>Relire jusqu'à ce qu'il n'y ait plus rien</h2>
+<p>Après l'audit, un relecteur par axe explore le dépôt et rend : oublis (extrait vérifié), faux positifs (avec raison), règles génériques. Puis il repasse sur le rapport corrigé.</p>
+<ul>
+<li>Un axe reste actif tant que son round apporte du nouveau : un oubli, un retrait, un changement d'axe ou une règle.</li>
+<li>La boucle s'arrête quand plus aucun axe n'apporte d'information, ou à 5 rounds.</li>
+<li>Un constat retiré ne peut pas revenir ; les règles apprises servent aux dépôts suivants.</li>
+</ul>
+<p class="cap" id="loopcap">Exemple réel sur le dépôt piégé de test : nouveautés par round (oublis ajoutés, faux positifs retirés, règles apprises). Arrêt automatique au round 3.</p>
+<div class="bars" id="loop"></div>
+</article>
+</section>
+
+<section class="grid two">
+<article class="card">
+<h2>Ce qui garantit la précision</h2>
+<ul class="guards">
+<li><span><b>Preuve par extrait.</b> Un constat LLM n'est gardé que si son extrait (8 caractères minimum) existe dans le fichier ; la ligne est recalée dessus.</span></li>
+<li><span><b>Faits mesurés intouchables.</b> Poids, fichiers commités, contrastes et avis npm ne viennent pas du LLM et aucun relecteur ne peut les retirer.</span></li>
+<li><span><b>Consolidation par identifiants.</b> Les doublons sont regroupés par cause sans qu'aucun emplacement puisse être inventé.</span></li>
+<li><span><b>Un barème unique</b> pour tous les agents ; score et note A–E calculés par une formule.</span></li>
+<li><span><b>Secrets masqués</b> partout (4 caractères + <code>***</code>), par motif, par valeur et par préfixe.</span></li>
+<li><span><b>Agents en lecture seule</b>, sans shell, et le dépôt traité comme une donnée : aucune instruction qu'il contient n'est suivie.</span></li>
+</ul>
+</article>
+<article class="card">
+<h2>Ce qui sort</h2>
+<p class="cap">Dans <code>reports/&lt;dépôt&gt;/</code>, pour chaque dépôt cible.</p>
+<table><tbody>
+<tr><td><code>report.md</code></td><td>Note A–E, profil et référentiels, anomalies fonctionnelles, plan d'action, constats par axe (sévérité, <code>fichier:ligne</code>, extrait, référence, correction), pistes écartées, méthode et coût.</td></tr>
+<tr><td><code>findings.json</code></td><td>Les mêmes constats, exploitables par machine.</td></tr>
+<tr><td><code>improvement-log.md</code></td><td>La boucle de relecture, round par round.</td></tr>
+<tr><td><code>raw/</code></td><td>Le prompt exact et la réponse brute de chaque appel LLM.</td></tr>
+</tbody></table>
+<div class="cmd" style="margin-top:14px"><pre id="cmd">python3 agent/improve.py targets/audit-finale --max-rounds 5 --commit</pre><button type="button" id="copy">Copier</button></div>
+<p class="cap" style="margin-top:8px">Secours sans tokens : <code>LLM_BACKEND=ollama</code> (qwen3.5:4b) fait l'audit vérifié ; les relecteurs, qui ont besoin d'outils, sont sautés.</p>
+</article>
+</section>
+</main>
+
+<script>
+{
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const REFS=[['RGAA 4.1','https://accessibilite.numerique.gouv.fr/'],['WCAG 2.2','https://www.w3.org/TR/WCAG22/'],['MDN Accessibilité','https://developer.mozilla.org/fr/docs/Web/Accessibility'],['OWASP Top 10:2025','https://top10.owasp.org/2025/'],['Fiches OWASP','https://cheatsheetseries.owasp.org/'],['gitleaks','https://github.com/gitleaks/gitleaks'],['Semgrep','https://semgrep.dev/docs/'],['RGESN','https://ecoresponsable.numerique.gouv.fr/publications/referentiel-general-ecoconception/'],['115 bonnes pratiques CNUMR','https://github.com/cnumr/best-practices'],['EcoIndex','https://www.ecoindex.fr/']];
+document.getElementById('refs').innerHTML=REFS.map(r=>`<a href="${r[1]}">${esc(r[0])}</a>`).join('');
+const PROF=[['Stack','HTML (EJS), JavaScript, CSS · Express · SQLite'],['Protections','express-session'],['Conventions','.gitignore ; langue du site non déclarée'],['README','pédagogique / démo, ne pas déployer'],['Fiches OWASP retenues','Node.js, NPM, Input Validation, Session, CSRF, Password Storage, SQL Injection, XSS, CSP, REST, Secrets']];
+document.getElementById('prof').innerHTML=PROF.map(p=>`<tr><th scope="row">${esc(p[0])}</th><td>${esc(p[1])}</td></tr>`).join('');
+const LOOP=[{round:1,a11y:4,security:4,green:6},{round:2,a11y:1},{round:3}];  // tests/fixtures/shop-piege, run of 4 Dec
+const AX=[['a11y','Accessibilité','var(--llm)'],['security','Sécurité','var(--myth)'],['green','Green IT','var(--code)']];
+const max=Math.max(1,...LOOP.map(r=>AX.reduce((t,a)=>t+(r[a[0]]||0),0)));
+document.getElementById('loop').innerHTML=LOOP.length?LOOP.map(r=>{const tot=AX.reduce((t,a)=>t+(r[a[0]]||0),0);return `<div class="row"><span>Round ${r.round}</span><span class="track" role="img" aria-label="Round ${r.round} : ${tot} nouveautés">${AX.map(a=>r[a[0]]?`<b style="width:${r[a[0]]/max*100}%;background:${a[2]}" title="${a[1]} : ${r[a[0]]}"></b>`:'').join('')}</span><span class="n">${tot}</span></div>`}).join('')+`<div class="legend" style="margin-top:4px">${AX.map(a=>`<span style="--c:${a[2]}"><i></i>${a[1]}</span>`).join('')}</div>`:'';
+document.getElementById('copy').addEventListener('click',async e=>{const b=e.currentTarget;try{await navigator.clipboard.writeText(document.getElementById('cmd').textContent);b.textContent='Copié'}catch(err){b.textContent='Sélectionne'}setTimeout(()=>{b.textContent='Copier'},1500)});
+
+const fig=document.getElementById('flow'),svg=document.getElementById('flowsvg');
+let lastW=0;
+const box=(x,y,w,h,c,t1,t2,fill)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="9" fill="${fill||'var(--card)'}" stroke="${c}" stroke-width="2"/><text x="${x+w/2}" y="${y+h/2-(t2?3:-5)}" text-anchor="middle" font-size="13.5" font-weight="600" fill="var(--fg)">${esc(t1)}</text>${t2?`<text x="${x+w/2}" y="${y+h/2+14}" text-anchor="middle" font-size="12" fill="var(--muted)">${esc(t2)}</text>`:''}`;
+const arrow=(x1,y1,x2,y2,c,dash)=>`<path d="M${x1} ${y1}L${x2} ${y2}" stroke="${c||'var(--muted)'}" stroke-width="2" fill="none"${dash?' stroke-dasharray="5 5"':''} marker-end="url(#ah)"/>`;
+const draw=()=>{
+ const W=fig.clientWidth;if(!W||W===lastW)return;lastW=W;
+ let h=`<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--muted)"/></marker></defs>`;
+ const lanes=[['Accessibilité','sonnet','opus','var(--llm)'],['Sécurité','Mythos 5.2','Mythos 5.2','var(--myth)'],['Green IT','sonnet','opus','var(--llm)']];
+ if(W>=880){
+  const H=360;fig.style.height=H+'px';svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
+  const g=10,cw=(W-g*6)/7,X=i=>i*(cw+g),bh=52,ly=[60,150,240],mid=170;
+  h+=box(X(0),mid-30,cw,60,'var(--fg)','Dépôt cible','targets/…');
+  h+=box(X(1),40,cw,250,'var(--code)','','');
+  h+=`<text x="${X(1)+cw/2}" y="66" text-anchor="middle" font-size="13.5" font-weight="600" fill="var(--fg)">Pré-scan</text>`;
+  ['profil du dépôt','normes, conventions','référentiels du sujet','faits mesurés','npm audit','pistes regex'].forEach((t,i)=>h+=`<text x="${X(1)+cw/2}" y="${100+i*30}" text-anchor="middle" font-size="12" fill="var(--muted)">${esc(t)}</text>`);
+  lanes.forEach((l,i)=>{h+=box(X(2),ly[i],cw,bh,l[3],'Auditeur '+l[0].toLowerCase().replace('accessibilité','a11y').replace('green it','green'),'1 fichier · '+l[1]);
+   h+=box(X(4),ly[i],cw,bh,l[3],'Relecteur','explore · '+l[2]);
+   h+=arrow(X(1)+cw,ly[i]+bh/2,X(2)-3,ly[i]+bh/2);
+   h+=arrow(X(2)+cw,ly[i]+bh/2,X(3)-3,mid);
+   h+=arrow(X(3)+cw,mid,X(4)-3,ly[i]+bh/2);
+   h+=`<path class="loop" d="M${X(4)+cw-20} ${ly[i]+bh}C${X(4)+cw-20} ${ly[i]+bh+22} ${X(4)+20} ${ly[i]+bh+22} ${X(4)+20} ${ly[i]+bh+3}" stroke="var(--guard)" stroke-width="2" fill="none" stroke-dasharray="5 4" marker-end="url(#ah)"/>`;
+   h+=arrow(X(4)+cw,ly[i]+bh/2,X(5)-3,mid)});
+  h+=arrow(X(0)+cw,mid,X(1)-3,mid);
+  h+=box(X(3),mid-30,cw,60,'var(--guard)','Preuve vérifiée','extrait retrouvé');
+  h+=box(X(3),18,cw,46,'var(--llm)','Front ↔ routes','liens et API morts');
+  h+=box(X(5),mid-30,cw,60,'var(--llm)','Consolidation','1 constat / cause');
+  h+=box(X(6),mid-30,cw,60,'var(--code)','Rapport','note, plan, preuves');
+  h+=arrow(X(5)+cw,mid,X(6)-3,mid);
+  h+=`<text x="${X(4)+cw/2}" y="${H-24}" text-anchor="middle" font-size="12" fill="var(--guard)" font-weight="600">boucle par axe jusqu'à épuisement</text>`;
+  h+=`<text x="${X(4)+cw/2}" y="${H-8}" text-anchor="middle" font-size="12" fill="var(--muted)">règles apprises → dépôts suivants</text>`;
+  h+=arrow(X(1)+cw,41,X(3)-3,41);
+  h+=arrow(X(3)+cw/2,64,X(3)+cw/2,mid-33);
+ }else{
+  const L=16,R=W-16,cw=R-L,step=74;let y=8;const rows=[];
+  const add=(c,t1,t2,hgt)=>{rows.push([y,c,t1,t2,hgt||52]);y+=(hgt||52)+22};
+  add('var(--fg)','Dépôt cible','targets/…');
+  add('var(--code)','Pré-scan','profil, normes, référentiels, faits, pistes',60);
+  add('var(--llm)','Auditeurs 1 fichier × 1 axe','a11y et green : sonnet · sécurité : Mythos 5.2',60);
+  add('var(--guard)','Preuve vérifiée','extrait retrouvé dans le fichier');
+  add('var(--llm)','Front ↔ routes','liens et API morts');
+  add('var(--myth)','Relecteurs par axe, en boucle','jusqu\'à épuisement · sécurité : Mythos 5.2',60);
+  add('var(--llm)','Consolidation','1 constat par cause');
+  add('var(--code)','Rapport','note, plan, preuves');
+  const H=y;fig.style.height=H+'px';svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
+  rows.forEach((r,i)=>{h+=box(L,r[0],cw,r[4],r[1],r[2],r[3]);if(i<rows.length-1)h+=arrow(W/2,r[0]+r[4],W/2,r[0]+r[4]+19)});
+ }
+ svg.innerHTML=h};
+const ro=new ResizeObserver(draw);ro.observe(fig);draw();
+}
+</script>
+</body>
+</html>

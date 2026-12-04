@@ -32,7 +32,7 @@ Vendredi 4 décembre, onepoint, 29 rue des Sablons, Paris.
 - Commencer petit : un axe, un mini-dépôt, un rapport de trois lignes.
 - Un agent qui tourne à 11h vaut mieux qu'un agent parfait à 16h.
 - `qwen3.5:4b` se perd dans les consignes longues : une tâche courte à la fois (un fichier, un axe).
-- Donner aux agents des **petites listes vérifiables** : « vérifie que chaque image a un attribut alt » plutôt que « vérifie l'accessibilité ». → voir `docs/checklists/`.
+- Donner aux agents des **petites listes vérifiables** : « vérifie que chaque image a un attribut alt » plutôt que « vérifie l'accessibilité ». → voir `agent/rules/`.
 - Surveiller la mémoire avec `ollama ps`.
 
 ## Stack locale (réglages officiels)
