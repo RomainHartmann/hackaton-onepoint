@@ -47,6 +47,16 @@ export async function playBuilding(data, { reduceMotion, onFloor } = {}) {
     </div>
     <button type="button" class="primary building-next">Voir le rapport</button>`;
   document.body.append(stage);
+  // La bannière « onepoint. » est en drapeau (perpendiculaire à la façade) : vue de face, on n'en voyait que la tranche.
+  // On la fait pivoter d'un quart de tour autour de son propre centre pour la présenter face à la caméra.
+  const banner = model.getObjectByName('Banner');
+  if (banner) {
+    const pivot = new THREE.Group();
+    new THREE.Box3().setFromObject(banner).getCenter(pivot.position);
+    banner.parent.add(pivot);
+    pivot.attach(banner);
+    pivot.rotation.y = -Math.PI / 2;
+  }
   const canvas = stage.querySelector('canvas');
   const list = stage.querySelector('.building-floors');
   const next = stage.querySelector('.building-next');
