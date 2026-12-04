@@ -1,6 +1,6 @@
 # Rapport d'audit : `audit-02-api-node`
 
-> **Note globale : D** (47/100) · accessibilité · sécurité · green IT
+> **Note globale : D** (49/100) · accessibilité · sécurité · green IT
 
 Généré automatiquement par le workflow d'agents de ce dépôt (`agent/`). Chaque emplacement cité a été vérifié dans le code (extrait présent à la ligne indiquée).
 
@@ -8,10 +8,10 @@ Généré automatiquement par le workflow d'agents de ce dépôt (`agent/`). Cha
 
 | Axe | Score | Critique | Majeure | Mineure | Total |
 |---|---|---|---|---|---|
-| Accessibilité | 66/100 | 0 | 6 | 4 | 10 |
-| Sécurité | 0/100 | 5 | 15 | 18 | 38 |
-| Green IT | 75/100 | 0 | 2 | 15 | 17 |
-| **Total** | **47/100** | 5 | 23 | 37 | **65** |
+| Accessibilité | 78/100 | 0 | 4 | 2 | 6 |
+| Sécurité | 0/100 | 7 | 9 | 18 | 34 |
+| Green IT | 70/100 | 0 | 3 | 15 | 18 |
+| **Total** | **49/100** | 7 | 16 | 35 | **58** |
 
 Score par axe : 100 − 15 × critique − 5 × majeure − 1 × mineure (minimum 0). Note : A ≥ 85, B ≥ 70, C ≥ 50, D ≥ 30, sinon E.
 
@@ -19,18 +19,18 @@ Score par axe : 100 − 15 × critique − 5 × majeure − 1 × mineure (minimu
 
 | # | Constat | Axe | Sévérité | Emplacement | Problème |
 |---|---|---|---|---|---|
-| 1 | F011 | Sécurité | critique | `.env` | Le fichier .env, qui contient de vrais secrets de production (JWT_SECRET, SMTP_PASSWORD), est commité dans le dépôt. Le même mot de passe SMTP est aussi codé en dur comme valeur de repli dans src/utils/mail.js:10. |
-| 2 | F012 | Sécurité | critique | `package.json:20` | La dépendance node-serialize 0.0.4 (package.json:20), vulnérable à l'exécution de code via une IIFE, sert à désérialiser le cookie `prefs`, entièrement contrôlé par le client (preferences.js:8). N'importe qui peut donc exécuter du code sur le serveur sans être authentifié. |
-| 3 | F013 | Sécurité | critique | `src/middleware/authentification.js:8` | authentifier utilise jwt.decode, qui ne vérifie ni la signature ni l'expiration : n'importe qui peut forger un jeton non signé avec role "admin" et contourner l'authentification et exigerAdmin. |
-| 4 | F014 | Sécurité | critique | `src/routes/auth.js:29` | Des entrées utilisateur sont concaténées dans des requêtes SQL : `email` dans /login (auth.js:29) et `req.query.q` dans /recherche, une route publique (salles.js:25). Cela permet de contourner l'authentification et de lire toute la base. |
-| 5 | F015 | Sécurité | critique | `src/server.js:28` | Le dossier /exports est servi publiquement sans authentification avec listage des répertoires via serveIndex, ce qui permet à n'importe qui de lister et télécharger les exports générés par exportRoutes (données personnelles de réservations). |
-| 6 | F001 | Accessibilité | majeure | `src/templates/confirmation.html:2` | `<html>` sans attribut `lang`. |
-| 7 | F002 | Accessibilité | majeure | `src/templates/confirmation.html:10` | Image sans attribut `alt`. |
-| 8 | F003 | Accessibilité | majeure | `src/templates/confirmation.html:18` | L'état de la demande n'est exprimé que par un carré orange vide, sans valeur textuelle (le libellé « Statut de la demande » n'indique aucun statut), donc inaccessible aux lecteurs d'écran et aux personnes daltoniennes. |
-| 9 | F004 | Accessibilité | majeure | `src/templates/confirmation.html:21` | Le seul lien de l'e-mail de confirmation (suivre ou annuler la demande) pointe vers /mes-reservations. Aucun module du dépôt ne déclare cette route : server.js ne monte que /api/* et /exports, et aucun front n'est livré. L'utilisateur tombe sur un 404 Express brut, sans message, et ne peut ni suivre ni annuler sa réservation (WCAG 3.3.1 / 4.1.3). |
-| 10 | F005 | Accessibilité | majeure | `src/templates/confirmation.html:25` | Le pied de page utilise un texte #bbbbbb sur fond blanc #ffffff (contraste d'environ 1,9:1) en 10px, bien en dessous des 4.5:1 requis. |
+| 1 | F007 | Sécurité | critique | `.env` | Le fichier .env de production est commité avec le JWT_SECRET et le SMTP_PASSWORD en clair. Le même mot de passe SMTP est aussi écrit en dur comme valeur de repli dans src/utils/mail.js:10. |
+| 2 | F008 | Sécurité | critique | `src/middleware/authentification.js:8` | authentifier() utilise jwt.decode, qui ne vérifie pas la signature : n'importe qui peut forger un jeton non signé avec role "admin" et contourner l'authentification et exigerAdmin. |
+| 3 | F009 | Sécurité | critique | `src/routes/auth.js:29` | Des entrées client sont concaténées dans des requêtes SQL : `email` dans /login (src/routes/auth.js:29) et `req.query.q` dans la route publique /recherche (src/routes/salles.js:25). Cela permet un contournement d'authentification et la lecture d'autres tables. |
+| 4 | F010 | Sécurité | critique | `src/routes/export.js:23` | Le paramètre `req.query.nom` est joint sans validation au dossier d'export, en écriture dans /archive (export.js:23) comme en lecture dans /fichier (export.js:32). Une valeur `../` permet d'écrire hors du dossier et de lire n'importe quel fichier du serveur, .env compris. |
+| 5 | F011 | Sécurité | critique | `src/routes/export.js:24` | Le paramètre `req.query.nom` est concaténé sans échappement dans la commande shell passée à `exec`, ce qui permet l'injection de commandes (ex. `;` ou `$(...)`) par un compte admin ou via un jeton volé. |
+| 6 | F012 | Sécurité | critique | `src/server.js:28` | Le dossier des exports générés est servi sans aucune authentification et avec listage des répertoires (serve-index), donc n'importe quel visiteur peut lister et télécharger les fichiers exportés (données de réservations/utilisateurs). |
+| 7 | F013 | Sécurité | critique | `src/utils/preferences.js:8` | Le cookie `prefs`, entièrement contrôlé par le client, est décodé en base64 puis passé à `node-serialize.unserialize` dans `lire`, ce qui permet d'exécuter du code arbitraire sur le serveur (RCE via une fonction IIFE sérialisée) sans authentification. |
+| 8 | F001 | Accessibilité | majeure | `src/templates/confirmation.html:2` | `<html>` sans attribut `lang`. |
+| 9 | F002 | Accessibilité | majeure | `src/templates/confirmation.html:10` | Image sans attribut `alt`. |
+| 10 | F003 | Accessibilité | majeure | `src/templates/confirmation.html:18` | Le statut de la demande n'est indiqué que par un carré orange vide, sans texte donnant la valeur du statut (en attente, confirmée…), donc l'information n'est ni perceptible ni annoncée. |
 
-_18 autres constats critiques ou majeurs dans le détail ci-dessous._
+_13 autres constats critiques ou majeurs dans le détail ci-dessous._
 
 ## Accessibilité
 
@@ -50,493 +50,439 @@ _18 autres constats critiques ou majeurs dans le détail ci-dessous._
 
 ### F003 · majeure · `src/templates/confirmation.html:18`
 
-- **Règle** : A11Y-13
-- **Problème** : L'état de la demande n'est exprimé que par un carré orange vide, sans valeur textuelle (le libellé « Statut de la demande » n'indique aucun statut), donc inaccessible aux lecteurs d'écran et aux personnes daltoniennes.
+- **Règle** : LEARNED-33
+- **Problème** : Le statut de la demande n'est indiqué que par un carré orange vide, sans texte donnant la valeur du statut (en attente, confirmée…), donc l'information n'est ni perceptible ni annoncée.
 - **Extrait** : `<span style="display:inline-block;width:12px;height:12px;background:#f39c12;"></span>`
-- **Correction** : Ajouter le statut en toutes lettres (par ex. « Statut : en attente ») dans le paragraphe et ne garder le carré que comme décoration.
+- **Correction** : Écrire la valeur du statut en texte (par ex. « Statut de la demande : en attente ») et traiter le carré comme décoratif.
 
-### F004 · majeure · `src/templates/confirmation.html:21`
-
-- **Règle** : LEARNED-40
-- **Problème** : Le seul lien de l'e-mail de confirmation (suivre ou annuler la demande) pointe vers /mes-reservations. Aucun module du dépôt ne déclare cette route : server.js ne monte que /api/* et /exports, et aucun front n'est livré. L'utilisateur tombe sur un 404 Express brut, sans message, et ne peut ni suivre ni annuler sa réservation (WCAG 3.3.1 / 4.1.3).
-- **Extrait** : `href="https://reservsalles.villebrune.example/mes-reservations"`
-- **Correction** : Exposer une route GET /mes-reservations qui sert la page de suivi, ou faire pointer le lien vers une page existante. Prévoir une page 404 en HTML et en français qui explique comment poursuivre.
-
-### F005 · majeure · `src/templates/confirmation.html:25`
+### F004 · majeure · `src/templates/confirmation.html:25`
 
 - **Règle** : A11Y-12
-- **Problème** : Le pied de page utilise un texte #bbbbbb sur fond blanc #ffffff (contraste d'environ 1,9:1) en 10px, bien en dessous des 4.5:1 requis.
+- **Problème** : Le texte du pied de message est en #bbbbbb sur fond blanc, soit un contraste d'environ 1,9:1, très inférieur à 4,5:1, avec en plus une taille de 10px.
 - **Extrait** : `color:#bbbbbb;font-size:10px;`
-- **Correction** : Remplacer color:#bbbbbb par une couleur plus sombre (par ex. #595959 ou plus foncé) et passer la taille à au moins 12px.
+- **Correction** : Utiliser une couleur plus foncée (par ex. #595959 ou plus sombre) et porter la taille à au moins 12px.
 
-### F006 · majeure · `src/utils/mail.js:34`
-
-- **Règle** : LEARNED-40
-- **Problème** : L'e-mail de réinitialisation du mot de passe renvoie vers /reinitialiser. Aucune route GET ni POST ne gère cette page ou le jeton (auth.js ne déclare que register, login et mot-de-passe-oublie). Le parcours de récupération de compte aboutit à un 404 non expliqué et l'utilisateur ne peut pas récupérer son compte.
-- **Extrait** : `https://reservsalles.villebrune.example/reinitialiser?jeton=`
-- **Correction** : Implémenter GET /reinitialiser (formulaire étiqueté) et l'action POST qui valide le jeton, avec des messages d'erreur textuels si le jeton est invalide ou expiré.
-
-### F007 · mineure · `src/templates/confirmation.html:4`
-
-- **Règle** : A11Y-05
-- **Problème** : Le <head> du gabarit ne contient aucun <title>. Certains clients mail en vue web ou les lecteurs d'écran annoncent alors un document sans titre.
-- **Extrait** : `<meta charset="utf-8">`
-- **Correction** : Ajouter <title>Réservation enregistrée – Mairie de Villebrune</title>.
-
-### F008 · mineure · `src/templates/confirmation.html:7`
+### F005 · mineure · `src/templates/confirmation.html:7`
 
 - **Règle** : LEARNED-16
-- **Problème** : Ce tableau de mise en page n'a pas role="presentation" et sera annoncé comme un tableau de données.
-- **Extrait** : `<table width="600" cellpadding="0" cellspacing="0" align="center"`
-- **Correction** : Ajouter role="presentation" au <table> de la ligne 7.
+- **Problème** : Ce tableau sert uniquement à la mise en page mais n'a pas role="presentation", les lecteurs d'écran l'annoncent donc comme un tableau de données.
+- **Extrait** : `<table width="600" cellpadding="0" cellspacing="0" align="center" style="background:#ffffff;">`
+- **Correction** : Ajouter role="presentation" sur le <table>.
 
-### F009 · mineure · `src/templates/confirmation.html:15`
+### F006 · mineure · `src/templates/confirmation.html:15`
 
 - **Règle** : LEARNED-16
-- **Problème** : Le titre principal du message est un <p> stylé en gras grande taille au lieu d'un élément de titre, ce qui supprime la structure pour les technologies d'assistance.
+- **Problème** : Le titre principal du message est un <p> stylé en gras et en grande taille, et non un élément de titre.
 - **Extrait** : `<p style="font-size:20px;font-weight:bold;">Réservation n°{{numero}}</p>`
-- **Correction** : Remplacer ce <p> par un <h1 style="font-size:20px;font-weight:bold;margin:0 0 16px;">.
-
-### F010 · mineure · `src/templates/confirmation.html:21`
-
-- **Règle** : A11Y-11
-- **Problème** : Le texte du lien est « cliquez ici ». Le reste de la phrase donne le contexte, ce qui satisfait WCAG 2.4.4. En revanche, dans la liste des liens d'un lecteur d'écran ou d'un client mail, la destination n'est pas identifiable.
-- **Extrait** : `>cliquez ici</a>`
-- **Correction** : Utiliser un texte explicite, par exemple <a href=…>Suivre ou annuler ma réservation</a>.
+- **Correction** : Remplacer ce <p> par un <h1> en conservant le style inline.
 
 <details><summary>3 pistes du pré-scan regex écartées après lecture du code</summary>
 
-- `src/templates/confirmation.html:21` (generic-link-text) : Le lien « cliquez ici » est précédé dans le même paragraphe de « Pour suivre ou annuler votre demande », le contexte suffit (WCAG 2.4.4) : au pire mineur, non retenu.
-- `src/templates/confirmation.html:7` (table-no-th) : C'est un tableau de mise en page et non de données ; le vrai problème (role="presentation") est signalé sous LEARNED-16.
-- `src/templates/confirmation.html:6` (no-main-landmark) : Gabarit d'e-mail : l'absence de <main> n'est pas un échec WCAG A/AA.
+- `src/templates/confirmation.html:21` (A11Y-11) : Le lien « cliquez ici » est précédé dans le même paragraphe de « Pour suivre ou annuler votre demande », ce qui suffit à WCAG 2.4.4.
+- `src/templates/confirmation.html:7` (A11Y-17) : Il s'agit d'un tableau de mise en page, pas d'un tableau de données : <th> n'est pas attendu (traité par LEARNED-16).
+- `src/templates/confirmation.html:6` (OTHER) : Gabarit d'e-mail : l'absence de <main> relève des landmarks, sans critère WCAG A/AA en échec, et n'est pas un constat.
 
 </details>
 
 ## Sécurité
 
-### F011 · critique · `.env`
+### F007 · critique · `.env`
 
 - **Règle** : SEC-02
-- **Problème** : Le fichier .env, qui contient de vrais secrets de production (JWT_SECRET, SMTP_PASSWORD), est commité dans le dépôt. Le même mot de passe SMTP est aussi codé en dur comme valeur de repli dans src/utils/mail.js:10.
+- **Problème** : Le fichier .env de production est commité avec le JWT_SECRET et le SMTP_PASSWORD en clair. Le même mot de passe SMTP est aussi écrit en dur comme valeur de repli dans src/utils/mail.js:10.
 - **Autres emplacements** : `.env:3`, `.env:6`, `src/utils/mail.js:10`
-- **Correction** : Retirer .env du dépôt et de l'historique (git filter-repo), l'ajouter au .gitignore et fournir un .env.example sans valeurs. Supprimer la valeur de repli dans mail.js et faire échouer le démarrage si SMTP_PASSWORD est absent. Changer immédiatement le secret JWT et le mot de passe SMTP.
+- **Correction** : Retirer .env du dépôt et de l'historique (git rm --cached, puis git filter-repo), changer immédiatement le secret JWT et le mot de passe SMTP, supprimer le repli `|| "..."` dans mail.js et faire échouer le démarrage si une variable manque, puis ajouter .env au .gitignore.
 
-### F012 · critique · `package.json:20`
-
-- **Règle** : SEC-16
-- **Problème** : La dépendance node-serialize 0.0.4 (package.json:20), vulnérable à l'exécution de code via une IIFE, sert à désérialiser le cookie `prefs`, entièrement contrôlé par le client (preferences.js:8). N'importe qui peut donc exécuter du code sur le serveur sans être authentifié.
-- **Extrait** : `"node-serialize": "0.0.4",`
-- **Autres emplacements** : `src/utils/preferences.js:8`
-- **Correction** : Supprimer node-serialize du projet. Stocker les préférences en JSON simple (JSON.parse dans un try/catch), avec une liste blanche de clés et de types, et signer le cookie (cookie-parser avec secret).
-
-### F013 · critique · `src/middleware/authentification.js:8`
+### F008 · critique · `src/middleware/authentification.js:8`
 
 - **Règle** : OTHER
-- **Problème** : authentifier utilise jwt.decode, qui ne vérifie ni la signature ni l'expiration : n'importe qui peut forger un jeton non signé avec role "admin" et contourner l'authentification et exigerAdmin.
+- **Problème** : authentifier() utilise jwt.decode, qui ne vérifie pas la signature : n'importe qui peut forger un jeton non signé avec role "admin" et contourner l'authentification et exigerAdmin.
 - **Extrait** : `const charge = jwt.decode(jeton);`
 - **Correction** : Remplacer jwt.decode par jwt.verify(jeton, process.env.JWT_SECRET, { algorithms: ["HS256"] }) dans un try/catch renvoyant 401 en cas d'échec.
 
-### F014 · critique · `src/routes/auth.js:29`
+### F009 · critique · `src/routes/auth.js:29`
 
 - **Règle** : SEC-04
-- **Problème** : Des entrées utilisateur sont concaténées dans des requêtes SQL : `email` dans /login (auth.js:29) et `req.query.q` dans /recherche, une route publique (salles.js:25). Cela permet de contourner l'authentification et de lire toute la base.
+- **Problème** : Des entrées client sont concaténées dans des requêtes SQL : `email` dans /login (src/routes/auth.js:29) et `req.query.q` dans la route publique /recherche (src/routes/salles.js:25). Cela permet un contournement d'authentification et la lecture d'autres tables.
 - **Extrait** : `const sql = "SELECT * FROM utilisateurs WHERE email = '" + email + "' AND mot_de_passe = '" + hacher(motDePasse) + "'";`
 - **Autres emplacements** : `src/routes/salles.js:25`
-- **Correction** : Utiliser des requêtes paramétrées partout : `db.get("SELECT id, email, role, mot_de_passe FROM utilisateurs WHERE email = ?", [email])` et `db.all("SELECT ... FROM salles WHERE nom LIKE ?", ['%' + q + '%'])`.
+- **Correction** : Utiliser des requêtes paramétrées partout (`db.get("... WHERE email = ? AND mot_de_passe = ?", [email, hash])`, `db.all("... WHERE nom LIKE ?", ['%' + q + '%'])`).
 
-### F015 · critique · `src/server.js:28`
-
-- **Règle** : LEARNED-05
-- **Problème** : Le dossier /exports est servi publiquement sans authentification avec listage des répertoires via serveIndex, ce qui permet à n'importe qui de lister et télécharger les exports générés par exportRoutes (données personnelles de réservations).
-- **Extrait** : `app.use("/exports", express.static(path.join(__dirname, "../exports")), serveIndex(path.join(__dirname, "../exports")));`
-- **Correction** : Retirer serveIndex et express.static pour /exports, et servir les exports via une route authentifiée et restreinte aux rôles autorisés.
-
-### F016 · majeure · `package.json:12`
-
-- **Règle** : SEC-16
-- **Problème** : Express 4.16.0 et body-parser 1.18.2 (package.json:12 et 15) sont obsolètes. Ils embarquent des versions de body-parser et de qs touchées par les mêmes avis élevés (DoS sur les corps urlencoded, prototype pollution via qs), atteignables sur toutes les routes.
-- **Extrait** : `"body-parser": "1.18.2",`
-- **Autres emplacements** : `package.json:15`
-- **Correction** : Mettre à jour express vers la dernière version 4.x (ou 5.x) et supprimer body-parser au profit de `express.json()` et `express.urlencoded()`, puis relancer npm audit.
-
-### F017 · majeure · `package.json:16`
-
-- **Règle** : SEC-16
-- **Problème** : `jsonwebtoken` : 3 avis de sécurité connus via npm audit (versions résolues depuis package.json), dont json*** : json*** unrestricted key type could lead to legacy keys usage  (GHSA-8cf7-32gw-wr33, high); json*** : json***'s insecure implementation of key retrieval function could lead to Forgeable Public/Private Tokens from RSA to HMAC (GHSA-hjrf-2m68-5959, moderate); json*** : json*** vulnerable to signature validation bypass due to insecure default algorithm in jwt.verify() (GHSA-qwph-4952-7xr6, moderate).
-- **Extrait** : `"jsonwebtoken": "8.5.0",`
-- **Correction** : Mettre à jour vers jsonwebtoken@9.0.3.
-
-### F018 · majeure · `package.json:18`
-
-- **Règle** : SEC-16
-- **Problème** : `moment` : 2 avis de sécurité connus via npm audit (versions résolues depuis package.json), dont moment : Path Traversal: 'dir/../../filename' in moment.locale (GHSA-8hfj-j24r-96c4, high); moment : Moment.js vulnerable to Inefficient Regular Expression Complexity (GHSA-wc69-rhjr-hc9g, high).
-- **Extrait** : `"moment": "2.24.0",`
-- **Correction** : Mettre à jour vers moment@2.31.0.
-
-### F019 · majeure · `package.json:21`
-
-- **Règle** : SEC-16
-- **Problème** : `nodemailer` : 23 avis de sécurité connus via npm audit (versions résolues depuis package.json), dont nodemailer : Command injection in nodemailer (GHSA-48ww-j4fc-435p, critical); nodemailer : Nodemailer’s addressparser is vulnerable to DoS caused by recursive calls (GHSA-rcmh-qjqh-p98v, high); nodemailer : Nodemailer: Message-level raw option bypasses disableFileAccess/disableUrlAccess, enabling arbitrary file read and full-response SSRF in the delivered message (GHSA-p6gq-j5cr-w38f, high).
-- **Extrait** : `"nodemailer": "6.4.2",`
-- **Correction** : Mettre à jour vers nodemailer@10.6.3.
-
-### F020 · majeure · `src/routes/auth.js:8`
-
-- **Règle** : SEC-01
-- **Problème** : Si JWT_SECRET n'est pas défini, `SECRET` retombe sur une valeur en dur et faible, permettant à un attaquant de forger des jetons (y compris role admin).
-- **Extrait** : `const SECRET = process.env.JWT_SECRET || "reservsalles-secret";`
-- **Correction** : Supprimer la valeur par défaut et faire échouer le démarrage si process.env.JWT_SECRET est absent.
-
-### F021 · majeure · `src/routes/auth.js:11`
-
-- **Règle** : SEC-14
-- **Problème** : La fonction `hacher` stocke les mots de passe en MD5 sans sel, trivialement cassable en cas de fuite de la base.
-- **Extrait** : `return crypto.createHash("md5").update(motDePasse).digest("hex");`
-- **Correction** : Remplacer `hacher` par bcrypt ou argon2 (hash salé avec coût adapté) et comparer avec bcrypt.compare.
-
-### F022 · majeure · `src/routes/auth.js:21`
-
-- **Règle** : LEARNED-13
-- **Problème** : /register transmet le mot de passe en clair à mail.bienvenue (auth.js:21), qui sérialise l'objet utilisateur complet dans console.log (mail.js:20). Le mot de passe se retrouve donc dans les logs, ce qui coûte en plus des écritures inutiles.
-- **Extrait** : `mail.bienvenue({ id: this.lastID, email, association, motDePasse });`
-- **Autres emplacements** : `src/utils/mail.js:20`
-- **Correction** : Ne transmettre à bienvenue() que l'e-mail et le nom de l'association, jamais motDePasse. Supprimer le console.log ou le remplacer par un logger qui ne trace que l'id du compte.
-
-### F023 · majeure · `src/routes/auth.js:39`
-
-- **Règle** : OTHER
-- **Problème** : La réponse de /login renvoie l'objet `utilisateur` complet de la base, incluant le hash du mot de passe mot_de_passe.
-- **Extrait** : `res.json({ jeton, utilisateur });`
-- **Correction** : Renvoyer uniquement id, email, association et role.
-
-### F024 · majeure · `src/routes/export.js:24`
-
-- **Règle** : SEC-05
-- **Problème** : Le paramètre `req.query.nom` est concaténé sans validation dans la commande shell passée à `exec`, ce qui permet à un compte admin (ou à un jeton admin volé) d'exécuter des commandes arbitraires (ex. `x; ...`) et d'écrire hors du dossier d'export via `nom` à la ligne 23.
-- **Extrait** : `exec("cd " + DOSSIER + " && zip " + nom + ".zip " + nom + ".csv", function (err2) {`
-- **Correction** : Valider `nom` par une liste blanche (`/^[A-Za-z0-9_-]{1,50}$/`) et remplacer `exec` par `execFile("zip", [nom + ".zip", nom + ".csv"], { cwd: DOSSIER }, ...)` sans shell.
-
-### F025 · majeure · `src/routes/export.js:32`
+### F010 · critique · `src/routes/export.js:23`
 
 - **Règle** : SEC-09
-- **Problème** : `req.query.nom` est joint tel quel à `DOSSIER` puis lu par `readFileSync` : avec `../../.env` ou `../../src/db.js`, un admin peut lire n'importe quel fichier du serveur (secrets, base SQLite).
-- **Extrait** : `const fichier = path.join(DOSSIER, req.query.nom);`
-- **Correction** : Utiliser `path.basename(req.query.nom)` après validation par liste blanche, puis vérifier que `path.resolve(DOSSIER, nom)` commence bien par `DOSSIER + path.sep` avant la lecture.
+- **Problème** : Le paramètre `req.query.nom` est joint sans validation au dossier d'export, en écriture dans /archive (export.js:23) comme en lecture dans /fichier (export.js:32). Une valeur `../` permet d'écrire hors du dossier et de lire n'importe quel fichier du serveur, .env compris.
+- **Extrait** : `fs.writeFileSync(path.join(DOSSIER, nom + ".csv"), csv);`
+- **Autres emplacements** : `src/routes/export.js:32`
+- **Correction** : Valider `nom` avec une liste blanche (par ex. /^[a-z0-9_-]{1,50}$/), utiliser path.basename, puis vérifier que path.resolve(DOSSIER, nom) commence bien par DOSSIER avant tout accès au disque.
 
-### F026 · majeure · `src/routes/reservations.js:11`
+### F011 · critique · `src/routes/export.js:24`
 
-- **Règle** : SEC-10
-- **Problème** : Les routes GET, PUT et DELETE /api/reservations/:id (reservations.js:11, 40 et 53) ne vérifient jamais que la réservation appartient à l'utilisateur connecté. Tout compte peut donc lire, modifier (y compris statut, tarif et utilisateur_id par mass assignment) ou supprimer les réservations des autres.
-- **Extrait** : `router.get("/:id", function (req, res, next) {`
+- **Règle** : SEC-05
+- **Problème** : Le paramètre `req.query.nom` est concaténé sans échappement dans la commande shell passée à `exec`, ce qui permet l'injection de commandes (ex. `;` ou `$(...)`) par un compte admin ou via un jeton volé.
+- **Extrait** : `exec("cd " + DOSSIER + " && zip " + nom + ".zip " + nom + ".csv", function (err2) {`
+- **Correction** : Remplacer `exec` par `execFile("zip", [nom + ".zip", nom + ".csv"], { cwd: DOSSIER }, ...)` et valider `nom` avec une liste blanche (/^[A-Za-z0-9_-]{1,50}$/).
+
+### F012 · critique · `src/server.js:28`
+
+- **Règle** : OTHER
+- **Problème** : Le dossier des exports générés est servi sans aucune authentification et avec listage des répertoires (serve-index), donc n'importe quel visiteur peut lister et télécharger les fichiers exportés (données de réservations/utilisateurs).
+- **Extrait** : `app.use("/exports", express.static(path.join(__dirname, "../exports")), serveIndex(path.join(__dirname, "../exports")));`
+- **Correction** : Retirer express.static/serveIndex sur /exports et servir les exports uniquement via une route authentifiée et autorisée dans routes/export.js (ou au minimum supprimer serveIndex).
+
+### F013 · critique · `src/utils/preferences.js:8`
+
+- **Règle** : SEC-07
+- **Problème** : Le cookie `prefs`, entièrement contrôlé par le client, est décodé en base64 puis passé à `node-serialize.unserialize` dans `lire`, ce qui permet d'exécuter du code arbitraire sur le serveur (RCE via une fonction IIFE sérialisée) sans authentification.
+- **Extrait** : `req.preferences = serialize.unserialize(brut);`
+- **Correction** : Remplacer `serialize.unserialize` par `JSON.parse` dans un try/catch, valider `langue` et `vue` contre une liste blanche, et retirer la dépendance `node-serialize`.
+
+### F014 · majeure · `Dockerfile:4`
+
+- **Règle** : SEC-02
+- **Problème** : `COPY . .` sans .dockerignore (Dockerfile:4) copie .env, .git, exports/ et node_modules dans l'image. Les secrets restent extractibles et le cache de la couche npm est invalidé à chaque modification du code.
+- **Extrait** : `COPY . .`
+- **Correction** : Ajouter un .dockerignore (.env, .git, exports/, node_modules), copier d'abord package*.json, lancer l'installation, puis copier src/.
+
+### F015 · majeure · `package.json:17`
+
+- **Règle** : SEC-16
+- **Problème** : Les dépendances figées dans package.json (lodash, moment, express, jsonwebtoken, nodemailer, sqlite3…) ont des avis de sécurité connus. L'un d'eux est atteignable en pratique : le ReDoS de moment, via `moment(req.body.debut)` dans reservations.js:20.
+- **Extrait** : `"lodash": "4.17.11",`
+- **Autres emplacements** : `src/routes/reservations.js:20`
+- **Correction** : Mettre à jour les dépendances vers des versions corrigées (npm audit fix, puis vérification manuelle des versions majeures), remplacer moment par des dates natives ou date-fns, et parser les dates avec un format strict.
+
+### F016 · majeure · `src/routes/auth.js:8`
+
+- **Règle** : SEC-01
+- **Problème** : Si JWT_SECRET n'est pas défini, le secret de signature JWT retombe sur une valeur en dur et faible, permettant de forger des jetons (y compris avec role admin).
+- **Extrait** : `const SECRET = process.env.JWT_SECRET || "reservsalles-secret";`
+- **Correction** : Supprimer la valeur par défaut et faire échouer le démarrage si process.env.JWT_SECRET est absent ou trop court.
+
+### F017 · majeure · `src/routes/auth.js:11`
+
+- **Règle** : SEC-14
+- **Problème** : La fonction hacher() stocke les mots de passe en MD5 sans sel, trivialement cassable en cas de fuite de la base.
+- **Extrait** : `return crypto.createHash("md5").update(motDePasse).digest("hex");`
+- **Correction** : Remplacer hacher() par bcrypt ou argon2 (hash salé et lent) avec bcrypt.compare à la connexion.
+
+### F018 · majeure · `src/routes/auth.js:21`
+
+- **Règle** : OTHER
+- **Problème** : À l'inscription, le mot de passe en clair est transmis à mail.bienvenue (auth.js:21), puis l'objet utilisateur complet est sérialisé dans les logs (mail.js:20). Le mot de passe et des données personnelles finissent donc dans la console.
+- **Extrait** : `mail.bienvenue({ id: this.lastID, email, association, motDePasse });`
+- **Autres emplacements** : `src/utils/mail.js:20`
+- **Correction** : Ne passer à bienvenue que l'id, l'e-mail et l'association, ne jamais transmettre motDePasse, et réduire le log à l'identifiant du compte, ou le supprimer.
+
+### F019 · majeure · `src/routes/reservations.js:12`
+
+- **Règle** : OTHER
+- **Problème** : Les routes GET, PUT et DELETE /:id de src/routes/reservations.js (lignes 12, 40 et 53) ne vérifient pas que la réservation appartient à l'utilisateur authentifié. Le PUT fusionne en plus tout req.body (statut, tarif, utilisateur_id).
+- **Extrait** : `db.get("SELECT * FROM reservations WHERE id = ?", [req.params.id], function (err, resa) {`
 - **Autres emplacements** : `src/routes/reservations.js:40`, `src/routes/reservations.js:53`
-- **Correction** : Ajouter un contrôle commun : `if (resa.utilisateur_id !== req.utilisateur.id && req.utilisateur.role !== 'admin') return res.status(403)...`, ou filtrer la requête avec `WHERE id = ? AND utilisateur_id = ?`. Pour le PUT, ne copier qu'une liste blanche de champs (debut, fin, motif).
+- **Correction** : Ajouter dans ces trois routes un contrôle `resa.utilisateur_id === req.utilisateur.id || req.utilisateur.role === 'admin'` (sinon renvoyer 403), et limiter le PUT à une liste blanche de champs modifiables (debut, fin, motif).
 
-### F027 · majeure · `src/routes/reservations.js:26`
+### F020 · majeure · `src/routes/reservations.js:19`
 
 - **Règle** : LEARNED-23
-- **Problème** : POST /api/reservations ne vérifie ni l'existence de la salle, ni les chevauchements avec des réservations existantes, ni un quota par compte. Un seul compte d'association (inscription libre via /register) peut bloquer toutes les salles municipales en enchaînant des réservations de 72 h, et chaque création déclenche un e-mail de confirmation.
-- **Extrait** : `INSERT INTO reservations (salle_id, utilisateur_id, debut, fin, motif) VALUES`
-- **Correction** : Vérifier que salle_id existe et qu'aucune réservation ne chevauche le créneau (contrainte en base ou requête), limiter le nombre de réservations actives par utilisateur et ajouter un rate limit sur la route.
+- **Problème** : La route POST de réservation n'a ni quota ni contrainte d'unicité ni contrôle de chevauchement : un seul compte peut créer des réservations en boucle et épuiser les créneaux d'une salle (et envoyer des mails).
+- **Extrait** : `router.post("/", function (req, res, next) {`
+- **Correction** : Limiter le nombre de réservations actives par utilisateur et refuser les créneaux qui chevauchent une réservation existante pour la même salle_id.
 
-### F028 · majeure · `src/routes/salles.js:8`
+### F021 · majeure · `src/routes/salles.js:8`
 
 - **Règle** : LEARNED-11
-- **Problème** : La route GET / renvoie sans aucun middleware d'authentification toutes les salles avec leurs réservations complètes (`SELECT * FROM reservations`), ce qui expose publiquement des données liées aux utilisateurs.
+- **Problème** : La route GET / renvoie pour chaque salle toutes ses réservations (`SELECT * FROM reservations`) sans aucun middleware d'authentification dans ce routeur, ce qui peut exposer publiquement des données liées aux utilisateurs (à confirmer si server.js protège le montage).
 - **Extrait** : `router.get("/", function (req, res, next) {`
-- **Correction** : Appliquer le middleware d'authentification au routeur ou à cette route, ou limiter les champs des réservations renvoyés (ex. créneaux seulement, sans données personnelles).
+- **Correction** : Appliquer le middleware d'authentification au routeur ou à la route, ou ne renvoyer que les champs non personnels des réservations (créneaux) au lieu de `SELECT *`.
 
-### F029 · majeure · `src/server.js:21`
-
-- **Règle** : SEC-11
-- **Problème** : Le middleware cors() est configuré avec origin "*" et credentials: true sur une API privée à cookies/jeton (auth, réservations, export), ce qui permet à n'importe quel site d'appeler l'API au nom d'un utilisateur connecté.
-- **Extrait** : `app.use(cors({ origin: "*", credentials: true }));`
-- **Correction** : Remplacer origin "*" par une liste blanche explicite des origines du front (ex. process.env.FRONT_ORIGIN) ou retirer credentials: true.
-
-### F030 · majeure · `src/server.js:41`
+### F022 · majeure · `src/server.js:41`
 
 - **Règle** : SEC-12
-- **Problème** : Le middleware d'erreur final renvoie err.stack et err.message au client, divulguant chemins internes et détails SQL/techniques exploitables pour préparer une attaque.
+- **Problème** : Le middleware d'erreur final renvoie au client le message et la stack trace (`err.stack`), ce qui divulgue chemins, structure du code et détails SQL/dépendances.
 - **Extrait** : `res.status(500).json({ erreur: err.message, pile: err.stack });`
-- **Correction** : Renvoyer un message générique ({ erreur: "Erreur interne" }) en gardant le détail uniquement dans console.error, et forcer NODE_ENV=production.
+- **Correction** : Renvoyer un message générique ({ erreur: "Erreur interne" }), ne logger la stack que côté serveur et garantir NODE_ENV=production.
 
-### F031 · mineure · `Dockerfile`
+### F023 · mineure · `.env.example:3`
+
+- **Règle** : SEC-13
+- **Problème** : La valeur factice et prévisible de JWT_SECRET est acceptée telle quelle si quelqu'un copie le fichier en .env sans la changer, ce qui permettrait de forger des jetons JWT.
+- **Extrait** : `JWT_SECRET=a-remplacer`
+- **Correction** : Laisser JWT_SECRET vide dans .env.example (ou y mettre une consigne de génération, ex. `openssl rand -hex 32`) et faire échouer le démarrage du serveur si la variable est absente ou égale à la valeur d'exemple.
+
+### F024 · mineure · `.gitignore:1`
+
+- **Règle** : LEARNED-15
+- **Problème** : Le .gitignore n'exclut ni .env ni exports/. C'est pour ça que le .env de production a été commité, et les CSV d'export (réservations, motifs, identifiants) finiront aussi dans le dépôt.
+- **Extrait** : `node_modules/`
+- **Correction** : Ajouter .env*, !.env.example, exports/*, !exports/.gitkeep, *.pem et *.key.
+
+### F025 · mineure · `Dockerfile`
 
 - **Règle** : SEC-19
 - **Problème** : Le conteneur tourne en root (aucune instruction `USER`).
 - **Correction** : Ajouter un utilisateur non privilégié (`USER node`) avant le `CMD`.
 
-### F032 · mineure · `Dockerfile:1`
+### F026 · mineure · `Dockerfile:1`
 
 - **Règle** : SEC-17
-- **Problème** : L'image de base `FROM node:latest` (Dockerfile:1) n'est pas épinglée et elle est volumineuse : la version de Node n'est pas maîtrisée et l'image est inutilement lourde.
+- **Problème** : L'image de base `node:latest` (Dockerfile:1) n'est pas figée et elle est lourde : le build n'est pas reproductible et l'image est plus volumineuse que nécessaire.
 - **Extrait** : `FROM node:latest`
-- **Correction** : Épingler une variante légère en version LTS, par exemple `FROM node:20-alpine` (idéalement avec son digest sha256).
+- **Correction** : Utiliser une image figée et légère, par exemple `FROM node:20.11-alpine` (ou par digest).
 
-### F033 · mineure · `Dockerfile:4`
+### F027 · mineure · `Dockerfile:8`
 
-- **Règle** : LEARNED-15
-- **Problème** : Sans `.dockerignore`, le `COPY . .` du Dockerfile:4 copie dans l'image .env, .git, exports/ et node_modules local : les secrets deviennent lisibles dans l'image, qui est aussi alourdie, et le cache de couches est cassé.
-- **Extrait** : `COPY . .`
-- **Correction** : Créer un .dockerignore (.env, .git, node_modules, exports, *.log). Copier d'abord package*.json, lancer npm ci, puis copier le code.
-
-### F034 · mineure · `Dockerfile:8`
-
-- **Règle** : SEC-12
-- **Problème** : Le conteneur démarre avec `npm run dev` (Dockerfile:8), sans NODE_ENV=production : le watcher nodemon tourne en exécution et Express reste en mode développement.
+- **Règle** : LEARNED-64
+- **Problème** : Le conteneur démarre avec `npm run dev` (Dockerfile:8), c'est-à-dire nodemon en mode watch sans NODE_ENV=production : un outil de développement tourne en production et surveille les fichiers en permanence.
 - **Extrait** : `CMD ["npm", "run", "dev"]`
-- **Correction** : Ajouter `ENV NODE_ENV=production` et remplacer la commande par `CMD ["node", "src/server.js"]` (ou `npm start`).
+- **Correction** : Utiliser `ENV NODE_ENV=production` et `CMD ["node", "src/server.js"]`.
 
-### F035 · mineure · `package.json`
+### F028 · mineure · `package.json`
 
 - **Règle** : SEC-17
-- **Problème** : Aucun lockfile (package-lock.json, yarn.lock…) : les dépendances transitives ne sont pas figées, builds non reproductibles.
-- **Correction** : Générer et committer le lockfile, installer avec `npm ci`.
+- **Problème** : Le dépôt n'a pas de lockfile et l'image Docker lance `npm install` (Dockerfile:5). Les versions transitives ne sont pas figées et les dépendances de développement entrent dans l'image.
+- **Autres emplacements** : `Dockerfile:5`
+- **Correction** : Commiter package-lock.json et utiliser `npm ci --omit=dev` dans le Dockerfile.
 
-### F036 · mineure · `package.json:17`
-
-- **Règle** : SEC-16
-- **Problème** : `lodash` : 6 avis de sécurité connus via npm audit (versions résolues depuis package.json), dont lodash : Prototype Pollution in lodash (GHSA-jf85-cpcp-j695, critical); lodash : Command Injection in lodash (GHSA-35jh-r3h4-6jhm, high); lodash : Prototype Pollution in lodash (GHSA-p6mc-m468-83gw, high).
-- **Extrait** : `"lodash": "4.17.11",`
-- **Correction** : Mettre à jour vers lodash@4.18.1.
-
-### F037 · mineure · `package.json:19`
-
-- **Règle** : SEC-16
-- **Problème** : `morgan` : 4 avis de sécurité connus via npm audit (versions résolues depuis package.json), dont morgan : Code Injection in morgan (GHSA-gwg9-rgvj-4h5j, critical); morgan : morgan vulnerable to Log Forging via unneutralized control characters in :remote-user (GHSA-4vj7-5mj6-jm8m, moderate); morgan : morgan vulnerable to Log Forging via unescaped Unicode line separators (GHSA-jxfw-x594-9x9m, moderate).
-- **Extrait** : `"morgan": "1.9.0",`
-- **Correction** : Mettre à jour vers morgan@1.12.1.
-
-### F038 · mineure · `package.json:22`
-
-- **Règle** : SEC-16
-- **Problème** : `nodemon` : 3 avis de sécurité connus via npm audit (versions résolues depuis package.json), dont cross-spawn : cross-spawn: Command injection on Windows when spawning batch files (GHSA-ghv9-86vm-4v8m, critical); cross-spawn : Regular Expression Denial of Service (ReDoS) in cross-spawn (GHSA-3xgq-45jj-v275, high); got : Got allows a redirect to a UNIX socket (GHSA-pfrx-2q88-qq97, moderate).
-- **Extrait** : `"nodemon": "2.0.2",`
-- **Correction** : Mettre à jour vers nodemon@2.0.22.
-
-### F039 · mineure · `package.json:25`
-
-- **Règle** : SEC-16
-- **Problème** : `sqlite3` : 31 avis de sécurité connus via npm audit (versions résolues depuis package.json), dont tar : node-tar: Decompression/parse DoS via unlimited input (GHSA-23hp-3jrh-7fpw, critical); form-data : form-data uses unsafe random function in form-data for choosing boundary (GHSA-fjxv-7rqg-78g4, critical); tar : node-tar Vulnerable to Arbitrary File Creation/Overwrite via Hardlink Path Traversal (GHSA-34x7-hfp2-rc4v, high).
-- **Extrait** : `"sqlite3": "4.0.6"`
-- **Correction** : Mettre à jour vers sqlite3@4.2.0.
-
-### F040 · mineure · `src/routes/auth.js:15`
+### F029 · mineure · `src/routes/auth.js:15`
 
 - **Règle** : SEC-08
-- **Problème** : Dans /register, les champs de req.body ne sont validés ni en type ni en longueur ; un `motDePasse` non-chaîne fait lever une exception dans `hacher`.
+- **Problème** : Les champs de req.body sont utilisés sans validation de type ni de longueur ; un motDePasse absent ou non-chaîne fait lever une exception dans hacher().
 - **Extrait** : `const { email, motDePasse, association, telephone } = req.body;`
-- **Correction** : Valider email, motDePasse (chaîne, longueur min/max), association et telephone avant tout traitement (ex. zod ou joi).
+- **Correction** : Valider les champs (type string, format e-mail, longueur minimale du mot de passe) avant usage, par exemple avec joi ou zod.
 
-### F041 · mineure · `src/routes/auth.js:27`
+### F030 · mineure · `src/routes/auth.js:27`
 
 - **Règle** : LEARNED-14
-- **Problème** : Les routes /login, /register et /mot-de-passe-oublie n'ont aucun rate limiting, d'où brute force et spam d'e-mails de réinitialisation.
+- **Problème** : Les routes /login, /register et /mot-de-passe-oublie n'ont aucune limitation de débit, d'où un risque de brute force et de spam d'e-mails.
 - **Extrait** : `router.post("/login", function (req, res, next) {`
-- **Correction** : Ajouter un middleware express-rate-limit sur ces routes ou un verrouillage après N échecs.
+- **Correction** : Appliquer express-rate-limit (ou un verrouillage après N échecs) sur ces trois routes.
 
-### F042 · mineure · `src/routes/auth.js:34`
+### F031 · mineure · `src/routes/auth.js:34`
 
-- **Règle** : OTHER
-- **Problème** : Les messages d'erreur distincts de /login permettent d'énumérer les comptes existants, et l'erreur `err2` est ignorée.
+- **Règle** : LEARNED-37
+- **Problème** : Les messages d'erreur distincts de /login permettent d'énumérer les comptes existants par e-mail.
 - **Extrait** : `res.status(401).json({ erreur: existe ? "Mot de passe incorrect" : "Aucun compte pour cet e-mail" });`
-- **Correction** : Renvoyer un message unique « Identifiants invalides » et supprimer la seconde requête.
+- **Correction** : Renvoyer un message unique et générique (« Identifiants invalides ») dans les deux cas.
 
-### F043 · mineure · `src/routes/auth.js:38`
+### F032 · mineure · `src/routes/auth.js:38`
 
 - **Règle** : LEARNED-24
-- **Problème** : Le jeton JWT est signé sans option `expiresIn` : il n'expire jamais et ne peut pas être révoqué.
+- **Problème** : jwt.sign est appelé sans expiresIn, donc le jeton n'expire jamais et il n'existe aucun mécanisme de révocation.
 - **Extrait** : `const jeton = jwt.sign({ id: utilisateur.id, email: utilisateur.email, role: utilisateur.role }, SECRET);`
-- **Correction** : Passer { expiresIn: "1h" } à jwt.sign et ajouter un jeton de rafraîchissement.
+- **Correction** : Ajouter { expiresIn: "1h" } à jwt.sign et prévoir un jeton de rafraîchissement.
 
-### F044 · mineure · `src/routes/export.js:21`
+### F033 · mineure · `src/routes/auth.js:39`
 
-- **Règle** : CSV-INJECTION
-- **Problème** : Injection de formule CSV : `motif` (et `debut`/`fin`/`statut` modifiables via PUT /api/reservations/:id) est saisi librement par n'importe quelle association, puis écrit tel quel dans le CSV d'export ouvert par les services techniques. Une valeur commençant par `=`, `+`, `-` ou `@` (ex. `=HYPERLINK(...)`) s'exécute comme formule dans Excel/LibreOffice sur le poste de l'agent. De plus, un `;` ou un saut de ligne dans `motif` casse la structure du fichier.
-- **Extrait** : `l.debut, l.fin, l.motif, l.statut, l.tarif].join(";")`
-- **Correction** : Échapper chaque cellule (guillemets doublés, entourer de guillemets) et préfixer d'une apostrophe les valeurs commençant par = + - @ tabulation ou retour chariot ; ou utiliser une bibliothèque CSV qui gère ces cas.
+- **Règle** : SEC-14
+- **Problème** : La réponse de /login renvoie l'objet utilisateur complet (SELECT *), y compris le hash MD5 du mot de passe.
+- **Extrait** : `res.json({ jeton, utilisateur });`
+- **Correction** : Ne renvoyer que les champs nécessaires (id, email, association, role) en excluant mot_de_passe.
 
-### F045 · mineure · `src/routes/reservations.js:20`
+### F034 · mineure · `src/routes/auth.js:45`
 
-- **Règle** : LEARNED-53
-- **Problème** : `moment(req.body.debut)` est appelé sans format sur une chaîne externe (fallback Date déprécié) et sans validation ; une date invalide donne `fin.diff` NaN qui contourne la limite de 72 h et `toISOString()` null, d'où des réservations incohérentes.
-- **Extrait** : `const debut = moment(req.body.debut);`
-- **Correction** : Utiliser `moment(req.body.debut, moment.ISO_8601, true)`, rejeter en 400 si `!debut.isValid() || !fin.isValid() || fin.isBefore(debut)`.
+- **Règle** : LEARNED-14
+- **Problème** : /mot-de-passe-oublie envoie un e-mail depuis le domaine de la mairie à n'importe quelle adresse donnée par le client, sans vérifier qu'un compte existe. Le jeton n'est ni stocké ni vérifié nulle part. La route sert donc à envoyer des e-mails à des tiers et le flux de réinitialisation ne protège rien.
+- **Extrait** : `mail.reinitialisation(req.body.email, jeton);`
+- **Correction** : N'envoyer le mail que si le compte existe. Stocker le hash du jeton avec une expiration courte, ajouter la route qui le vérifie, et limiter le débit.
 
-### F046 · mineure · `src/server.js:19`
+### F035 · mineure · `src/routes/export.js:21`
 
-- **Règle** : LEARNED-06
-- **Problème** : Aucun en-tête de sécurité de base n'est posé (pas de helmet : X-Content-Type-Options, X-Frame-Options, Referrer-Policy) et x-powered-by reste actif.
-- **Extrait** : `const app = express();`
-- **Correction** : Ajouter app.use(helmet()) ou app.disable("x-powered-by") et définir les en-têtes de sécurité.
+- **Règle** : LEARNED-58
+- **Problème** : Le champ `l.motif`, saisi par les utilisateurs, est écrit dans le CSV sans échappement des guillemets, points-virgules, sauts de ligne ni neutralisation des préfixes `=`, `+`, `-`, `@` (injection de formule à l'ouverture dans Excel).
+- **Extrait** : `csv = csv + [l.id, l.salle_id, l.utilisateur_id, l.debut, l.fin, l.motif, l.statut, l.tarif].join(";") + "\n";`
+- **Correction** : Écrire une fonction d'échappement appliquée à chaque cellule : entourer de guillemets en doublant les guillemets internes et préfixer d'une apostrophe les valeurs commençant par = + - @.
 
-### F047 · mineure · `src/server.js:23`
+### F036 · mineure · `src/routes/export.js:23`
+
+- **Règle** : LEARNED-28
+- **Problème** : `writeFileSync` est appelé dans le callback de `db.all` sans try/catch : une erreur d'écriture (nom invalide, dossier absent) lève une exception non gérée dans un callback asynchrone qui peut arrêter le processus.
+- **Extrait** : `fs.writeFileSync(path.join(DOSSIER, nom + ".csv"), csv);`
+- **Correction** : Entourer l'écriture d'un try/catch qui appelle `next(e)`.
+
+### F037 · mineure · `src/routes/reservations.js:20`
 
 - **Règle** : SEC-08
-- **Problème** : Les parseurs bodyParser.json et urlencoded acceptent des corps jusqu'à 50 Mo sur toutes les routes, y compris non authentifiées (login, register), ce qui facilite l'épuisement mémoire.
+- **Problème** : req.body.debut et req.body.fin sont passés à moment() sans format ni validation, et salle_id/motif ne sont pas validés en type ni en longueur ; une date invalide donne un NaN/"Invalid date" et la durée de 72 h peut être contournée (fin avant début, dates invalides).
+- **Extrait** : `const debut = moment(req.body.debut);`
+- **Correction** : Valider avec moment(valeur, moment.ISO_8601, true).isValid(), vérifier fin > debut, et contrôler le type de salle_id et la longueur de motif.
+
+### F038 · mineure · `src/server.js:21`
+
+- **Règle** : SEC-11
+- **Problème** : La configuration CORS autorise toutes les origines avec `credentials: true` ; les navigateurs refusent cette combinaison avec un `*` littéral, mais la config est incohérente et ouvre l'API à toute origine, et un futur passage à `origin: true` réfléchirait n'importe quelle origine avec cookies.
+- **Extrait** : `cors({ origin: "*", credentials: true })`
+- **Correction** : Remplacer par une liste blanche d'origines (ex. `origin: process.env.FRONT_URL`) ou retirer `credentials: true` si l'API n'utilise pas de cookies.
+
+### F039 · mineure · `src/server.js:23`
+
+- **Règle** : OTHER
+- **Problème** : Les parseurs JSON et urlencoded acceptent des corps de 50 Mo sur toutes les routes, y compris publiques, ce qui permet à un client d'épuiser mémoire et CPU avec quelques requêtes.
 - **Extrait** : `app.use(bodyParser.json({ limit: "50mb" }));`
-- **Correction** : Ramener la limite à une valeur raisonnable (ex. "100kb") dans bodyParser.json et bodyParser.urlencoded.
+- **Correction** : Ramener la limite de bodyParser.json et bodyParser.urlencoded à une valeur modeste (ex. "100kb") et ne l'augmenter que sur la route qui en a besoin.
 
-### F048 · mineure · `src/server.js:36`
+### F040 · mineure · `src/server.js:36`
 
-- **Règle** : LEARNED-32
-- **Problème** : La route publique /api/sante expose la version de l'application et la version de Node (process.version), facilitant le ciblage de vulnérabilités connues.
-- **Extrait** : `res.json({ statut: "ok", version: require("../package.json").version, node: process.version });`
-- **Correction** : Ne renvoyer que { statut: "ok" } sur /api/sante.
+- **Règle** : SEC-12
+- **Problème** : La route publique /api/sante renvoie sans authentification la version de l'application et la version exacte de Node. Cela aide à choisir les CVE à exploiter, alors que les dépendances sont anciennes.
+- **Extrait** : `version: require("../package.json").version, node: process.version`
+- **Correction** : Ne renvoyer que { statut: 'ok' } sur la route publique.
 
-<details><summary>6 pistes du pré-scan regex écartées après lecture du code</summary>
+<details><summary>3 pistes du pré-scan regex écartées après lecture du code</summary>
 
-- `Dockerfile:1` (docker-image-not-pinned) : Retenue comme constat SEC-17 (mineure), pas écartée : l'image n'est pas figée.
-- `src/server.js:21` (cors-wildcard) : Piste regex confirmée : signalée comme SEC-11 (finding réel, pas écartée).
-- `src/routes/export.js:4` (SEC-05) : Simple import de `exec` ; le problème réel est l'appel ligne 24, déjà signalé.
-- `src/routes/export.js:24` (SEC-05) : Retenu comme constat (majeure car la route est réservée aux admins via `router.use(authentifier, exigerAdmin)`).
-- `src/routes/salles.js:14` (SEC-04) : La concaténation porte sur salle.id, valeur issue de la base et non d'une entrée utilisateur : pas de déclencheur contrôlé par l'attaquant.
-- `src/routes/salles.js:2` (LEARNED-12) : Le manifeste package.json n'est pas visible ici, impossible d'affirmer que lodash n'y est pas déclaré.
+- `Dockerfile:1` (docker-image-not-pinned) : Retenue en mineure sous SEC-17 (un seul constat pour ce problème).
+- `src/routes/export.js:4` (SEC-05) : Simple import de child_process ; le problème réel est l'appel exec ligne 24, signalé séparément.
+- `src/routes/salles.js:14` (SEC-04) : `salle.id` provient de la base (résultat de SELECT sur salles), pas d'une entrée utilisateur : pas de déclencheur contrôlé par l'attaquant. Mauvaise pratique de style seulement.
 
 </details>
 
 ## Green IT
 
-### F049 · majeure · `src/jobs/rappels.js:10`
-
-- **Règle** : GREEN-13
-- **Problème** : Toutes les 10 s, verifier() (rappels.js:7) charge toute la table reservations sans filtre, puis lance une requête SELECT sur utilisateurs pour chaque réservation (rappels.js:10). C'est un N+1 permanent sur l'ensemble de la table.
-- **Extrait** : `db.get("SELECT * FROM utilisateurs WHERE id = ?", [resa.utilisateur_id], function (err2, utilisateur) {`
-- **Autres emplacements** : `src/jobs/rappels.js:7`
-- **Correction** : Remplacer les deux requêtes par une seule jointure filtrée : `SELECT r.id, r.debut, u.email FROM reservations r JOIN utilisateurs u ON u.id = r.utilisateur_id WHERE r.rappel_envoye = 0 AND r.debut BETWEEN ? AND ?`.
-
-### F050 · majeure · `src/routes/salles.js:9`
+### F041 · majeure · `src/jobs/rappels.js:7`
 
 - **Règle** : GREEN-15
-- **Problème** : La route GET /api/salles (salles.js:9 et 14) charge toutes les salles, puis exécute une requête SELECT * sur reservations pour chaque salle (N+1), sans aucune pagination ni limite.
-- **Extrait** : `db.all("SELECT * FROM salles", function (err, salles) {`
-- **Autres emplacements** : `src/routes/salles.js:14`
-- **Correction** : Faire une seule requête avec jointure ou `WHERE salle_id IN (...)`, en ne sélectionnant que les colonnes utiles. Ajouter une pagination (LIMIT/OFFSET) et un ORDER BY nom.
+- **Problème** : Le job de rappels (rappels.js:7 et 13) lit toute la table reservations à chaque exécution, puis filtre sur `debut` et `rappel_envoye` en JavaScript au lieu de le faire en base.
+- **Extrait** : `db.all("SELECT * FROM reservations", function (err, resas) {`
+- **Autres emplacements** : `src/jobs/rappels.js:13`
+- **Correction** : Faire le filtre en SQL : `SELECT ... FROM reservations WHERE rappel_envoye = 0 AND debut BETWEEN ? AND ?`, avec un index sur (rappel_envoye, debut).
 
-### F051 · mineure · `Dockerfile:5`
+### F042 · majeure · `src/jobs/rappels.js:10`
+
+- **Règle** : GREEN-13
+- **Problème** : Requête N+1 : dans `verifier`, une requête sur `utilisateurs` est exécutée pour chaque réservation, y compris celles déjà rappelées ou hors fenêtre, toutes les 10 s.
+- **Extrait** : `db.get("SELECT * FROM utilisateurs WHERE id = ?", [resa.utilisateur_id], function (err2, utilisateur) {`
+- **Correction** : Faire une seule requête avec JOIN sur `utilisateurs` filtrée par WHERE (fenêtre de 24 h et `rappel_envoye = 0`) en sélectionnant seulement `email` et les colonnes utiles.
+
+### F043 · majeure · `src/routes/salles.js:14`
+
+- **Règle** : GREEN-13
+- **Problème** : Requête N+1 : la route GET / lance une requête SQL sur reservations pour chaque salle dans salles.forEach, avec en plus SELECT * sur la table.
+- **Extrait** : `db.all("SELECT * FROM reservations WHERE salle_id = " + salle.id, function (err2, resas) {`
+- **Correction** : Récupérer toutes les réservations en une seule requête (WHERE salle_id IN (...) ou jointure) puis les regrouper par salle_id en mémoire, en listant les colonnes utiles.
+
+### F044 · mineure · `package.json:22`
 
 - **Règle** : GREEN-07
-- **Problème** : `npm install` installe aussi les devDependencies dans l'image de production, ce qui l'alourdit inutilement.
-- **Extrait** : `RUN npm install`
-- **Correction** : Remplacer par `RUN npm ci --omit=dev` pour n'embarquer que les dépendances d'exécution.
-
-### F052 · mineure · `package.json:22`
-
-- **Règle** : GREEN-07
-- **Problème** : nodemon, outil de rechargement utilisé uniquement par le script "dev", est déclaré dans `dependencies` et sera donc installé en production.
+- **Problème** : nodemon, un outil de rechargement utilisé uniquement par le script "dev", est déclaré dans `dependencies` et sera donc installé et embarqué en production (image Docker comprise).
 - **Extrait** : `"nodemon": "2.0.2",`
-- **Correction** : Déplacer `nodemon` dans `devDependencies` (npm install --save-dev nodemon) et installer avec `npm install --omit=dev` en production.
+- **Correction** : Déplacer `nodemon` vers `devDependencies` et installer en prod avec `npm ci --omit=dev`.
 
-### F053 · mineure · `package.json:23`
+### F045 · mineure · `package.json:23`
 
 - **Règle** : SEC-16
-- **Problème** : La dépendance `request` 2.88.0 (package.json:23), lourde, obsolète et porteuse de 8 avis npm audit, n'est importée nulle part dans src/. Elle est pourtant installée dans l'image avec tout son arbre de dépendances.
-- **Extrait** : `"request": "2.88.0",`
-- **Correction** : Supprimer `request` de package.json, réinstaller et générer un lockfile.
+- **Problème** : La dépendance `request` (package.json:23) est abandonnée et n'est importée nulle part dans src/, mais elle est installée avec son gros arbre de sous-dépendances, image Docker comprise.
+- **Extrait** : `"request": "2.88.0"`
+- **Correction** : Supprimer `request` de package.json.
 
-### F054 · mineure · `src/db.js:29`
+### F046 · mineure · `src/db.js:29`
 
 - **Règle** : LEARNED-38
-- **Problème** : Dans le schéma de src/db.js (lignes 29 et 31), les colonnes `salle_id` et `debut` de reservations, utilisées comme filtres, n'ont aucun index. Chaque requête parcourt donc toute la table.
+- **Problème** : La table reservations déclare les colonnes salle_id, utilisateur_id et debut (filtre/tri temporel) sans aucun CREATE INDEX, ce qui impose un parcours complet de la table à chaque requête.
 - **Extrait** : `salle_id INTEGER,`
-- **Autres emplacements** : `src/db.js:31`
-- **Correction** : Ajouter `CREATE INDEX IF NOT EXISTS idx_resa_salle ON reservations(salle_id)` et `CREATE INDEX IF NOT EXISTS idx_resa_debut ON reservations(debut)`, ou un index composite (salle_id, debut).
+- **Correction** : Ajouter dans initialiser() des CREATE INDEX IF NOT EXISTS sur reservations(salle_id), reservations(utilisateur_id) et reservations(debut).
 
-### F055 · mineure · `src/jobs/rappels.js:1`
+### F047 · mineure · `src/jobs/rappels.js:1`
 
 - **Règle** : GREEN-05
-- **Problème** : La bibliothèque moment, lourde et dépréciée, est importée côté serveur (rappels.js:1 et reservations.js:2) uniquement pour parser des dates et calculer des écarts en heures.
+- **Problème** : La bibliothèque lourde `moment` est importée dans rappels.js et reservations.js pour de simples calculs d'écart en heures et un toISOString.
 - **Extrait** : `const moment = require("moment");`
 - **Autres emplacements** : `src/routes/reservations.js:2`
-- **Correction** : Remplacer moment par Date natif (`(new Date(fin) - new Date(debut)) / 36e5`, `toISOString()`) ou par date-fns, avec une validation stricte du format ISO. Retirer ensuite moment de package.json.
+- **Correction** : Remplacer moment par l'objet Date natif (`(new Date(fin) - new Date(debut)) / 36e5`, `toISOString()`) et retirer la dépendance.
 
-### F056 · mineure · `src/jobs/rappels.js:23`
+### F048 · mineure · `src/jobs/rappels.js:23`
 
 - **Règle** : GREEN-12
-- **Problème** : demarrer() lance verifier toutes les 10 s, alors que les rappels sont envoyés la veille et qu'une vérification par minute ou par heure suffirait.
+- **Problème** : `demarrer` lance `verifier` toutes les 10 s alors que les rappels sont envoyés la veille, ce qui relit toute la base en continu pour rien.
 - **Extrait** : `setInterval(verifier, 10 * 1000);`
-- **Correction** : Espacer l'intervalle de setInterval (par ex. 15 à 60 min) ou utiliser une planification cron.
+- **Correction** : Remplacer le `setInterval` de 10 s par un intervalle de plusieurs minutes (ou un cron horaire) dans `demarrer`.
 
-### F057 · mineure · `src/routes/auth.js:29`
-
-- **Règle** : GREEN-13
-- **Problème** : La requête de login utilise `SELECT *` alors que seuls `id`, `email` et `role` servent à signer le jeton, ce qui lit et transfère toutes les colonnes de `utilisateurs`.
-- **Extrait** : `const sql = "SELECT * FROM utilisateurs WHERE email = '"`
-- **Correction** : Remplacer `SELECT *` par `SELECT id, email, role` dans la requête de la route `/login` et ne renvoyer que ces champs dans `res.json`.
-
-### F058 · mineure · `src/routes/export.js:16`
+### F049 · mineure · `src/routes/export.js:16`
 
 - **Règle** : GREEN-15
-- **Problème** : La route d'export /archive (export.js:16-23) charge toute la table reservations en mémoire, construit le CSV par concaténations successives, puis l'écrit avec writeFileSync, ce qui bloque la boucle d'événements. Il s'agit d'une route admin peu fréquente.
+- **Problème** : L'export charge toutes les lignes de la table reservations en mémoire d'un coup (SELECT * sans LIMIT ni pagination/streaming), ce qui coûte de plus en plus de mémoire et de CPU à mesure que la table grossit.
 - **Extrait** : `db.all("SELECT * FROM reservations", function (err, lignes) {`
-- **Autres emplacements** : `src/routes/export.js:21`, `src/routes/export.js:23`
-- **Correction** : Lire les lignes avec db.each, les écrire dans un fs.createWriteStream (ou un stream CSV), et remplacer writeFileSync et readFileSync par leurs versions asynchrones ou par res.download.
+- **Correction** : Sélectionner uniquement les colonnes exportées et lire par lots (LIMIT/OFFSET ou db.each) en écrivant le CSV au fil de l'eau avec un fs.createWriteStream.
 
-### F059 · mineure · `src/routes/export.js:24`
+### F050 · mineure · `src/routes/export.js:23`
 
 - **Règle** : OTHER
-- **Problème** : Un processus shell externe (zip) est lancé à chaque appel de /archive pour compresser un CSV, alors que l'export est régénéré à chaque requête sans cache.
-- **Extrait** : `exec("cd " + DOSSIER + " && zip " + nom + ".zip " + nom + ".csv", function (err2) {`
-- **Correction** : Compresser en flux avec zlib.createGzip (pipe depuis le CSV) dans le processus Node, et réutiliser l'export récent plutôt que de le régénérer à chaque appel.
+- **Problème** : Les handlers d'export font des E/S synchrones : writeFileSync à la ligne 23 et readFileSync à la ligne 33. Ils bloquent la boucle d'événements et chargent le fichier entier en mémoire.
+- **Extrait** : `fs.writeFileSync(path.join(DOSSIER, nom + ".csv"), csv);`
+- **Autres emplacements** : `src/routes/export.js:33`
+- **Correction** : Utiliser fs.promises.writeFile pour l'écriture, et res.sendFile ou fs.createReadStream(...).pipe(res) pour la lecture.
 
-### F060 · mineure · `src/routes/salles.js:17`
+### F051 · mineure · `src/routes/export.js:24`
 
-- **Règle** : GREEN-05
-- **Problème** : lodash (bibliothèque entière) est chargé uniquement pour un `sortBy` sur `nom`, c'est le seul usage du dépôt. Le tri pourrait être fait en base avec ORDER BY.
-- **Extrait** : `res.json(_.sortBy(salles, "nom"))`
-- **Correction** : Remplacer par `SELECT ... FROM salles ORDER BY nom` et retirer lodash des dépendances.
+- **Règle** : GREEN-11
+- **Problème** : Chaque appel à /archive relit toute la table, réécrit le CSV et lance un processus `zip` externe, même si les données n'ont pas changé. Les fichiers .csv et .zip s'accumulent dans exports/ sans jamais être nettoyés : le disque grossit et le CPU travaille sans limite.
+- **Extrait** : `exec("cd " + DOSSIER + " && zip " + nom + ".zip " + nom + ".csv"`
+- **Correction** : Générer le zip en flux (archiver / zlib) directement dans la réponse, ou mettre l'export en cache tant que la table n'a pas changé, et supprimer les fichiers temporaires.
 
-### F061 · mineure · `src/routes/salles.js:25`
+### F052 · mineure · `src/routes/salles.js:9`
 
-- **Règle** : GREEN-13
-- **Problème** : La recherche de salles utilise LIKE '%q%' avec un joker en tête, ce qui empêche tout index et impose un parcours complet de la table à chaque frappe ou recherche. Elle renvoie aussi SELECT * sans LIMIT.
-- **Extrait** : `"SELECT * FROM salles WHERE nom LIKE '%" + q + "%'"`
-- **Correction** : Utiliser une recherche par préfixe (LIKE 'q%') sur une colonne indexée ou une table FTS5, avec des requêtes paramétrées, sélectionner seulement les colonnes utiles et ajouter un LIMIT.
+- **Règle** : GREEN-15
+- **Problème** : La route GET / renvoie toutes les salles avec toutes leurs réservations sans pagination ni LIMIT, ce qui grossit indéfiniment avec les données.
+- **Extrait** : `db.all("SELECT * FROM salles", function (err, salles) {`
+- **Correction** : Ajouter des paramètres page/limit lus dans req.query et un LIMIT/OFFSET dans la requête, et filtrer les réservations par période.
 
-### F062 · mineure · `src/server.js:4`
+### F053 · mineure · `src/routes/salles.js:17`
+
+- **Règle** : LEARNED-61
+- **Problème** : lodash est importé en entier pour un seul usage, _.sortBy sur le résultat d'une requête SQL.
+- **Extrait** : `res.json(_.sortBy(salles, "nom"));`
+- **Correction** : Ajouter ORDER BY nom dans la requête de la ligne 9 et supprimer l'import de lodash.
+
+### F054 · mineure · `src/routes/salles.js:25`
+
+- **Règle** : LEARNED-60
+- **Problème** : Le LIKE de la route /recherche commence par un joker construit depuis q, ce qui empêche l'index et parcourt toute la table, sans LIMIT.
+- **Extrait** : `db.all("SELECT * FROM salles WHERE nom LIKE '%" + q + "%'", function (err, salles) {`
+- **Correction** : Utiliser une recherche par préfixe (LIKE ? avec q + '%') ou un index plein texte FTS, avec paramètre lié et un LIMIT.
+
+### F055 · mineure · `src/server.js:4`
 
 - **Règle** : GREEN-06
-- **Problème** : Le paquet body-parser est déclaré et importé alors qu'Express 4.16 fournit déjà `express.json()` et `express.urlencoded()`. C'est une dépendance en double, avec une limite de corps de 50 Mo qui laisse passer des charges énormes parsées en mémoire.
+- **Problème** : `body-parser` est une dépendance en trop : Express 4.16 fournit déjà express.json() et express.urlencoded(). Elle s'ajoute au poids de node_modules et de l'image.
 - **Extrait** : `const bodyParser = require("body-parser");`
-- **Correction** : Utiliser `express.json({ limit: '100kb' })`, retirer body-parser de package.json et réduire la limite.
+- **Correction** : Utiliser express.json() et express.urlencoded(), puis retirer body-parser.
 
-### F063 · mineure · `src/server.js:19`
+### F056 · mineure · `src/server.js:19`
 
 - **Règle** : GREEN-16
-- **Problème** : Aucun middleware de compression (gzip/brotli) n'est enregistré sur `app`, donc les réponses JSON volumineuses de l'API (liste des salles avec leurs réservations) sont envoyées non compressées.
+- **Problème** : L'application Express n'active aucune compression (pas de middleware `compression`) : les réponses JSON de /api/salles et /api/export sont envoyées non compressées.
 - **Extrait** : `const app = express();`
-- **Correction** : Ajouter le middleware `compression()` avant les routes (`app.use(compression())`) pour réduire le volume transféré.
+- **Correction** : Ajouter `app.use(require("compression")())` juste après `const app = express();`, avant les routes.
 
-### F064 · mineure · `src/server.js:22`
+### F057 · mineure · `src/server.js:22`
 
 - **Règle** : GREEN-10
-- **Problème** : Le logger morgan au format `dev` (coloré, prévu pour le développement) est activé sans condition. En production, il écrit une ligne sur la console pour chaque requête.
+- **Problème** : Le logger `morgan` en mode `dev` (sortie colorée et verbeuse) journalise toutes les requêtes, y compris en production, puisque l'image lance aussi le mode dev. Ces E/S et ce stockage de logs ne servent à rien.
 - **Extrait** : `app.use(morgan("dev"));`
-- **Correction** : Activer morgan seulement hors production, ou utiliser un format compact avec échantillonnage.
+- **Correction** : Choisir le format du logger selon NODE_ENV (format compact, ou logs désactivés hors besoin).
 
-### F065 · mineure · `src/utils/mail.js:26`
+### F058 · mineure · `src/utils/mail.js:26`
 
 - **Règle** : GREEN-14
-- **Problème** : La fonction confirmation() relit et décode de façon synchrone le même fichier de modèle à chaque envoi, ce qui bloque la boucle d'événements et refait des accès disque inutiles.
+- **Problème** : La fonction confirmation() relit de façon synchrone le même fichier de template sur le disque à chaque envoi, ce qui bloque la boucle d'événements et répète une E/S inutile.
 - **Extrait** : `const modele = fs.readFileSync(path.join(__dirname, "../templates/confirmation.html"), "utf8");`
-- **Correction** : Lire confirmation.html une seule fois au niveau du module (const modele = fs.readFileSync(...)) et réutiliser cette variable dans confirmation().
+- **Correction** : Lire le template une seule fois au niveau du module (const modele = fs.readFileSync(...)) et le réutiliser dans confirmation().
 
-<details><summary>15 pistes du pré-scan regex écartées après lecture du code</summary>
+<details><summary>14 pistes du pré-scan regex écartées après lecture du code</summary>
 
-- `package.json:17` (GREEN-05) : lodash est une dépendance serveur (API Node, pas envoyée au navigateur) et le nombre d'usages réels n'est pas vérifiable dans package.json seul ; impact au mieux mineur, non démontré.
-- `package.json:18` (GREEN-05) : moment est utilisé côté serveur uniquement ; les imports réels ne sont pas visibles dans ce fichier, donc pas de constat sans preuve.
-- `package.json:23` (GREEN-05) : request est un client HTTP côté serveur ; son usage réel n'est pas vérifiable ici et ce n'est pas une bibliothèque lourde envoyée au navigateur.
-- `src/jobs/rappels.js:7` (select-star) : Fusionné avec le constat GREEN-13 sur le filtrage en JS (même problème : table entière lue sans WHERE), conservé comme un seul constat distinct du N+1.
-- `src/jobs/rappels.js:10` (select-star) : Retenu comme constat N+1 (le SELECT * sur utilisateurs est secondaire, non signalé séparément).
-- `src/jobs/rappels.js:1` (full-lib-import) : Retenu en mineure : dépendance lourde côté serveur seulement, pas envoyée au navigateur.
-- `src/routes/export.js:16` (GREEN-13) : Le SELECT * est signalé une seule fois, sous GREEN-15 (pas de pagination sur toute la table), pour éviter un doublon ; il n'y a pas de N+1.
-- `src/routes/reservations.js:12` (select-star) : Lecture d'une seule ligne par id ; la route renvoie la réservation entière, tous les champs sont utiles.
-- `src/routes/reservations.js:37` (select-star) : La ligne complète est nécessaire pour fusionner avec req.body avant l'UPDATE ; usage légitime.
-- `src/routes/reservations.js:2` (full-lib-import) : Signalé sous GREEN-05 (usage trivial de moment), pas de doublon.
-- `src/routes/salles.js:2` (GREEN-05) : lodash est utilisé une seule fois (_.sortBy) mais côté serveur uniquement : dépendance lourde côté serveur, pas envoyée au navigateur ; impact négligeable.
-- `src/routes/salles.js:25` (GREEN-13) : SELECT * sur une seule requête sans boucle ; le problème réel (concaténation SQL) relève de la sécurité, pas du Green IT.
-- `src/routes/salles.js:32` (GREEN-13) : Requête paramétrée par id, un seul enregistrement : correct.
-- `src/routes/salles.js:14` (GREEN-13) : Le SELECT * en soi est déjà couvert par le constat N+1 (même problème).
-- `src/templates/confirmation.html:10` (GREEN-03) : Le logo est dans l'en-tête de l'email, au-dessus de la ligne de flottaison ; width est présent et le lazy-loading n'y est pas pertinent (et peu supporté en email).
+- `package.json:17` (GREEN-05) : lodash est une dépendance côté serveur ; le nombre d'imports réels n'est pas visible dans package.json seul, donc impossible de confirmer un usage trivial sans supposition.
+- `package.json:18` (GREEN-05) : moment est utilisé côté serveur (API Node), pas envoyé au navigateur ; l'usage réel n'est pas vérifiable depuis ce fichier.
+- `package.json:23` (GREEN-05) : request est une dépendance serveur dépréciée, mais c'est un enjeu de maintenance plutôt que de Green IT ; son usage réel n'est pas vérifiable ici.
+- `src/jobs/rappels.js:7` (select-star) : Retenu sous GREEN-15 (absence de filtre) ; pas de doublon séparé pour le SELECT *.
+- `src/jobs/rappels.js:10` (select-star) : Fusionné dans le constat N+1 (GREEN-13), un seul problème.
+- `src/jobs/rappels.js:1` (full-lib-import) : Retenu comme dépendance lourde côté serveur (mineure), pas un import global sans usage : moment est bien utilisé.
+- `src/routes/auth.js:29` (GREEN-13) : SELECT * sur une seule ligne filtrée par email, sur une table de quelques colonnes ; la ligne entière est de toute façon renvoyée dans la réponse (l.39), donc pas de surcoût mesurable. L'injection SQL relève de l'axe sécurité, pas du Green IT.
+- `src/routes/export.js:16` (select-star) : Le SELECT * est retenu, mais fusionné dans le constat GREEN-15 (même problème : table entière lue sans pagination) pour éviter un doublon.
+- `src/routes/reservations.js:12` (select-star) : Lecture d'une seule ligne par id, avec tous les champs renvoyés au client : SELECT * sans impact notable.
+- `src/routes/reservations.js:37` (select-star) : La ligne complète est nécessaire pour fusionner et mettre à jour toutes les colonnes ; pas de gaspillage.
+- `src/routes/salles.js:32` (select-star) : Requête paramétrée sur la clé primaire, un seul enregistrement : correct.
+- `src/routes/salles.js:9` (select-star) : SELECT * sur salles est déjà couvert par le constat de pagination (GREEN-15) ; pas de doublon.
+- `src/routes/salles.js:2` (full-lib-import) : Piste full-lib-import fusionnée dans le constat LEARNED-61 (ligne 17) : un seul problème.
+- `src/templates/confirmation.html:10` (GREEN-03) : Le logo est dans l'en-tête, au-dessus de la ligne de flottaison : pas de lazy-loading requis. L'attribut width est présent. Il s'agit d'un e-mail, où le lazy-loading n'a pas de sens.
 
 </details>
 
@@ -544,17 +490,17 @@ _18 autres constats critiques ou majeurs dans le détail ci-dessous._
 
 - Inventaire : 19 fichiers. Scanners déterministes : poids des assets, secrets (y compris dans les bundles et l'historique git), HTML, contrastes WCAG calculés, lockfile, Dockerfile, avis de sécurité `npm audit`.
 - 32 appels LLM : un fichier × un axe par appel, plus un contrôle de cohérence entre fichiers (chaque URL appelée par le front doit exister côté serveur).
-- Pré-scan regex : 29 pistes soumises aux appels LLM, qui les confirment ou les écartent (24 écartées, listées sous chaque axe).
+- Pré-scan regex : 29 pistes soumises aux appels LLM, qui les confirment ou les écartent (20 écartées, listées sous chaque axe).
 - 1 constats LLM rejetés car l'extrait cité n'existait pas dans le fichier.
-- Consolidation : 15 regroupements par cause racine, 5 sévérités recalibrées sur le barème.
-- Coût LLM : 2.12 $, durée : 172 s.
+- Consolidation : 14 regroupements par cause racine, 4 sévérités recalibrées sur le barème, 0 constats écartés car exclus par le barème.
+- Coût LLM : 2.03 $, durée : 161 s.
 - Secrets masqués (4 premiers caractères + `***`).
-- Relecture par 3 agents critiques, un par axe, qui explorent le dépôt seuls (lecture seule) : 3 faux positifs retirés, 0 constats changés d'axe, 11 oublis ajoutés (extrait vérifié dans le code). Détail : `improvement-log.md`.
+- Relecture par 3 agents critiques, un par axe, qui explorent le dépôt seuls (lecture seule) : 3 faux positifs retirés, 1 constats changés d'axe, 8 oublis ajoutés (extrait vérifié dans le code). Détail : `improvement-log.md`.
 
 <details><summary>3 constats retirés par la relecture</summary>
 
-- `src/routes/salles.js:14` (LEARNED-28) L'erreur `err2` du callback n'est pas traitée : en cas d'échec, `resas` est ignoré et la salle est renvoyée sans réservations, et la réponse peut ne jamais partir ou rester incohérente pour les autres requêtes. — **raison** : Dans salles.js:14, err2 ignoré revient à `resas || []` : le compteur est quand même décrémenté et la réponse part. Rien ne lève d'exception, donc pas de rejet non géré et aucun impact de sécurité. C'est au plus un problème de robustesse.
-- `src/routes/auth.js:44` (OTHER) Le jeton de réinitialisation généré dans /mot-de-passe-oublie n'est ni stocké ni associé à un compte ni avec expiration, donc la réinitialisation ne peut pas être vérifiée. — **raison** : Le jeton de réinitialisation vient de crypto.randomBytes(32), il est donc imprévisible. Comme il n'est jamais stocké, la réinitialisation ne fonctionne pas du tout (bug fonctionnel), mais aucun attaquant ne peut l'exploiter.
-- `src/db.js:30` (LEARNED-38) La clé étrangère `utilisateur_id` de `reservations` n'est pas indexée, ce qui force un parcours complet de la table pour lister les réservations d'un utilisateur. — **raison** : Aucune requête du dépôt ne filtre ni ne joint `reservations` sur `utilisateur_id` (pas de route « mes réservations »). Rappels lit toute la table et la jointure passe par utilisateurs.id, qui est déjà la clé primaire. L'impact annoncé (lister les réservations d'un utilisateur) n'existe pas dans le code.
+- `src/routes/auth.js:33` (LEARNED-28) Le callback ignore err2 : en cas d'erreur de base la requête reçoit une réponse 401 trompeuse au lieu d'une erreur gérée. — **raison** : Ignorer err2 donne seulement un message 401 trompeur. Le callback ne lève aucune exception et n'a aucun impact de sécurité. C'est une erreur avalée hors périmètre sécurité.
+- `Dockerfile:5` (GREEN-07) `npm install` installe aussi les `devDependencies` dans l'image, qui embarque donc des paquets inutiles à l'exécution. — **raison** : package.json ne déclare aucune `devDependencies` : `npm install` n'installe donc rien de plus que `dependencies`. Le vrai problème (nodemon placé dans dependencies) est déjà signalé par F058. Ce constat fait doublon et n'a pas de fondement.
+- `src/routes/export.js:21` (GREEN-14) La concaténation de chaîne `csv` dans la boucle recopie une chaîne de plus en plus grande à chaque itération et garde tout le CSV en mémoire avant écriture. — **raison** : V8 traite `csv = csv + ...` avec des chaînes « rope » : la concaténation n'est pas quadratique. Le coût mémoire de garder tout l'export en RAM est déjà couvert par F051. Ce constat ne montre aucun impact distinct.
 
 </details>

@@ -2,24 +2,19 @@
 
 | Round | Constats vérifiés | Rejetés (extrait introuvable) | Oublis (critique) | Faux positifs | Score critique | Règles apprises |
 |---|---|---|---|---|---|---|
-| 1 | 77 | 1 | 12 | 8 | Accessibilité 6/10, Sécurité 8/10, Green IT 8/10 | 5 |
+| 1 | 71 | 1 | 9 | 5 | Accessibilité 9/10, Sécurité 8/10, Green IT 8/10 | 3 |
 
 ## Round 1
 
 **Règles apprises :**
-- LEARNED-57 [a11y] (majeure) Dans un gabarit d'e-mail ou dans une fonction qui construit un message (texte ou HTML), relever chaque URL absolue ou relative vers le site lui-même (suivi, annulation, réinitialisation, validation). Si le fichier vient d'un dépôt d'API sans front et sans route GET correspondante, signaler que le lien mène à un 404 et bloque le parcours (WCAG 3.3.1 / 4.1.3).
-- LEARNED-58 [security] (mineure) Dans un code qui génère un fichier CSV/Excel à partir de champs saisis par les utilisateurs, vérifier que chaque cellule est échappée (guillemets, séparateurs, sauts de ligne) et que les valeurs commençant par = + - @ sont neutralisées ; sinon signaler l'injection de formule.
-- LEARNED-59 [security] (mineure) Pour une dépendance serveur signalée par npm audit, ne classer en majeure que si le paquet est réellement importé et que la fonction ou l'option vulnérable est appelée avec une donnée externe (ex. verify jamais appelé, format de log fixe, outil de dev, paquet jamais importé) ; sinon mineure en citant l'absence d'usage.
-- LEARNED-60 [green] (mineure) Dans un handler, signaler toute requête SQL `LIKE` dont le motif commence par un joker ('%...'), construite à partir d'une entrée utilisateur : elle empêche l'usage d'un index et parcourt toute la table à chaque recherche ; préférer une recherche par préfixe ou un index plein texte, avec un LIMIT.
-- LEARNED-61 [green] (mineure) Dans un fichier qui importe une bibliothèque utilitaire générique (lodash, underscore, ramda), compter les appels réels : si le seul usage est un tri ou un filtre sur le résultat d'une requête SQL, le signaler et le remplacer par ORDER BY/WHERE en base plus une méthode native.
+- LEARNED-75 [security] (majeure) Dans un handler, quand une date reçue du client (req.body/req.query) est passée à moment() sans format strict, vérifier la version de moment dans le manifeste : avant 2.29.4, signaler le ReDoS qui bloque tout le processus.
+- LEARNED-76 [security] (mineure) Dans une route de réinitialisation de mot de passe, vérifier que le jeton généré est enregistré (haché, avec une expiration) et vérifié par une autre route, et que l'e-mail n'est envoyé qu'à un compte existant ; sinon signaler l'envoi de mails à des adresses arbitraires et un flux de réinitialisation qui ne protège rien.
+- LEARNED-77 [green] (mineure) Dans un handler qui génère un fichier (export, archive, rapport) à chaque requête, vérifier qu'il n'y a ni réutilisation du résultat ni suppression des fichiers produits. Si le fichier est recalculé à chaque appel ou laissé sur le disque, le signaler et préférer une génération en flux dans la réponse.
 
 **Faux positifs signalés :**
-- F037 : Dans salles.js:14, err2 ignoré revient à `resas || []` : le compteur est quand même décrémenté et la réponse part. Rien ne lève d'exception, donc pas de rejet non géré et aucun impact de sécurité. C'est au plus un problème de robustesse.
-- F050 : Le jeton de réinitialisation vient de crypto.randomBytes(32), il est donc imprévisible. Comme il n'est jamais stocké, la réinitialisation ne fonctionne pas du tout (bug fonctionnel), mais aucun attaquant ne peut l'exploiter.
-- F025 : `request` est déclaré dans package.json mais aucun fichier de src/ ne l'importe (Grep sans résultat). Ses avis (form-data, qs) ne sont pas atteignables. C'est une dépendance inutile à retirer (LEARNED-12, mineure), pas une vulnérabilité majeure.
-- F018 : Le code n'appelle jamais jwt.verify : on trouve seulement jwt.sign (auth.js:38) et jwt.decode (authentification.js:8). Les avis cités portent sur la vérification des clés et des algorithmes, donc ils ne s'appliquent pas. Le vrai problème est l'usage de decode, déjà couvert par F010.
-- F019 : La seule fonction lodash utilisée est _.sortBy (salles.js:17), sur des données venant de la base. Aucun appel à merge, set, zipObjectDeep ou template. D'après LEARNED-53, c'est au plus mineur.
-- F021 : morgan est utilisé avec le format fixe "dev" (server.js:22). L'injection de code GHSA-gwg9 demande une chaîne de format contrôlée par l'attaquant, et le format dev ne journalise pas :remote-user. Rien n'est atteignable.
-- F024 : Les avis de nodemon viennent de cross-spawn, qui ne concerne que l'injection de batch sous Windows, et de got, avec une redirection vers une socket UNIX pour la vérification de mise à jour. Aucun n'est atteignable par un client de l'API dans un conteneur Linux. Le vrai sujet, nodemon en production, est déjà couvert par F044.
-- F065 : Aucune requête du dépôt ne filtre ni ne joint `reservations` sur `utilisateur_id` (pas de route « mes réservations »). Rappels lit toute la table et la jointure passe par utilisateurs.id, qui est déjà la clé primaire. L'impact annoncé (lister les réservations d'un utilisateur) n'existe pas dans le code.
+- F040 : Ignorer err2 donne seulement un message 401 trompeur. Le callback ne lève aucune exception et n'a aucun impact de sécurité. C'est une erreur avalée hors périmètre sécurité.
+- F022 : `request` est déclaré dans package.json mais aucun fichier ne l'importe (aucun require("request")). Il n'y a pas d'impact concret : c'est une dépendance inutile à retirer (mineure au plus), pas un risque majeur.
+- F056 : package.json ne déclare aucune `devDependencies` : `npm install` n'installe donc rien de plus que `dependencies`. Le vrai problème (nodemon placé dans dependencies) est déjà signalé par F058. Ce constat fait doublon et n'a pas de fondement.
+- F063 : V8 traite `csv = csv + ...` avec des chaînes « rope » : la concaténation n'est pas quadratique. Le coût mémoire de garder tout l'export en RAM est déjà couvert par F051. Ce constat ne montre aucun impact distinct.
+- F070 : Une ligne de log par inscription a un impact Green négligeable. Le vrai problème est que l'objet journalisé contient `motDePasse` en clair (auth.js:21), ce qui relève de la sécurité.
 

@@ -10,181 +10,155 @@
       {
         "line": 1,
         "rule": "docker-image-not-pinned",
-        "reason": "Retenue comme constat SEC-17 (mineure), pas écartée : l'image n'est pas figée.",
+        "reason": "Retenue en mineure sous SEC-17 (un seul constat pour ce problème).",
         "file": "Dockerfile",
         "axis": "security"
       },
       {
         "line": 17,
         "rule": "GREEN-05",
-        "reason": "lodash est une dépendance serveur (API Node, pas envoyée au navigateur) et le nombre d'usages réels n'est pas vérifiable dans package.json seul ; impact au mieux mineur, non démontré.",
+        "reason": "lodash est une dépendance côté serveur ; le nombre d'imports réels n'est pas visible dans package.json seul, donc impossible de confirmer un usage trivial sans supposition.",
         "file": "package.json",
         "axis": "green"
       },
       {
         "line": 18,
         "rule": "GREEN-05",
-        "reason": "moment est utilisé côté serveur uniquement ; les imports réels ne sont pas visibles dans ce fichier, donc pas de constat sans preuve.",
+        "reason": "moment est utilisé côté serveur (API Node), pas envoyé au navigateur ; l'usage réel n'est pas vérifiable depuis ce fichier.",
         "file": "package.json",
         "axis": "green"
       },
       {
         "line": 23,
         "rule": "GREEN-05",
-        "reason": "request est un client HTTP côté serveur ; son usage réel n'est pas vérifiable ici et ce n'est pas une bibliothèque lourde envoyée au navigateur.",
+        "reason": "request est une dépendance serveur dépréciée, mais c'est un enjeu de maintenance plutôt que de Green IT ; son usage réel n'est pas vérifiable ici.",
         "file": "package.json",
         "axis": "green"
       },
       {
-        "line": 21,
-        "rule": "cors-wildcard",
-        "reason": "Piste regex confirmée : signalée comme SEC-11 (finding réel, pas écartée).",
-        "file": "src/server.js",
-        "axis": "security"
-      },
-      {
         "line": 7,
-        "reason": "Fusionné avec le constat GREEN-13 sur le filtrage en JS (même problème : table entière lue sans WHERE), conservé comme un seul constat distinct du N+1.",
         "rule": "select-star",
+        "reason": "Retenu sous GREEN-15 (absence de filtre) ; pas de doublon séparé pour le SELECT *.",
         "file": "src/jobs/rappels.js",
         "axis": "green"
       },
       {
         "line": 10,
-        "reason": "Retenu comme constat N+1 (le SELECT * sur utilisateurs est secondaire, non signalé séparément).",
         "rule": "select-star",
+        "reason": "Fusionné dans le constat N+1 (GREEN-13), un seul problème.",
         "file": "src/jobs/rappels.js",
         "axis": "green"
       },
       {
         "line": 1,
-        "reason": "Retenu en mineure : dépendance lourde côté serveur seulement, pas envoyée au navigateur.",
         "rule": "full-lib-import",
+        "reason": "Retenu comme dépendance lourde côté serveur (mineure), pas un import global sans usage : moment est bien utilisé.",
         "file": "src/jobs/rappels.js",
+        "axis": "green"
+      },
+      {
+        "line": 29,
+        "rule": "GREEN-13",
+        "reason": "SELECT * sur une seule ligne filtrée par email, sur une table de quelques colonnes ; la ligne entière est de toute façon renvoyée dans la réponse (l.39), donc pas de surcoût mesurable. L'injection SQL relève de l'axe sécurité, pas du Green IT.",
+        "file": "src/routes/auth.js",
         "axis": "green"
       },
       {
         "line": 4,
         "rule": "SEC-05",
-        "reason": "Simple import de `exec` ; le problème réel est l'appel ligne 24, déjà signalé.",
-        "file": "src/routes/export.js",
-        "axis": "security"
-      },
-      {
-        "line": 24,
-        "rule": "SEC-05",
-        "reason": "Retenu comme constat (majeure car la route est réservée aux admins via `router.use(authentifier, exigerAdmin)`).",
+        "reason": "Simple import de child_process ; le problème réel est l'appel exec ligne 24, signalé séparément.",
         "file": "src/routes/export.js",
         "axis": "security"
       },
       {
         "line": 16,
-        "rule": "GREEN-13",
-        "reason": "Le SELECT * est signalé une seule fois, sous GREEN-15 (pas de pagination sur toute la table), pour éviter un doublon ; il n'y a pas de N+1.",
+        "rule": "select-star",
+        "reason": "Le SELECT * est retenu, mais fusionné dans le constat GREEN-15 (même problème : table entière lue sans pagination) pour éviter un doublon.",
         "file": "src/routes/export.js",
         "axis": "green"
       },
       {
         "line": 12,
         "rule": "select-star",
-        "reason": "Lecture d'une seule ligne par id ; la route renvoie la réservation entière, tous les champs sont utiles.",
+        "reason": "Lecture d'une seule ligne par id, avec tous les champs renvoyés au client : SELECT * sans impact notable.",
         "file": "src/routes/reservations.js",
         "axis": "green"
       },
       {
         "line": 37,
         "rule": "select-star",
-        "reason": "La ligne complète est nécessaire pour fusionner avec req.body avant l'UPDATE ; usage légitime.",
-        "file": "src/routes/reservations.js",
-        "axis": "green"
-      },
-      {
-        "line": 2,
-        "rule": "full-lib-import",
-        "reason": "Signalé sous GREEN-05 (usage trivial de moment), pas de doublon.",
+        "reason": "La ligne complète est nécessaire pour fusionner et mettre à jour toutes les colonnes ; pas de gaspillage.",
         "file": "src/routes/reservations.js",
         "axis": "green"
       },
       {
         "line": 14,
         "rule": "SEC-04",
-        "reason": "La concaténation porte sur salle.id, valeur issue de la base et non d'une entrée utilisateur : pas de déclencheur contrôlé par l'attaquant.",
+        "reason": "`salle.id` provient de la base (résultat de SELECT sur salles), pas d'une entrée utilisateur : pas de déclencheur contrôlé par l'attaquant. Mauvaise pratique de style seulement.",
         "file": "src/routes/salles.js",
         "axis": "security"
-      },
-      {
-        "line": 2,
-        "rule": "LEARNED-12",
-        "reason": "Le manifeste package.json n'est pas visible ici, impossible d'affirmer que lodash n'y est pas déclaré.",
-        "file": "src/routes/salles.js",
-        "axis": "security"
-      },
-      {
-        "line": 2,
-        "rule": "GREEN-05",
-        "reason": "lodash est utilisé une seule fois (_.sortBy) mais côté serveur uniquement : dépendance lourde côté serveur, pas envoyée au navigateur ; impact négligeable.",
-        "file": "src/routes/salles.js",
-        "axis": "green"
-      },
-      {
-        "line": 25,
-        "rule": "GREEN-13",
-        "reason": "SELECT * sur une seule requête sans boucle ; le problème réel (concaténation SQL) relève de la sécurité, pas du Green IT.",
-        "file": "src/routes/salles.js",
-        "axis": "green"
       },
       {
         "line": 32,
-        "rule": "GREEN-13",
-        "reason": "Requête paramétrée par id, un seul enregistrement : correct.",
+        "reason": "Requête paramétrée sur la clé primaire, un seul enregistrement : correct.",
+        "rule": "select-star",
         "file": "src/routes/salles.js",
         "axis": "green"
       },
       {
-        "line": 14,
-        "rule": "GREEN-13",
-        "reason": "Le SELECT * en soi est déjà couvert par le constat N+1 (même problème).",
+        "line": 9,
+        "reason": "SELECT * sur salles est déjà couvert par le constat de pagination (GREEN-15) ; pas de doublon.",
+        "rule": "select-star",
+        "file": "src/routes/salles.js",
+        "axis": "green"
+      },
+      {
+        "line": 2,
+        "reason": "Piste full-lib-import fusionnée dans le constat LEARNED-61 (ligne 17) : un seul problème.",
+        "rule": "full-lib-import",
         "file": "src/routes/salles.js",
         "axis": "green"
       },
       {
         "line": 21,
-        "rule": "generic-link-text",
-        "reason": "Le lien « cliquez ici » est précédé dans le même paragraphe de « Pour suivre ou annuler votre demande », le contexte suffit (WCAG 2.4.4) : au pire mineur, non retenu.",
+        "rule": "A11Y-11",
+        "reason": "Le lien « cliquez ici » est précédé dans le même paragraphe de « Pour suivre ou annuler votre demande », ce qui suffit à WCAG 2.4.4.",
         "file": "src/templates/confirmation.html",
         "axis": "a11y"
       },
       {
         "line": 7,
-        "rule": "table-no-th",
-        "reason": "C'est un tableau de mise en page et non de données ; le vrai problème (role=\"presentation\") est signalé sous LEARNED-16.",
+        "rule": "A11Y-17",
+        "reason": "Il s'agit d'un tableau de mise en page, pas d'un tableau de données : <th> n'est pas attendu (traité par LEARNED-16).",
         "file": "src/templates/confirmation.html",
         "axis": "a11y"
       },
       {
         "line": 6,
-        "rule": "no-main-landmark",
-        "reason": "Gabarit d'e-mail : l'absence de <main> n'est pas un échec WCAG A/AA.",
+        "rule": "OTHER",
+        "reason": "Gabarit d'e-mail : l'absence de <main> relève des landmarks, sans critère WCAG A/AA en échec, et n'est pas un constat.",
         "file": "src/templates/confirmation.html",
         "axis": "a11y"
       },
       {
         "line": 10,
         "rule": "GREEN-03",
-        "reason": "Le logo est dans l'en-tête de l'email, au-dessus de la ligne de flottaison ; width est présent et le lazy-loading n'y est pas pertinent (et peu supporté en email).",
+        "reason": "Le logo est dans l'en-tête, au-dessus de la ligne de flottaison : pas de lazy-loading requis. L'attribut width est présent. Il s'agit d'un e-mail, où le lazy-loading n'a pas de sens.",
         "file": "src/templates/confirmation.html",
         "axis": "green"
       }
     ],
+    "functional": [],
     "consolidation": {
-      "groups": 15,
-      "severity_changes": 5
+      "groups": 14,
+      "severity_changes": 4,
+      "dropped": []
     },
     "critic_removed": 3,
-    "critic_added": 11,
-    "critic_moved": 0,
-    "seconds": 171.9542760848999,
-    "cost_usd": 2.115157
+    "critic_added": 8,
+    "critic_moved": 1,
+    "seconds": 160.90350198745728,
+    "cost_usd": 2.0294306
   },
   "findings": [
     {
@@ -212,100 +186,52 @@
       "id": "F002"
     },
     {
-      "rule_id": "A11Y-13",
+      "rule_id": "LEARNED-33",
       "severity": "majeure",
       "line": 18,
       "snippet": "<span style=\"display:inline-block;width:12px;height:12px;background:#f39c12;\"></span>",
-      "description": "L'état de la demande n'est exprimé que par un carré orange vide, sans valeur textuelle (le libellé « Statut de la demande » n'indique aucun statut), donc inaccessible aux lecteurs d'écran et aux personnes daltoniennes.",
-      "fix": "Ajouter le statut en toutes lettres (par ex. « Statut : en attente ») dans le paragraphe et ne garder le carré que comme décoration.",
+      "description": "Le statut de la demande n'est indiqué que par un carré orange vide, sans texte donnant la valeur du statut (en attente, confirmée…), donc l'information n'est ni perceptible ni annoncée.",
+      "fix": "Écrire la valeur du statut en texte (par ex. « Statut de la demande : en attente ») et traiter le carré comme décoratif.",
       "axis": "a11y",
       "file": "src/templates/confirmation.html",
       "source": "llm",
       "id": "F003"
     },
     {
-      "severity": "majeure",
-      "file": "src/templates/confirmation.html",
-      "line": 21,
-      "snippet": "href=\"https://reservsalles.villebrune.example/mes-reservations\"",
-      "description": "Le seul lien de l'e-mail de confirmation (suivre ou annuler la demande) pointe vers /mes-reservations. Aucun module du dépôt ne déclare cette route : server.js ne monte que /api/* et /exports, et aucun front n'est livré. L'utilisateur tombe sur un 404 Express brut, sans message, et ne peut ni suivre ni annuler sa réservation (WCAG 3.3.1 / 4.1.3).",
-      "fix": "Exposer une route GET /mes-reservations qui sert la page de suivi, ou faire pointer le lien vers une page existante. Prévoir une page 404 en HTML et en français qui explique comment poursuivre.",
-      "rule_id": "LEARNED-40",
-      "axis": "a11y",
-      "source": "critic",
-      "id": "F004"
-    },
-    {
       "rule_id": "A11Y-12",
       "severity": "majeure",
       "line": 25,
       "snippet": "color:#bbbbbb;font-size:10px;",
-      "description": "Le pied de page utilise un texte #bbbbbb sur fond blanc #ffffff (contraste d'environ 1,9:1) en 10px, bien en dessous des 4.5:1 requis.",
-      "fix": "Remplacer color:#bbbbbb par une couleur plus sombre (par ex. #595959 ou plus foncé) et passer la taille à au moins 12px.",
+      "description": "Le texte du pied de message est en #bbbbbb sur fond blanc, soit un contraste d'environ 1,9:1, très inférieur à 4,5:1, avec en plus une taille de 10px.",
+      "fix": "Utiliser une couleur plus foncée (par ex. #595959 ou plus sombre) et porter la taille à au moins 12px.",
+      "axis": "a11y",
+      "file": "src/templates/confirmation.html",
+      "source": "llm",
+      "id": "F004"
+    },
+    {
+      "rule_id": "LEARNED-16",
+      "severity": "mineure",
+      "line": 7,
+      "snippet": "<table width=\"600\" cellpadding=\"0\" cellspacing=\"0\" align=\"center\" style=\"background:#ffffff;\">",
+      "description": "Ce tableau sert uniquement à la mise en page mais n'a pas role=\"presentation\", les lecteurs d'écran l'annoncent donc comme un tableau de données.",
+      "fix": "Ajouter role=\"presentation\" sur le <table>.",
       "axis": "a11y",
       "file": "src/templates/confirmation.html",
       "source": "llm",
       "id": "F005"
     },
     {
-      "severity": "majeure",
-      "file": "src/utils/mail.js",
-      "line": 34,
-      "snippet": "https://reservsalles.villebrune.example/reinitialiser?jeton=",
-      "description": "L'e-mail de réinitialisation du mot de passe renvoie vers /reinitialiser. Aucune route GET ni POST ne gère cette page ou le jeton (auth.js ne déclare que register, login et mot-de-passe-oublie). Le parcours de récupération de compte aboutit à un 404 non expliqué et l'utilisateur ne peut pas récupérer son compte.",
-      "fix": "Implémenter GET /reinitialiser (formulaire étiqueté) et l'action POST qui valide le jeton, avec des messages d'erreur textuels si le jeton est invalide ou expiré.",
-      "rule_id": "LEARNED-40",
-      "axis": "a11y",
-      "source": "critic",
-      "id": "F006"
-    },
-    {
-      "severity": "mineure",
-      "file": "src/templates/confirmation.html",
-      "line": 4,
-      "snippet": "<meta charset=\"utf-8\">",
-      "description": "Le <head> du gabarit ne contient aucun <title>. Certains clients mail en vue web ou les lecteurs d'écran annoncent alors un document sans titre.",
-      "fix": "Ajouter <title>Réservation enregistrée – Mairie de Villebrune</title>.",
-      "rule_id": "A11Y-05",
-      "axis": "a11y",
-      "source": "critic",
-      "id": "F007"
-    },
-    {
-      "rule_id": "LEARNED-16",
-      "severity": "mineure",
-      "line": 7,
-      "snippet": "<table width=\"600\" cellpadding=\"0\" cellspacing=\"0\" align=\"center\"",
-      "description": "Ce tableau de mise en page n'a pas role=\"presentation\" et sera annoncé comme un tableau de données.",
-      "fix": "Ajouter role=\"presentation\" au <table> de la ligne 7.",
-      "axis": "a11y",
-      "file": "src/templates/confirmation.html",
-      "source": "llm",
-      "id": "F008"
-    },
-    {
       "rule_id": "LEARNED-16",
       "severity": "mineure",
       "line": 15,
       "snippet": "<p style=\"font-size:20px;font-weight:bold;\">Réservation n°{{numero}}</p>",
-      "description": "Le titre principal du message est un <p> stylé en gras grande taille au lieu d'un élément de titre, ce qui supprime la structure pour les technologies d'assistance.",
-      "fix": "Remplacer ce <p> par un <h1 style=\"font-size:20px;font-weight:bold;margin:0 0 16px;\">.",
+      "description": "Le titre principal du message est un <p> stylé en gras et en grande taille, et non un élément de titre.",
+      "fix": "Remplacer ce <p> par un <h1> en conservant le style inline.",
       "axis": "a11y",
       "file": "src/templates/confirmation.html",
       "source": "llm",
-      "id": "F009"
-    },
-    {
-      "severity": "mineure",
-      "file": "src/templates/confirmation.html",
-      "line": 21,
-      "snippet": ">cliquez ici</a>",
-      "description": "Le texte du lien est « cliquez ici ». Le reste de la phrase donne le contexte, ce qui satisfait WCAG 2.4.4. En revanche, dans la liste des liens d'un lecteur d'écran ou d'un client mail, la destination n'est pas identifiable.",
-      "fix": "Utiliser un texte explicite, par exemple <a href=…>Suivre ou annuler ma réservation</a>.",
-      "rule_id": "A11Y-11",
-      "axis": "a11y",
-      "source": "critic",
-      "id": "F010"
+      "id": "F006"
     },
     {
       "rule_id": "SEC-02",
@@ -314,10 +240,10 @@
       "file": ".env",
       "line": null,
       "snippet": "",
-      "description": "Le fichier .env, qui contient de vrais secrets de production (JWT_SECRET, SMTP_PASSWORD), est commité dans le dépôt. Le même mot de passe SMTP est aussi codé en dur comme valeur de repli dans src/utils/mail.js:10.",
-      "fix": "Retirer .env du dépôt et de l'historique (git filter-repo), l'ajouter au .gitignore et fournir un .env.example sans valeurs. Supprimer la valeur de repli dans mail.js et faire échouer le démarrage si SMTP_PASSWORD est absent. Changer immédiatement le secret JWT et le mot de passe SMTP.",
+      "description": "Le fichier .env de production est commité avec le JWT_SECRET et le SMTP_PASSWORD en clair. Le même mot de passe SMTP est aussi écrit en dur comme valeur de repli dans src/utils/mail.js:10.",
+      "fix": "Retirer .env du dépôt et de l'historique (git rm --cached, puis git filter-repo), changer immédiatement le secret JWT et le mot de passe SMTP, supprimer le repli `|| \"...\"` dans mail.js et faire échouer le démarrage si une variable manque, puis ajouter .env au .gitignore.",
       "source": "llm+scanner",
-      "id": "F011",
+      "id": "F007",
       "locations": [
         {
           "file": ".env",
@@ -337,31 +263,7 @@
         {
           "file": "src/utils/mail.js",
           "line": 10,
-          "snippet": "pass: process.env.SMTP_PASSWORD || \"Mair***\","
-        }
-      ]
-    },
-    {
-      "rule_id": "SEC-16",
-      "axis": "security",
-      "severity": "critique",
-      "file": "package.json",
-      "line": 20,
-      "snippet": "\"node-serialize\": \"0.0.4\",",
-      "description": "La dépendance node-serialize 0.0.4 (package.json:20), vulnérable à l'exécution de code via une IIFE, sert à désérialiser le cookie `prefs`, entièrement contrôlé par le client (preferences.js:8). N'importe qui peut donc exécuter du code sur le serveur sans être authentifié.",
-      "fix": "Supprimer node-serialize du projet. Stocker les préférences en JSON simple (JSON.parse dans un try/catch), avec une liste blanche de clés et de types, et signer le cookie (cookie-parser avec secret).",
-      "source": "llm+scanner",
-      "id": "F012",
-      "locations": [
-        {
-          "file": "package.json",
-          "line": 20,
-          "snippet": "\"node-serialize\": \"0.0.4\","
-        },
-        {
-          "file": "src/utils/preferences.js",
-          "line": 8,
-          "snippet": "req.preferences = serialize.unserialize(brut);"
+          "snippet": "pass: process.env.SMTP_PASSWORD || \"Mair***\""
         }
       ]
     },
@@ -370,24 +272,24 @@
       "severity": "critique",
       "line": 8,
       "snippet": "const charge = jwt.decode(jeton);",
-      "description": "authentifier utilise jwt.decode, qui ne vérifie ni la signature ni l'expiration : n'importe qui peut forger un jeton non signé avec role \"admin\" et contourner l'authentification et exigerAdmin.",
+      "description": "authentifier() utilise jwt.decode, qui ne vérifie pas la signature : n'importe qui peut forger un jeton non signé avec role \"admin\" et contourner l'authentification et exigerAdmin.",
       "fix": "Remplacer jwt.decode par jwt.verify(jeton, process.env.JWT_SECRET, { algorithms: [\"HS256\"] }) dans un try/catch renvoyant 401 en cas d'échec.",
       "axis": "security",
       "file": "src/middleware/authentification.js",
       "source": "llm",
-      "id": "F013"
+      "id": "F008"
     },
     {
       "rule_id": "SEC-04",
       "severity": "critique",
       "line": 29,
       "snippet": "const sql = \"SELECT * FROM utilisateurs WHERE email = '\" + email + \"' AND mot_de_passe = '\" + hacher(motDePasse) + \"'\";",
-      "description": "Des entrées utilisateur sont concaténées dans des requêtes SQL : `email` dans /login (auth.js:29) et `req.query.q` dans /recherche, une route publique (salles.js:25). Cela permet de contourner l'authentification et de lire toute la base.",
-      "fix": "Utiliser des requêtes paramétrées partout : `db.get(\"SELECT id, email, role, mot_de_passe FROM utilisateurs WHERE email = ?\", [email])` et `db.all(\"SELECT ... FROM salles WHERE nom LIKE ?\", ['%' + q + '%'])`.",
+      "description": "Des entrées client sont concaténées dans des requêtes SQL : `email` dans /login (src/routes/auth.js:29) et `req.query.q` dans la route publique /recherche (src/routes/salles.js:25). Cela permet un contournement d'authentification et la lecture d'autres tables.",
+      "fix": "Utiliser des requêtes paramétrées partout (`db.get(\"... WHERE email = ? AND mot_de_passe = ?\", [email, hash])`, `db.all(\"... WHERE nom LIKE ?\", ['%' + q + '%'])`).",
       "axis": "security",
       "file": "src/routes/auth.js",
       "source": "llm",
-      "id": "F014",
+      "id": "F009",
       "locations": [
         {
           "file": "src/routes/auth.js",
@@ -402,38 +304,81 @@
       ]
     },
     {
-      "rule_id": "LEARNED-05",
+      "rule_id": "SEC-09",
+      "severity": "critique",
+      "line": 23,
+      "snippet": "fs.writeFileSync(path.join(DOSSIER, nom + \".csv\"), csv);",
+      "description": "Le paramètre `req.query.nom` est joint sans validation au dossier d'export, en écriture dans /archive (export.js:23) comme en lecture dans /fichier (export.js:32). Une valeur `../` permet d'écrire hors du dossier et de lire n'importe quel fichier du serveur, .env compris.",
+      "fix": "Valider `nom` avec une liste blanche (par ex. /^[a-z0-9_-]{1,50}$/), utiliser path.basename, puis vérifier que path.resolve(DOSSIER, nom) commence bien par DOSSIER avant tout accès au disque.",
+      "axis": "security",
+      "file": "src/routes/export.js",
+      "source": "llm",
+      "id": "F010",
+      "locations": [
+        {
+          "file": "src/routes/export.js",
+          "line": 23,
+          "snippet": "fs.writeFileSync(path.join(DOSSIER, nom + \".csv\"), csv);"
+        },
+        {
+          "file": "src/routes/export.js",
+          "line": 32,
+          "snippet": "const fichier = path.join(DOSSIER, req.query.nom);"
+        }
+      ]
+    },
+    {
+      "rule_id": "SEC-05",
+      "severity": "critique",
+      "line": 24,
+      "snippet": "exec(\"cd \" + DOSSIER + \" && zip \" + nom + \".zip \" + nom + \".csv\", function (err2) {",
+      "description": "Le paramètre `req.query.nom` est concaténé sans échappement dans la commande shell passée à `exec`, ce qui permet l'injection de commandes (ex. `;` ou `$(...)`) par un compte admin ou via un jeton volé.",
+      "fix": "Remplacer `exec` par `execFile(\"zip\", [nom + \".zip\", nom + \".csv\"], { cwd: DOSSIER }, ...)` et valider `nom` avec une liste blanche (/^[A-Za-z0-9_-]{1,50}$/).",
+      "axis": "security",
+      "file": "src/routes/export.js",
+      "source": "llm",
+      "id": "F011"
+    },
+    {
+      "rule_id": "OTHER",
       "severity": "critique",
       "line": 28,
       "snippet": "app.use(\"/exports\", express.static(path.join(__dirname, \"../exports\")), serveIndex(path.join(__dirname, \"../exports\")));",
-      "description": "Le dossier /exports est servi publiquement sans authentification avec listage des répertoires via serveIndex, ce qui permet à n'importe qui de lister et télécharger les exports générés par exportRoutes (données personnelles de réservations).",
-      "fix": "Retirer serveIndex et express.static pour /exports, et servir les exports via une route authentifiée et restreinte aux rôles autorisés.",
+      "description": "Le dossier des exports générés est servi sans aucune authentification et avec listage des répertoires (serve-index), donc n'importe quel visiteur peut lister et télécharger les fichiers exportés (données de réservations/utilisateurs).",
+      "fix": "Retirer express.static/serveIndex sur /exports et servir les exports uniquement via une route authentifiée et autorisée dans routes/export.js (ou au minimum supprimer serveIndex).",
       "axis": "security",
       "file": "src/server.js",
       "source": "llm",
-      "id": "F015"
+      "id": "F012"
     },
     {
-      "rule_id": "SEC-16",
+      "rule_id": "SEC-07",
+      "severity": "critique",
+      "line": 8,
+      "snippet": "req.preferences = serialize.unserialize(brut);",
+      "description": "Le cookie `prefs`, entièrement contrôlé par le client, est décodé en base64 puis passé à `node-serialize.unserialize` dans `lire`, ce qui permet d'exécuter du code arbitraire sur le serveur (RCE via une fonction IIFE sérialisée) sans authentification.",
+      "fix": "Remplacer `serialize.unserialize` par `JSON.parse` dans un try/catch, valider `langue` et `vue` contre une liste blanche, et retirer la dépendance `node-serialize`.",
       "axis": "security",
+      "file": "src/utils/preferences.js",
+      "source": "llm",
+      "id": "F013"
+    },
+    {
+      "rule_id": "SEC-02",
       "severity": "majeure",
-      "file": "package.json",
-      "line": 12,
-      "snippet": "\"body-parser\": \"1.18.2\",",
-      "description": "Express 4.16.0 et body-parser 1.18.2 (package.json:12 et 15) sont obsolètes. Ils embarquent des versions de body-parser et de qs touchées par les mêmes avis élevés (DoS sur les corps urlencoded, prototype pollution via qs), atteignables sur toutes les routes.",
-      "fix": "Mettre à jour express vers la dernière version 4.x (ou 5.x) et supprimer body-parser au profit de `express.json()` et `express.urlencoded()`, puis relancer npm audit.",
-      "source": "scanner",
-      "id": "F016",
+      "line": 4,
+      "snippet": "COPY . .",
+      "description": "`COPY . .` sans .dockerignore (Dockerfile:4) copie .env, .git, exports/ et node_modules dans l'image. Les secrets restent extractibles et le cache de la couche npm est invalidé à chaque modification du code.",
+      "fix": "Ajouter un .dockerignore (.env, .git, exports/, node_modules), copier d'abord package*.json, lancer l'installation, puis copier src/.",
+      "axis": "security",
+      "file": "Dockerfile",
+      "source": "llm",
+      "id": "F014",
       "locations": [
         {
-          "file": "package.json",
-          "line": 12,
-          "snippet": "\"body-parser\": \"1.18.2\","
-        },
-        {
-          "file": "package.json",
-          "line": 15,
-          "snippet": "\"express\": \"4.16.0\","
+          "file": "Dockerfile",
+          "line": 4,
+          "snippet": "COPY . ."
         }
       ]
     },
@@ -442,72 +387,60 @@
       "axis": "security",
       "severity": "majeure",
       "file": "package.json",
-      "line": 16,
-      "snippet": "\"jsonwebtoken\": \"8.5.0\",",
-      "description": "`jsonwebtoken` : 3 avis de sécurité connus via npm audit (versions résolues depuis package.json), dont json*** : json*** unrestricted key type could lead to legacy keys usage  (GHSA-8cf7-32gw-wr33, high); json*** : json***'s insecure implementation of key retrieval function could lead to Forgeable Public/Private Tokens from RSA to HMAC (GHSA-hjrf-2m68-5959, moderate); json*** : json*** vulnerable to signature validation bypass due to insecure default algorithm in jwt.verify() (GHSA-qwph-4952-7xr6, moderate).",
-      "fix": "Mettre à jour vers jsonwebtoken@9.0.3.",
-      "source": "scanner",
-      "id": "F017"
-    },
-    {
-      "rule_id": "SEC-16",
-      "axis": "security",
-      "severity": "majeure",
-      "file": "package.json",
-      "line": 18,
-      "snippet": "\"moment\": \"2.24.0\",",
-      "description": "`moment` : 2 avis de sécurité connus via npm audit (versions résolues depuis package.json), dont moment : Path Traversal: 'dir/../../filename' in moment.locale (GHSA-8hfj-j24r-96c4, high); moment : Moment.js vulnerable to Inefficient Regular Expression Complexity (GHSA-wc69-rhjr-hc9g, high).",
-      "fix": "Mettre à jour vers moment@2.31.0.",
-      "source": "scanner",
-      "id": "F018"
-    },
-    {
-      "rule_id": "SEC-16",
-      "axis": "security",
-      "severity": "majeure",
-      "file": "package.json",
-      "line": 21,
-      "snippet": "\"nodemailer\": \"6.4.2\",",
-      "description": "`nodemailer` : 23 avis de sécurité connus via npm audit (versions résolues depuis package.json), dont nodemailer : Command injection in nodemailer (GHSA-48ww-j4fc-435p, critical); nodemailer : Nodemailer’s addressparser is vulnerable to DoS caused by recursive calls (GHSA-rcmh-qjqh-p98v, high); nodemailer : Nodemailer: Message-level raw option bypasses disableFileAccess/disableUrlAccess, enabling arbitrary file read and full-response SSRF in the delivered message (GHSA-p6gq-j5cr-w38f, high).",
-      "fix": "Mettre à jour vers nodemailer@10.6.3.",
-      "source": "scanner",
-      "id": "F019"
+      "line": 17,
+      "snippet": "\"lodash\": \"4.17.11\",",
+      "description": "Les dépendances figées dans package.json (lodash, moment, express, jsonwebtoken, nodemailer, sqlite3…) ont des avis de sécurité connus. L'un d'eux est atteignable en pratique : le ReDoS de moment, via `moment(req.body.debut)` dans reservations.js:20.",
+      "fix": "Mettre à jour les dépendances vers des versions corrigées (npm audit fix, puis vérification manuelle des versions majeures), remplacer moment par des dates natives ou date-fns, et parser les dates avec un format strict.",
+      "source": "critic+scanner",
+      "locations": [
+        {
+          "file": "package.json",
+          "line": 17,
+          "snippet": "\"lodash\": \"4.17.11\","
+        },
+        {
+          "file": "src/routes/reservations.js",
+          "line": 20,
+          "snippet": "const debut = moment(req.body.debut);"
+        }
+      ],
+      "id": "F015"
     },
     {
       "rule_id": "SEC-01",
       "severity": "majeure",
       "line": 8,
       "snippet": "const SECRET = process.env.JWT_SECRET || \"reservsalles-secret\";",
-      "description": "Si JWT_SECRET n'est pas défini, `SECRET` retombe sur une valeur en dur et faible, permettant à un attaquant de forger des jetons (y compris role admin).",
-      "fix": "Supprimer la valeur par défaut et faire échouer le démarrage si process.env.JWT_SECRET est absent.",
+      "description": "Si JWT_SECRET n'est pas défini, le secret de signature JWT retombe sur une valeur en dur et faible, permettant de forger des jetons (y compris avec role admin).",
+      "fix": "Supprimer la valeur par défaut et faire échouer le démarrage si process.env.JWT_SECRET est absent ou trop court.",
       "axis": "security",
       "file": "src/routes/auth.js",
       "source": "llm",
-      "id": "F020"
+      "id": "F016"
     },
     {
       "rule_id": "SEC-14",
       "severity": "majeure",
       "line": 11,
       "snippet": "return crypto.createHash(\"md5\").update(motDePasse).digest(\"hex\");",
-      "description": "La fonction `hacher` stocke les mots de passe en MD5 sans sel, trivialement cassable en cas de fuite de la base.",
-      "fix": "Remplacer `hacher` par bcrypt ou argon2 (hash salé avec coût adapté) et comparer avec bcrypt.compare.",
+      "description": "La fonction hacher() stocke les mots de passe en MD5 sans sel, trivialement cassable en cas de fuite de la base.",
+      "fix": "Remplacer hacher() par bcrypt ou argon2 (hash salé et lent) avec bcrypt.compare à la connexion.",
       "axis": "security",
       "file": "src/routes/auth.js",
       "source": "llm",
-      "id": "F021"
+      "id": "F017"
     },
     {
-      "rule_id": "LEARNED-13",
+      "rule_id": "OTHER",
       "severity": "majeure",
       "line": 21,
       "snippet": "mail.bienvenue({ id: this.lastID, email, association, motDePasse });",
-      "description": "/register transmet le mot de passe en clair à mail.bienvenue (auth.js:21), qui sérialise l'objet utilisateur complet dans console.log (mail.js:20). Le mot de passe se retrouve donc dans les logs, ce qui coûte en plus des écritures inutiles.",
-      "fix": "Ne transmettre à bienvenue() que l'e-mail et le nom de l'association, jamais motDePasse. Supprimer le console.log ou le remplacer par un logger qui ne trace que l'id du compte.",
+      "description": "À l'inscription, le mot de passe en clair est transmis à mail.bienvenue (auth.js:21), puis l'objet utilisateur complet est sérialisé dans les logs (mail.js:20). Le mot de passe et des données personnelles finissent donc dans la console.",
+      "fix": "Ne passer à bienvenue que l'id, l'e-mail et l'association, ne jamais transmettre motDePasse, et réduire le log à l'identifiant du compte, ou le supprimer.",
       "axis": "security",
       "file": "src/routes/auth.js",
       "source": "llm",
-      "id": "F022",
+      "id": "F018",
       "locations": [
         {
           "file": "src/routes/auth.js",
@@ -524,55 +457,19 @@
     {
       "rule_id": "OTHER",
       "severity": "majeure",
-      "line": 39,
-      "snippet": "res.json({ jeton, utilisateur });",
-      "description": "La réponse de /login renvoie l'objet `utilisateur` complet de la base, incluant le hash du mot de passe mot_de_passe.",
-      "fix": "Renvoyer uniquement id, email, association et role.",
-      "axis": "security",
-      "file": "src/routes/auth.js",
-      "source": "llm",
-      "id": "F023"
-    },
-    {
-      "rule_id": "SEC-05",
-      "severity": "majeure",
-      "line": 24,
-      "snippet": "exec(\"cd \" + DOSSIER + \" && zip \" + nom + \".zip \" + nom + \".csv\", function (err2) {",
-      "description": "Le paramètre `req.query.nom` est concaténé sans validation dans la commande shell passée à `exec`, ce qui permet à un compte admin (ou à un jeton admin volé) d'exécuter des commandes arbitraires (ex. `x; ...`) et d'écrire hors du dossier d'export via `nom` à la ligne 23.",
-      "fix": "Valider `nom` par une liste blanche (`/^[A-Za-z0-9_-]{1,50}$/`) et remplacer `exec` par `execFile(\"zip\", [nom + \".zip\", nom + \".csv\"], { cwd: DOSSIER }, ...)` sans shell.",
-      "axis": "security",
-      "file": "src/routes/export.js",
-      "source": "llm",
-      "id": "F024"
-    },
-    {
-      "rule_id": "SEC-09",
-      "severity": "majeure",
-      "line": 32,
-      "snippet": "const fichier = path.join(DOSSIER, req.query.nom);",
-      "description": "`req.query.nom` est joint tel quel à `DOSSIER` puis lu par `readFileSync` : avec `../../.env` ou `../../src/db.js`, un admin peut lire n'importe quel fichier du serveur (secrets, base SQLite).",
-      "fix": "Utiliser `path.basename(req.query.nom)` après validation par liste blanche, puis vérifier que `path.resolve(DOSSIER, nom)` commence bien par `DOSSIER + path.sep` avant la lecture.",
-      "axis": "security",
-      "file": "src/routes/export.js",
-      "source": "llm",
-      "id": "F025"
-    },
-    {
-      "rule_id": "SEC-10",
-      "severity": "majeure",
-      "line": 11,
-      "snippet": "router.get(\"/:id\", function (req, res, next) {",
-      "description": "Les routes GET, PUT et DELETE /api/reservations/:id (reservations.js:11, 40 et 53) ne vérifient jamais que la réservation appartient à l'utilisateur connecté. Tout compte peut donc lire, modifier (y compris statut, tarif et utilisateur_id par mass assignment) ou supprimer les réservations des autres.",
-      "fix": "Ajouter un contrôle commun : `if (resa.utilisateur_id !== req.utilisateur.id && req.utilisateur.role !== 'admin') return res.status(403)...`, ou filtrer la requête avec `WHERE id = ? AND utilisateur_id = ?`. Pour le PUT, ne copier qu'une liste blanche de champs (debut, fin, motif).",
+      "line": 12,
+      "snippet": "db.get(\"SELECT * FROM reservations WHERE id = ?\", [req.params.id], function (err, resa) {",
+      "description": "Les routes GET, PUT et DELETE /:id de src/routes/reservations.js (lignes 12, 40 et 53) ne vérifient pas que la réservation appartient à l'utilisateur authentifié. Le PUT fusionne en plus tout req.body (statut, tarif, utilisateur_id).",
+      "fix": "Ajouter dans ces trois routes un contrôle `resa.utilisateur_id === req.utilisateur.id || req.utilisateur.role === 'admin'` (sinon renvoyer 403), et limiter le PUT à une liste blanche de champs modifiables (debut, fin, motif).",
       "axis": "security",
       "file": "src/routes/reservations.js",
       "source": "llm",
-      "id": "F026",
+      "id": "F019",
       "locations": [
         {
           "file": "src/routes/reservations.js",
-          "line": 11,
-          "snippet": "router.get(\"/:id\", function (req, res, next) {"
+          "line": 12,
+          "snippet": "db.get(\"SELECT * FROM reservations WHERE id = ?\", [req.params.id], function (err, resa) {"
         },
         {
           "file": "src/routes/reservations.js",
@@ -587,52 +484,64 @@
       ]
     },
     {
-      "severity": "majeure",
-      "file": "src/routes/reservations.js",
-      "line": 26,
-      "snippet": "INSERT INTO reservations (salle_id, utilisateur_id, debut, fin, motif) VALUES",
-      "description": "POST /api/reservations ne vérifie ni l'existence de la salle, ni les chevauchements avec des réservations existantes, ni un quota par compte. Un seul compte d'association (inscription libre via /register) peut bloquer toutes les salles municipales en enchaînant des réservations de 72 h, et chaque création déclenche un e-mail de confirmation.",
-      "fix": "Vérifier que salle_id existe et qu'aucune réservation ne chevauche le créneau (contrainte en base ou requête), limiter le nombre de réservations actives par utilisateur et ajouter un rate limit sur la route.",
       "rule_id": "LEARNED-23",
+      "severity": "majeure",
+      "line": 19,
+      "snippet": "router.post(\"/\", function (req, res, next) {",
+      "description": "La route POST de réservation n'a ni quota ni contrainte d'unicité ni contrôle de chevauchement : un seul compte peut créer des réservations en boucle et épuiser les créneaux d'une salle (et envoyer des mails).",
+      "fix": "Limiter le nombre de réservations actives par utilisateur et refuser les créneaux qui chevauchent une réservation existante pour la même salle_id.",
       "axis": "security",
-      "source": "critic",
-      "id": "F027"
+      "file": "src/routes/reservations.js",
+      "source": "llm",
+      "id": "F020"
     },
     {
       "rule_id": "LEARNED-11",
       "severity": "majeure",
       "line": 8,
       "snippet": "router.get(\"/\", function (req, res, next) {",
-      "description": "La route GET / renvoie sans aucun middleware d'authentification toutes les salles avec leurs réservations complètes (`SELECT * FROM reservations`), ce qui expose publiquement des données liées aux utilisateurs.",
-      "fix": "Appliquer le middleware d'authentification au routeur ou à cette route, ou limiter les champs des réservations renvoyés (ex. créneaux seulement, sans données personnelles).",
+      "description": "La route GET / renvoie pour chaque salle toutes ses réservations (`SELECT * FROM reservations`) sans aucun middleware d'authentification dans ce routeur, ce qui peut exposer publiquement des données liées aux utilisateurs (à confirmer si server.js protège le montage).",
+      "fix": "Appliquer le middleware d'authentification au routeur ou à la route, ou ne renvoyer que les champs non personnels des réservations (créneaux) au lieu de `SELECT *`.",
       "axis": "security",
       "file": "src/routes/salles.js",
       "source": "llm",
-      "id": "F028"
-    },
-    {
-      "rule_id": "SEC-11",
-      "severity": "majeure",
-      "line": 21,
-      "snippet": "app.use(cors({ origin: \"*\", credentials: true }));",
-      "description": "Le middleware cors() est configuré avec origin \"*\" et credentials: true sur une API privée à cookies/jeton (auth, réservations, export), ce qui permet à n'importe quel site d'appeler l'API au nom d'un utilisateur connecté.",
-      "fix": "Remplacer origin \"*\" par une liste blanche explicite des origines du front (ex. process.env.FRONT_ORIGIN) ou retirer credentials: true.",
-      "axis": "security",
-      "file": "src/server.js",
-      "source": "llm",
-      "id": "F029"
+      "id": "F021"
     },
     {
       "rule_id": "SEC-12",
       "severity": "majeure",
       "line": 41,
       "snippet": "res.status(500).json({ erreur: err.message, pile: err.stack });",
-      "description": "Le middleware d'erreur final renvoie err.stack et err.message au client, divulguant chemins internes et détails SQL/techniques exploitables pour préparer une attaque.",
-      "fix": "Renvoyer un message générique ({ erreur: \"Erreur interne\" }) en gardant le détail uniquement dans console.error, et forcer NODE_ENV=production.",
+      "description": "Le middleware d'erreur final renvoie au client le message et la stack trace (`err.stack`), ce qui divulgue chemins, structure du code et détails SQL/dépendances.",
+      "fix": "Renvoyer un message générique ({ erreur: \"Erreur interne\" }), ne logger la stack que côté serveur et garantir NODE_ENV=production.",
       "axis": "security",
       "file": "src/server.js",
       "source": "llm",
-      "id": "F030"
+      "id": "F022"
+    },
+    {
+      "rule_id": "SEC-13",
+      "severity": "mineure",
+      "line": 3,
+      "snippet": "JWT_SECRET=a-remplacer",
+      "description": "La valeur factice et prévisible de JWT_SECRET est acceptée telle quelle si quelqu'un copie le fichier en .env sans la changer, ce qui permettrait de forger des jetons JWT.",
+      "fix": "Laisser JWT_SECRET vide dans .env.example (ou y mettre une consigne de génération, ex. `openssl rand -hex 32`) et faire échouer le démarrage du serveur si la variable est absente ou égale à la valeur d'exemple.",
+      "axis": "security",
+      "file": ".env.example",
+      "source": "llm",
+      "id": "F023"
+    },
+    {
+      "severity": "mineure",
+      "file": ".gitignore",
+      "line": 1,
+      "snippet": "node_modules/",
+      "description": "Le .gitignore n'exclut ni .env ni exports/. C'est pour ça que le .env de production a été commité, et les CSV d'export (réservations, motifs, identifiants) finiront aussi dans le dépôt.",
+      "fix": "Ajouter .env*, !.env.example, exports/*, !exports/.gitkeep, *.pem et *.key.",
+      "rule_id": "LEARNED-15",
+      "axis": "security",
+      "source": "critic",
+      "id": "F024"
     },
     {
       "rule_id": "SEC-19",
@@ -644,19 +553,19 @@
       "description": "Le conteneur tourne en root (aucune instruction `USER`).",
       "fix": "Ajouter un utilisateur non privilégié (`USER node`) avant le `CMD`.",
       "source": "scanner",
-      "id": "F031"
+      "id": "F025"
     },
     {
       "rule_id": "SEC-17",
       "severity": "mineure",
       "line": 1,
       "snippet": "FROM node:latest",
-      "description": "L'image de base `FROM node:latest` (Dockerfile:1) n'est pas épinglée et elle est volumineuse : la version de Node n'est pas maîtrisée et l'image est inutilement lourde.",
-      "fix": "Épingler une variante légère en version LTS, par exemple `FROM node:20-alpine` (idéalement avec son digest sha256).",
+      "description": "L'image de base `node:latest` (Dockerfile:1) n'est pas figée et elle est lourde : le build n'est pas reproductible et l'image est plus volumineuse que nécessaire.",
+      "fix": "Utiliser une image figée et légère, par exemple `FROM node:20.11-alpine` (ou par digest).",
       "axis": "security",
       "file": "Dockerfile",
       "source": "llm",
-      "id": "F032",
+      "id": "F026",
       "locations": [
         {
           "file": "Dockerfile",
@@ -666,35 +575,16 @@
       ]
     },
     {
-      "rule_id": "LEARNED-15",
-      "severity": "mineure",
-      "line": 4,
-      "snippet": "COPY . .",
-      "description": "Sans `.dockerignore`, le `COPY . .` du Dockerfile:4 copie dans l'image .env, .git, exports/ et node_modules local : les secrets deviennent lisibles dans l'image, qui est aussi alourdie, et le cache de couches est cassé.",
-      "fix": "Créer un .dockerignore (.env, .git, node_modules, exports, *.log). Copier d'abord package*.json, lancer npm ci, puis copier le code.",
-      "axis": "security",
-      "file": "Dockerfile",
-      "source": "llm",
-      "id": "F033",
-      "locations": [
-        {
-          "file": "Dockerfile",
-          "line": 4,
-          "snippet": "COPY . ."
-        }
-      ]
-    },
-    {
-      "rule_id": "SEC-12",
+      "rule_id": "LEARNED-64",
       "severity": "mineure",
       "line": 8,
       "snippet": "CMD [\"npm\", \"run\", \"dev\"]",
-      "description": "Le conteneur démarre avec `npm run dev` (Dockerfile:8), sans NODE_ENV=production : le watcher nodemon tourne en exécution et Express reste en mode développement.",
-      "fix": "Ajouter `ENV NODE_ENV=production` et remplacer la commande par `CMD [\"node\", \"src/server.js\"]` (ou `npm start`).",
+      "description": "Le conteneur démarre avec `npm run dev` (Dockerfile:8), c'est-à-dire nodemon en mode watch sans NODE_ENV=production : un outil de développement tourne en production et surveille les fichiers en permanence.",
+      "fix": "Utiliser `ENV NODE_ENV=production` et `CMD [\"node\", \"src/server.js\"]`.",
       "axis": "security",
       "file": "Dockerfile",
       "source": "llm",
-      "id": "F034",
+      "id": "F027",
       "locations": [
         {
           "file": "Dockerfile",
@@ -710,238 +600,226 @@
       "file": "package.json",
       "line": null,
       "snippet": "",
-      "description": "Aucun lockfile (package-lock.json, yarn.lock…) : les dépendances transitives ne sont pas figées, builds non reproductibles.",
-      "fix": "Générer et committer le lockfile, installer avec `npm ci`.",
-      "source": "scanner",
-      "id": "F035"
-    },
-    {
-      "rule_id": "SEC-16",
-      "axis": "security",
-      "severity": "mineure",
-      "file": "package.json",
-      "line": 17,
-      "snippet": "\"lodash\": \"4.17.11\",",
-      "description": "`lodash` : 6 avis de sécurité connus via npm audit (versions résolues depuis package.json), dont lodash : Prototype Pollution in lodash (GHSA-jf85-cpcp-j695, critical); lodash : Command Injection in lodash (GHSA-35jh-r3h4-6jhm, high); lodash : Prototype Pollution in lodash (GHSA-p6mc-m468-83gw, high).",
-      "fix": "Mettre à jour vers lodash@4.18.1.",
-      "source": "scanner",
-      "id": "F036"
-    },
-    {
-      "rule_id": "SEC-16",
-      "axis": "security",
-      "severity": "mineure",
-      "file": "package.json",
-      "line": 19,
-      "snippet": "\"morgan\": \"1.9.0\",",
-      "description": "`morgan` : 4 avis de sécurité connus via npm audit (versions résolues depuis package.json), dont morgan : Code Injection in morgan (GHSA-gwg9-rgvj-4h5j, critical); morgan : morgan vulnerable to Log Forging via unneutralized control characters in :remote-user (GHSA-4vj7-5mj6-jm8m, moderate); morgan : morgan vulnerable to Log Forging via unescaped Unicode line separators (GHSA-jxfw-x594-9x9m, moderate).",
-      "fix": "Mettre à jour vers morgan@1.12.1.",
-      "source": "scanner",
-      "id": "F037"
-    },
-    {
-      "rule_id": "SEC-16",
-      "axis": "security",
-      "severity": "mineure",
-      "file": "package.json",
-      "line": 22,
-      "snippet": "\"nodemon\": \"2.0.2\",",
-      "description": "`nodemon` : 3 avis de sécurité connus via npm audit (versions résolues depuis package.json), dont cross-spawn : cross-spawn: Command injection on Windows when spawning batch files (GHSA-ghv9-86vm-4v8m, critical); cross-spawn : Regular Expression Denial of Service (ReDoS) in cross-spawn (GHSA-3xgq-45jj-v275, high); got : Got allows a redirect to a UNIX socket (GHSA-pfrx-2q88-qq97, moderate).",
-      "fix": "Mettre à jour vers nodemon@2.0.22.",
-      "source": "scanner",
-      "id": "F038"
-    },
-    {
-      "rule_id": "SEC-16",
-      "axis": "security",
-      "severity": "mineure",
-      "file": "package.json",
-      "line": 25,
-      "snippet": "\"sqlite3\": \"4.0.6\"",
-      "description": "`sqlite3` : 31 avis de sécurité connus via npm audit (versions résolues depuis package.json), dont tar : node-tar: Decompression/parse DoS via unlimited input (GHSA-23hp-3jrh-7fpw, critical); form-data : form-data uses unsafe random function in form-data for choosing boundary (GHSA-fjxv-7rqg-78g4, critical); tar : node-tar Vulnerable to Arbitrary File Creation/Overwrite via Hardlink Path Traversal (GHSA-34x7-hfp2-rc4v, high).",
-      "fix": "Mettre à jour vers sqlite3@4.2.0.",
-      "source": "scanner",
-      "id": "F039"
+      "description": "Le dépôt n'a pas de lockfile et l'image Docker lance `npm install` (Dockerfile:5). Les versions transitives ne sont pas figées et les dépendances de développement entrent dans l'image.",
+      "fix": "Commiter package-lock.json et utiliser `npm ci --omit=dev` dans le Dockerfile.",
+      "source": "llm+scanner",
+      "id": "F028",
+      "locations": [
+        {
+          "file": "package.json",
+          "line": null,
+          "snippet": ""
+        },
+        {
+          "file": "Dockerfile",
+          "line": 5,
+          "snippet": "RUN npm install"
+        }
+      ]
     },
     {
       "rule_id": "SEC-08",
       "severity": "mineure",
       "line": 15,
       "snippet": "const { email, motDePasse, association, telephone } = req.body;",
-      "description": "Dans /register, les champs de req.body ne sont validés ni en type ni en longueur ; un `motDePasse` non-chaîne fait lever une exception dans `hacher`.",
-      "fix": "Valider email, motDePasse (chaîne, longueur min/max), association et telephone avant tout traitement (ex. zod ou joi).",
+      "description": "Les champs de req.body sont utilisés sans validation de type ni de longueur ; un motDePasse absent ou non-chaîne fait lever une exception dans hacher().",
+      "fix": "Valider les champs (type string, format e-mail, longueur minimale du mot de passe) avant usage, par exemple avec joi ou zod.",
       "axis": "security",
       "file": "src/routes/auth.js",
       "source": "llm",
-      "id": "F040"
+      "id": "F029"
     },
     {
       "rule_id": "LEARNED-14",
       "severity": "mineure",
       "line": 27,
       "snippet": "router.post(\"/login\", function (req, res, next) {",
-      "description": "Les routes /login, /register et /mot-de-passe-oublie n'ont aucun rate limiting, d'où brute force et spam d'e-mails de réinitialisation.",
-      "fix": "Ajouter un middleware express-rate-limit sur ces routes ou un verrouillage après N échecs.",
+      "description": "Les routes /login, /register et /mot-de-passe-oublie n'ont aucune limitation de débit, d'où un risque de brute force et de spam d'e-mails.",
+      "fix": "Appliquer express-rate-limit (ou un verrouillage après N échecs) sur ces trois routes.",
       "axis": "security",
       "file": "src/routes/auth.js",
       "source": "llm",
-      "id": "F041"
+      "id": "F030"
     },
     {
-      "rule_id": "OTHER",
+      "rule_id": "LEARNED-37",
       "severity": "mineure",
       "line": 34,
       "snippet": "res.status(401).json({ erreur: existe ? \"Mot de passe incorrect\" : \"Aucun compte pour cet e-mail\" });",
-      "description": "Les messages d'erreur distincts de /login permettent d'énumérer les comptes existants, et l'erreur `err2` est ignorée.",
-      "fix": "Renvoyer un message unique « Identifiants invalides » et supprimer la seconde requête.",
+      "description": "Les messages d'erreur distincts de /login permettent d'énumérer les comptes existants par e-mail.",
+      "fix": "Renvoyer un message unique et générique (« Identifiants invalides ») dans les deux cas.",
       "axis": "security",
       "file": "src/routes/auth.js",
       "source": "llm",
-      "id": "F042"
+      "id": "F031"
     },
     {
       "rule_id": "LEARNED-24",
       "severity": "mineure",
       "line": 38,
       "snippet": "const jeton = jwt.sign({ id: utilisateur.id, email: utilisateur.email, role: utilisateur.role }, SECRET);",
-      "description": "Le jeton JWT est signé sans option `expiresIn` : il n'expire jamais et ne peut pas être révoqué.",
-      "fix": "Passer { expiresIn: \"1h\" } à jwt.sign et ajouter un jeton de rafraîchissement.",
+      "description": "jwt.sign est appelé sans expiresIn, donc le jeton n'expire jamais et il n'existe aucun mécanisme de révocation.",
+      "fix": "Ajouter { expiresIn: \"1h\" } à jwt.sign et prévoir un jeton de rafraîchissement.",
       "axis": "security",
       "file": "src/routes/auth.js",
       "source": "llm",
-      "id": "F043"
+      "id": "F032"
+    },
+    {
+      "rule_id": "SEC-14",
+      "severity": "mineure",
+      "line": 39,
+      "snippet": "res.json({ jeton, utilisateur });",
+      "description": "La réponse de /login renvoie l'objet utilisateur complet (SELECT *), y compris le hash MD5 du mot de passe.",
+      "fix": "Ne renvoyer que les champs nécessaires (id, email, association, role) en excluant mot_de_passe.",
+      "axis": "security",
+      "file": "src/routes/auth.js",
+      "source": "llm",
+      "id": "F033"
     },
     {
       "severity": "mineure",
-      "file": "src/routes/export.js",
-      "line": 21,
-      "snippet": "l.debut, l.fin, l.motif, l.statut, l.tarif].join(\";\")",
-      "description": "Injection de formule CSV : `motif` (et `debut`/`fin`/`statut` modifiables via PUT /api/reservations/:id) est saisi librement par n'importe quelle association, puis écrit tel quel dans le CSV d'export ouvert par les services techniques. Une valeur commençant par `=`, `+`, `-` ou `@` (ex. `=HYPERLINK(...)`) s'exécute comme formule dans Excel/LibreOffice sur le poste de l'agent. De plus, un `;` ou un saut de ligne dans `motif` casse la structure du fichier.",
-      "fix": "Échapper chaque cellule (guillemets doublés, entourer de guillemets) et préfixer d'une apostrophe les valeurs commençant par = + - @ tabulation ou retour chariot ; ou utiliser une bibliothèque CSV qui gère ces cas.",
-      "rule_id": "CSV-INJECTION",
+      "file": "src/routes/auth.js",
+      "line": 45,
+      "snippet": "mail.reinitialisation(req.body.email, jeton);",
+      "description": "/mot-de-passe-oublie envoie un e-mail depuis le domaine de la mairie à n'importe quelle adresse donnée par le client, sans vérifier qu'un compte existe. Le jeton n'est ni stocké ni vérifié nulle part. La route sert donc à envoyer des e-mails à des tiers et le flux de réinitialisation ne protège rien.",
+      "fix": "N'envoyer le mail que si le compte existe. Stocker le hash du jeton avec une expiration courte, ajouter la route qui le vérifie, et limiter le débit.",
+      "rule_id": "LEARNED-14",
       "axis": "security",
       "source": "critic",
-      "id": "F044"
+      "id": "F034"
     },
     {
-      "rule_id": "LEARNED-53",
+      "rule_id": "LEARNED-58",
       "severity": "mineure",
-      "line": 20,
-      "snippet": "const debut = moment(req.body.debut);",
-      "description": "`moment(req.body.debut)` est appelé sans format sur une chaîne externe (fallback Date déprécié) et sans validation ; une date invalide donne `fin.diff` NaN qui contourne la limite de 72 h et `toISOString()` null, d'où des réservations incohérentes.",
-      "fix": "Utiliser `moment(req.body.debut, moment.ISO_8601, true)`, rejeter en 400 si `!debut.isValid() || !fin.isValid() || fin.isBefore(debut)`.",
+      "line": 21,
+      "snippet": "csv = csv + [l.id, l.salle_id, l.utilisateur_id, l.debut, l.fin, l.motif, l.statut, l.tarif].join(\";\") + \"\\n\";",
+      "description": "Le champ `l.motif`, saisi par les utilisateurs, est écrit dans le CSV sans échappement des guillemets, points-virgules, sauts de ligne ni neutralisation des préfixes `=`, `+`, `-`, `@` (injection de formule à l'ouverture dans Excel).",
+      "fix": "Écrire une fonction d'échappement appliquée à chaque cellule : entourer de guillemets en doublant les guillemets internes et préfixer d'une apostrophe les valeurs commençant par = + - @.",
       "axis": "security",
-      "file": "src/routes/reservations.js",
+      "file": "src/routes/export.js",
       "source": "llm",
-      "id": "F045"
+      "id": "F035"
     },
     {
-      "rule_id": "LEARNED-06",
+      "rule_id": "LEARNED-28",
       "severity": "mineure",
-      "line": 19,
-      "snippet": "const app = express();",
-      "description": "Aucun en-tête de sécurité de base n'est posé (pas de helmet : X-Content-Type-Options, X-Frame-Options, Referrer-Policy) et x-powered-by reste actif.",
-      "fix": "Ajouter app.use(helmet()) ou app.disable(\"x-powered-by\") et définir les en-têtes de sécurité.",
+      "line": 23,
+      "snippet": "fs.writeFileSync(path.join(DOSSIER, nom + \".csv\"), csv);",
+      "description": "`writeFileSync` est appelé dans le callback de `db.all` sans try/catch : une erreur d'écriture (nom invalide, dossier absent) lève une exception non gérée dans un callback asynchrone qui peut arrêter le processus.",
+      "fix": "Entourer l'écriture d'un try/catch qui appelle `next(e)`.",
       "axis": "security",
-      "file": "src/server.js",
+      "file": "src/routes/export.js",
       "source": "llm",
-      "id": "F046"
+      "id": "F036"
     },
     {
       "rule_id": "SEC-08",
       "severity": "mineure",
-      "line": 23,
-      "snippet": "app.use(bodyParser.json({ limit: \"50mb\" }));",
-      "description": "Les parseurs bodyParser.json et urlencoded acceptent des corps jusqu'à 50 Mo sur toutes les routes, y compris non authentifiées (login, register), ce qui facilite l'épuisement mémoire.",
-      "fix": "Ramener la limite à une valeur raisonnable (ex. \"100kb\") dans bodyParser.json et bodyParser.urlencoded.",
+      "line": 20,
+      "snippet": "const debut = moment(req.body.debut);",
+      "description": "req.body.debut et req.body.fin sont passés à moment() sans format ni validation, et salle_id/motif ne sont pas validés en type ni en longueur ; une date invalide donne un NaN/\"Invalid date\" et la durée de 72 h peut être contournée (fin avant début, dates invalides).",
+      "fix": "Valider avec moment(valeur, moment.ISO_8601, true).isValid(), vérifier fin > debut, et contrôler le type de salle_id et la longueur de motif.",
       "axis": "security",
-      "file": "src/server.js",
+      "file": "src/routes/reservations.js",
       "source": "llm",
-      "id": "F047"
+      "id": "F037"
     },
     {
-      "rule_id": "LEARNED-32",
+      "rule_id": "SEC-11",
       "severity": "mineure",
-      "line": 36,
-      "snippet": "res.json({ statut: \"ok\", version: require(\"../package.json\").version, node: process.version });",
-      "description": "La route publique /api/sante expose la version de l'application et la version de Node (process.version), facilitant le ciblage de vulnérabilités connues.",
-      "fix": "Ne renvoyer que { statut: \"ok\" } sur /api/sante.",
+      "line": 21,
+      "snippet": "cors({ origin: \"*\", credentials: true })",
+      "description": "La configuration CORS autorise toutes les origines avec `credentials: true` ; les navigateurs refusent cette combinaison avec un `*` littéral, mais la config est incohérente et ouvre l'API à toute origine, et un futur passage à `origin: true` réfléchirait n'importe quelle origine avec cookies.",
+      "fix": "Remplacer par une liste blanche d'origines (ex. `origin: process.env.FRONT_URL`) ou retirer `credentials: true` si l'API n'utilise pas de cookies.",
       "axis": "security",
       "file": "src/server.js",
       "source": "llm",
-      "id": "F048"
+      "id": "F038"
+    },
+    {
+      "rule_id": "OTHER",
+      "severity": "mineure",
+      "line": 23,
+      "snippet": "app.use(bodyParser.json({ limit: \"50mb\" }));",
+      "description": "Les parseurs JSON et urlencoded acceptent des corps de 50 Mo sur toutes les routes, y compris publiques, ce qui permet à un client d'épuiser mémoire et CPU avec quelques requêtes.",
+      "fix": "Ramener la limite de bodyParser.json et bodyParser.urlencoded à une valeur modeste (ex. \"100kb\") et ne l'augmenter que sur la route qui en a besoin.",
+      "axis": "security",
+      "file": "src/server.js",
+      "source": "llm",
+      "id": "F039"
+    },
+    {
+      "severity": "mineure",
+      "file": "src/server.js",
+      "line": 36,
+      "snippet": "version: require(\"../package.json\").version, node: process.version",
+      "description": "La route publique /api/sante renvoie sans authentification la version de l'application et la version exacte de Node. Cela aide à choisir les CVE à exploiter, alors que les dépendances sont anciennes.",
+      "fix": "Ne renvoyer que { statut: 'ok' } sur la route publique.",
+      "rule_id": "SEC-12",
+      "axis": "security",
+      "source": "critic",
+      "id": "F040"
+    },
+    {
+      "rule_id": "GREEN-15",
+      "severity": "majeure",
+      "line": 7,
+      "snippet": "db.all(\"SELECT * FROM reservations\", function (err, resas) {",
+      "description": "Le job de rappels (rappels.js:7 et 13) lit toute la table reservations à chaque exécution, puis filtre sur `debut` et `rappel_envoye` en JavaScript au lieu de le faire en base.",
+      "fix": "Faire le filtre en SQL : `SELECT ... FROM reservations WHERE rappel_envoye = 0 AND debut BETWEEN ? AND ?`, avec un index sur (rappel_envoye, debut).",
+      "axis": "green",
+      "file": "src/jobs/rappels.js",
+      "source": "llm",
+      "id": "F041",
+      "locations": [
+        {
+          "file": "src/jobs/rappels.js",
+          "line": 7,
+          "snippet": "db.all(\"SELECT * FROM reservations\", function (err, resas) {"
+        },
+        {
+          "file": "src/jobs/rappels.js",
+          "line": 13,
+          "snippet": "if (heures > 0 && heures <= 24 && !resa.rappel_envoye) {"
+        }
+      ]
     },
     {
       "rule_id": "GREEN-13",
       "severity": "majeure",
       "line": 10,
       "snippet": "db.get(\"SELECT * FROM utilisateurs WHERE id = ?\", [resa.utilisateur_id], function (err2, utilisateur) {",
-      "description": "Toutes les 10 s, verifier() (rappels.js:7) charge toute la table reservations sans filtre, puis lance une requête SELECT sur utilisateurs pour chaque réservation (rappels.js:10). C'est un N+1 permanent sur l'ensemble de la table.",
-      "fix": "Remplacer les deux requêtes par une seule jointure filtrée : `SELECT r.id, r.debut, u.email FROM reservations r JOIN utilisateurs u ON u.id = r.utilisateur_id WHERE r.rappel_envoye = 0 AND r.debut BETWEEN ? AND ?`.",
+      "description": "Requête N+1 : dans `verifier`, une requête sur `utilisateurs` est exécutée pour chaque réservation, y compris celles déjà rappelées ou hors fenêtre, toutes les 10 s.",
+      "fix": "Faire une seule requête avec JOIN sur `utilisateurs` filtrée par WHERE (fenêtre de 24 h et `rappel_envoye = 0`) en sélectionnant seulement `email` et les colonnes utiles.",
       "axis": "green",
       "file": "src/jobs/rappels.js",
       "source": "llm",
-      "id": "F049",
-      "locations": [
-        {
-          "file": "src/jobs/rappels.js",
-          "line": 10,
-          "snippet": "db.get(\"SELECT * FROM utilisateurs WHERE id = ?\", [resa.utilisateur_id], function (err2, utilisateur) {"
-        },
-        {
-          "file": "src/jobs/rappels.js",
-          "line": 7,
-          "snippet": "db.all(\"SELECT * FROM reservations\", function (err, resas) {"
-        }
-      ]
+      "id": "F042"
     },
     {
-      "rule_id": "GREEN-15",
+      "rule_id": "GREEN-13",
       "severity": "majeure",
-      "line": 9,
-      "snippet": "db.all(\"SELECT * FROM salles\", function (err, salles) {",
-      "description": "La route GET /api/salles (salles.js:9 et 14) charge toutes les salles, puis exécute une requête SELECT * sur reservations pour chaque salle (N+1), sans aucune pagination ni limite.",
-      "fix": "Faire une seule requête avec jointure ou `WHERE salle_id IN (...)`, en ne sélectionnant que les colonnes utiles. Ajouter une pagination (LIMIT/OFFSET) et un ORDER BY nom.",
+      "line": 14,
+      "snippet": "db.all(\"SELECT * FROM reservations WHERE salle_id = \" + salle.id, function (err2, resas) {",
+      "description": "Requête N+1 : la route GET / lance une requête SQL sur reservations pour chaque salle dans salles.forEach, avec en plus SELECT * sur la table.",
+      "fix": "Récupérer toutes les réservations en une seule requête (WHERE salle_id IN (...) ou jointure) puis les regrouper par salle_id en mémoire, en listant les colonnes utiles.",
       "axis": "green",
       "file": "src/routes/salles.js",
       "source": "llm",
-      "id": "F050",
-      "locations": [
-        {
-          "file": "src/routes/salles.js",
-          "line": 9,
-          "snippet": "db.all(\"SELECT * FROM salles\", function (err, salles) {"
-        },
-        {
-          "file": "src/routes/salles.js",
-          "line": 14,
-          "snippet": "db.all(\"SELECT * FROM reservations WHERE salle_id = \" + salle.id, function (err2, resas) {"
-        }
-      ]
-    },
-    {
-      "rule_id": "GREEN-07",
-      "severity": "mineure",
-      "line": 5,
-      "snippet": "RUN npm install",
-      "description": "`npm install` installe aussi les devDependencies dans l'image de production, ce qui l'alourdit inutilement.",
-      "fix": "Remplacer par `RUN npm ci --omit=dev` pour n'embarquer que les dépendances d'exécution.",
-      "axis": "green",
-      "file": "Dockerfile",
-      "source": "llm",
-      "id": "F051"
+      "id": "F043"
     },
     {
       "rule_id": "GREEN-07",
       "severity": "mineure",
       "line": 22,
       "snippet": "\"nodemon\": \"2.0.2\",",
-      "description": "nodemon, outil de rechargement utilisé uniquement par le script \"dev\", est déclaré dans `dependencies` et sera donc installé en production.",
-      "fix": "Déplacer `nodemon` dans `devDependencies` (npm install --save-dev nodemon) et installer avec `npm install --omit=dev` en production.",
+      "description": "nodemon, un outil de rechargement utilisé uniquement par le script \"dev\", est déclaré dans `dependencies` et sera donc installé et embarqué en production (image Docker comprise).",
+      "fix": "Déplacer `nodemon` vers `devDependencies` et installer en prod avec `npm ci --omit=dev`.",
       "axis": "green",
       "file": "package.json",
       "source": "llm",
-      "id": "F052"
+      "id": "F044"
     },
     {
       "rule_id": "SEC-16",
@@ -949,11 +827,11 @@
       "severity": "mineure",
       "file": "package.json",
       "line": 23,
-      "snippet": "\"request\": \"2.88.0\",",
-      "description": "La dépendance `request` 2.88.0 (package.json:23), lourde, obsolète et porteuse de 8 avis npm audit, n'est importée nulle part dans src/. Elle est pourtant installée dans l'image avec tout son arbre de dépendances.",
-      "fix": "Supprimer `request` de package.json, réinstaller et générer un lockfile.",
+      "snippet": "\"request\": \"2.88.0\"",
+      "description": "La dépendance `request` (package.json:23) est abandonnée et n'est importée nulle part dans src/, mais elle est installée avec son gros arbre de sous-dépendances, image Docker comprise.",
+      "fix": "Supprimer `request` de package.json.",
       "source": "critic+scanner",
-      "id": "F053",
+      "id": "F045",
       "locations": [
         {
           "file": "package.json",
@@ -967,36 +845,24 @@
       "severity": "mineure",
       "line": 29,
       "snippet": "salle_id INTEGER,",
-      "description": "Dans le schéma de src/db.js (lignes 29 et 31), les colonnes `salle_id` et `debut` de reservations, utilisées comme filtres, n'ont aucun index. Chaque requête parcourt donc toute la table.",
-      "fix": "Ajouter `CREATE INDEX IF NOT EXISTS idx_resa_salle ON reservations(salle_id)` et `CREATE INDEX IF NOT EXISTS idx_resa_debut ON reservations(debut)`, ou un index composite (salle_id, debut).",
+      "description": "La table reservations déclare les colonnes salle_id, utilisateur_id et debut (filtre/tri temporel) sans aucun CREATE INDEX, ce qui impose un parcours complet de la table à chaque requête.",
+      "fix": "Ajouter dans initialiser() des CREATE INDEX IF NOT EXISTS sur reservations(salle_id), reservations(utilisateur_id) et reservations(debut).",
       "axis": "green",
       "file": "src/db.js",
       "source": "llm",
-      "id": "F054",
-      "locations": [
-        {
-          "file": "src/db.js",
-          "line": 29,
-          "snippet": "salle_id INTEGER,"
-        },
-        {
-          "file": "src/db.js",
-          "line": 31,
-          "snippet": "debut TEXT,"
-        }
-      ]
+      "id": "F046"
     },
     {
       "rule_id": "GREEN-05",
       "severity": "mineure",
       "line": 1,
       "snippet": "const moment = require(\"moment\");",
-      "description": "La bibliothèque moment, lourde et dépréciée, est importée côté serveur (rappels.js:1 et reservations.js:2) uniquement pour parser des dates et calculer des écarts en heures.",
-      "fix": "Remplacer moment par Date natif (`(new Date(fin) - new Date(debut)) / 36e5`, `toISOString()`) ou par date-fns, avec une validation stricte du format ISO. Retirer ensuite moment de package.json.",
+      "description": "La bibliothèque lourde `moment` est importée dans rappels.js et reservations.js pour de simples calculs d'écart en heures et un toISOString.",
+      "fix": "Remplacer moment par l'objet Date natif (`(new Date(fin) - new Date(debut)) / 36e5`, `toISOString()`) et retirer la dépendance.",
       "axis": "green",
       "file": "src/jobs/rappels.js",
       "source": "llm",
-      "id": "F055",
+      "id": "F047",
       "locations": [
         {
           "file": "src/jobs/rappels.js",
@@ -1015,137 +881,144 @@
       "severity": "mineure",
       "line": 23,
       "snippet": "setInterval(verifier, 10 * 1000);",
-      "description": "demarrer() lance verifier toutes les 10 s, alors que les rappels sont envoyés la veille et qu'une vérification par minute ou par heure suffirait.",
-      "fix": "Espacer l'intervalle de setInterval (par ex. 15 à 60 min) ou utiliser une planification cron.",
+      "description": "`demarrer` lance `verifier` toutes les 10 s alors que les rappels sont envoyés la veille, ce qui relit toute la base en continu pour rien.",
+      "fix": "Remplacer le `setInterval` de 10 s par un intervalle de plusieurs minutes (ou un cron horaire) dans `demarrer`.",
       "axis": "green",
       "file": "src/jobs/rappels.js",
       "source": "llm",
-      "id": "F056"
-    },
-    {
-      "rule_id": "GREEN-13",
-      "severity": "mineure",
-      "line": 29,
-      "snippet": "const sql = \"SELECT * FROM utilisateurs WHERE email = '\"",
-      "description": "La requête de login utilise `SELECT *` alors que seuls `id`, `email` et `role` servent à signer le jeton, ce qui lit et transfère toutes les colonnes de `utilisateurs`.",
-      "fix": "Remplacer `SELECT *` par `SELECT id, email, role` dans la requête de la route `/login` et ne renvoyer que ces champs dans `res.json`.",
-      "axis": "green",
-      "file": "src/routes/auth.js",
-      "source": "llm",
-      "id": "F057"
+      "id": "F048"
     },
     {
       "rule_id": "GREEN-15",
       "severity": "mineure",
       "line": 16,
       "snippet": "db.all(\"SELECT * FROM reservations\", function (err, lignes) {",
-      "description": "La route d'export /archive (export.js:16-23) charge toute la table reservations en mémoire, construit le CSV par concaténations successives, puis l'écrit avec writeFileSync, ce qui bloque la boucle d'événements. Il s'agit d'une route admin peu fréquente.",
-      "fix": "Lire les lignes avec db.each, les écrire dans un fs.createWriteStream (ou un stream CSV), et remplacer writeFileSync et readFileSync par leurs versions asynchrones ou par res.download.",
+      "description": "L'export charge toutes les lignes de la table reservations en mémoire d'un coup (SELECT * sans LIMIT ni pagination/streaming), ce qui coûte de plus en plus de mémoire et de CPU à mesure que la table grossit.",
+      "fix": "Sélectionner uniquement les colonnes exportées et lire par lots (LIMIT/OFFSET ou db.each) en écrivant le CSV au fil de l'eau avec un fs.createWriteStream.",
       "axis": "green",
       "file": "src/routes/export.js",
       "source": "llm",
-      "id": "F058",
-      "locations": [
-        {
-          "file": "src/routes/export.js",
-          "line": 16,
-          "snippet": "db.all(\"SELECT * FROM reservations\", function (err, lignes) {"
-        },
-        {
-          "file": "src/routes/export.js",
-          "line": 21,
-          "snippet": "csv = csv + [l.id, l.salle_id, l.utilisateur_id, l.debut, l.fin, l.motif, l.statut, l.tarif].join(\";\") + \"\\n\";"
-        },
-        {
-          "file": "src/routes/export.js",
-          "line": 23,
-          "snippet": "fs.writeFileSync(path.join(DOSSIER, nom + \".csv\"), csv);"
-        }
-      ]
+      "id": "F049"
     },
     {
       "rule_id": "OTHER",
       "severity": "mineure",
-      "line": 24,
-      "snippet": "exec(\"cd \" + DOSSIER + \" && zip \" + nom + \".zip \" + nom + \".csv\", function (err2) {",
-      "description": "Un processus shell externe (zip) est lancé à chaque appel de /archive pour compresser un CSV, alors que l'export est régénéré à chaque requête sans cache.",
-      "fix": "Compresser en flux avec zlib.createGzip (pipe depuis le CSV) dans le processus Node, et réutiliser l'export récent plutôt que de le régénérer à chaque appel.",
+      "line": 23,
+      "snippet": "fs.writeFileSync(path.join(DOSSIER, nom + \".csv\"), csv);",
+      "description": "Les handlers d'export font des E/S synchrones : writeFileSync à la ligne 23 et readFileSync à la ligne 33. Ils bloquent la boucle d'événements et chargent le fichier entier en mémoire.",
+      "fix": "Utiliser fs.promises.writeFile pour l'écriture, et res.sendFile ou fs.createReadStream(...).pipe(res) pour la lecture.",
       "axis": "green",
       "file": "src/routes/export.js",
       "source": "llm",
-      "id": "F059"
+      "id": "F050",
+      "locations": [
+        {
+          "file": "src/routes/export.js",
+          "line": 23,
+          "snippet": "fs.writeFileSync(path.join(DOSSIER, nom + \".csv\"), csv);"
+        },
+        {
+          "file": "src/routes/export.js",
+          "line": 33,
+          "snippet": "const contenu = fs.readFileSync(fichier);"
+        }
+      ]
     },
     {
       "severity": "mineure",
-      "rule_id": "GREEN-05",
+      "file": "src/routes/export.js",
+      "line": 24,
+      "snippet": "exec(\"cd \" + DOSSIER + \" && zip \" + nom + \".zip \" + nom + \".csv\"",
+      "description": "Chaque appel à /archive relit toute la table, réécrit le CSV et lance un processus `zip` externe, même si les données n'ont pas changé. Les fichiers .csv et .zip s'accumulent dans exports/ sans jamais être nettoyés : le disque grossit et le CPU travaille sans limite.",
+      "fix": "Générer le zip en flux (archiver / zlib) directement dans la réponse, ou mettre l'export en cache tant que la table n'a pas changé, et supprimer les fichiers temporaires.",
+      "rule_id": "GREEN-11",
+      "axis": "green",
+      "source": "critic",
+      "id": "F051"
+    },
+    {
+      "rule_id": "GREEN-15",
+      "severity": "mineure",
+      "line": 9,
+      "snippet": "db.all(\"SELECT * FROM salles\", function (err, salles) {",
+      "description": "La route GET / renvoie toutes les salles avec toutes leurs réservations sans pagination ni LIMIT, ce qui grossit indéfiniment avec les données.",
+      "fix": "Ajouter des paramètres page/limit lus dans req.query et un LIMIT/OFFSET dans la requête, et filtrer les réservations par période.",
+      "axis": "green",
       "file": "src/routes/salles.js",
+      "source": "llm",
+      "id": "F052"
+    },
+    {
+      "rule_id": "LEARNED-61",
+      "severity": "mineure",
       "line": 17,
-      "snippet": "res.json(_.sortBy(salles, \"nom\"))",
-      "description": "lodash (bibliothèque entière) est chargé uniquement pour un `sortBy` sur `nom`, c'est le seul usage du dépôt. Le tri pourrait être fait en base avec ORDER BY.",
-      "fix": "Remplacer par `SELECT ... FROM salles ORDER BY nom` et retirer lodash des dépendances.",
+      "snippet": "res.json(_.sortBy(salles, \"nom\"));",
+      "description": "lodash est importé en entier pour un seul usage, _.sortBy sur le résultat d'une requête SQL.",
+      "fix": "Ajouter ORDER BY nom dans la requête de la ligne 9 et supprimer l'import de lodash.",
       "axis": "green",
-      "source": "critic",
-      "id": "F060"
-    },
-    {
-      "severity": "mineure",
-      "rule_id": "GREEN-13",
       "file": "src/routes/salles.js",
+      "source": "llm",
+      "id": "F053"
+    },
+    {
+      "rule_id": "LEARNED-60",
+      "severity": "mineure",
       "line": 25,
-      "snippet": "\"SELECT * FROM salles WHERE nom LIKE '%\" + q + \"%'\"",
-      "description": "La recherche de salles utilise LIKE '%q%' avec un joker en tête, ce qui empêche tout index et impose un parcours complet de la table à chaque frappe ou recherche. Elle renvoie aussi SELECT * sans LIMIT.",
-      "fix": "Utiliser une recherche par préfixe (LIKE 'q%') sur une colonne indexée ou une table FTS5, avec des requêtes paramétrées, sélectionner seulement les colonnes utiles et ajouter un LIMIT.",
+      "snippet": "db.all(\"SELECT * FROM salles WHERE nom LIKE '%\" + q + \"%'\", function (err, salles) {",
+      "description": "Le LIKE de la route /recherche commence par un joker construit depuis q, ce qui empêche l'index et parcourt toute la table, sans LIMIT.",
+      "fix": "Utiliser une recherche par préfixe (LIKE ? avec q + '%') ou un index plein texte FTS, avec paramètre lié et un LIMIT.",
       "axis": "green",
-      "source": "critic",
-      "id": "F061"
+      "file": "src/routes/salles.js",
+      "source": "llm",
+      "id": "F054"
     },
     {
       "severity": "mineure",
-      "rule_id": "GREEN-06",
       "file": "src/server.js",
       "line": 4,
       "snippet": "const bodyParser = require(\"body-parser\");",
-      "description": "Le paquet body-parser est déclaré et importé alors qu'Express 4.16 fournit déjà `express.json()` et `express.urlencoded()`. C'est une dépendance en double, avec une limite de corps de 50 Mo qui laisse passer des charges énormes parsées en mémoire.",
-      "fix": "Utiliser `express.json({ limit: '100kb' })`, retirer body-parser de package.json et réduire la limite.",
+      "description": "`body-parser` est une dépendance en trop : Express 4.16 fournit déjà express.json() et express.urlencoded(). Elle s'ajoute au poids de node_modules et de l'image.",
+      "fix": "Utiliser express.json() et express.urlencoded(), puis retirer body-parser.",
+      "rule_id": "GREEN-06",
       "axis": "green",
       "source": "critic",
-      "id": "F062"
+      "id": "F055"
     },
     {
       "rule_id": "GREEN-16",
       "severity": "mineure",
       "line": 19,
       "snippet": "const app = express();",
-      "description": "Aucun middleware de compression (gzip/brotli) n'est enregistré sur `app`, donc les réponses JSON volumineuses de l'API (liste des salles avec leurs réservations) sont envoyées non compressées.",
-      "fix": "Ajouter le middleware `compression()` avant les routes (`app.use(compression())`) pour réduire le volume transféré.",
+      "description": "L'application Express n'active aucune compression (pas de middleware `compression`) : les réponses JSON de /api/salles et /api/export sont envoyées non compressées.",
+      "fix": "Ajouter `app.use(require(\"compression\")())` juste après `const app = express();`, avant les routes.",
       "axis": "green",
       "file": "src/server.js",
       "source": "llm",
-      "id": "F063"
+      "id": "F056"
     },
     {
       "severity": "mineure",
-      "rule_id": "GREEN-10",
       "file": "src/server.js",
       "line": 22,
       "snippet": "app.use(morgan(\"dev\"));",
-      "description": "Le logger morgan au format `dev` (coloré, prévu pour le développement) est activé sans condition. En production, il écrit une ligne sur la console pour chaque requête.",
-      "fix": "Activer morgan seulement hors production, ou utiliser un format compact avec échantillonnage.",
+      "description": "Le logger `morgan` en mode `dev` (sortie colorée et verbeuse) journalise toutes les requêtes, y compris en production, puisque l'image lance aussi le mode dev. Ces E/S et ce stockage de logs ne servent à rien.",
+      "fix": "Choisir le format du logger selon NODE_ENV (format compact, ou logs désactivés hors besoin).",
+      "rule_id": "GREEN-10",
       "axis": "green",
       "source": "critic",
-      "id": "F064"
+      "id": "F057"
     },
     {
       "rule_id": "GREEN-14",
       "severity": "mineure",
       "line": 26,
       "snippet": "const modele = fs.readFileSync(path.join(__dirname, \"../templates/confirmation.html\"), \"utf8\");",
-      "description": "La fonction confirmation() relit et décode de façon synchrone le même fichier de modèle à chaque envoi, ce qui bloque la boucle d'événements et refait des accès disque inutiles.",
-      "fix": "Lire confirmation.html une seule fois au niveau du module (const modele = fs.readFileSync(...)) et réutiliser cette variable dans confirmation().",
+      "description": "La fonction confirmation() relit de façon synchrone le même fichier de template sur le disque à chaque envoi, ce qui bloque la boucle d'événements et répète une E/S inutile.",
+      "fix": "Lire le template une seule fois au niveau du module (const modele = fs.readFileSync(...)) et le réutiliser dans confirmation().",
       "axis": "green",
       "file": "src/utils/mail.js",
       "source": "llm",
-      "id": "F065"
+      "id": "F058"
     }
   ]
 }
