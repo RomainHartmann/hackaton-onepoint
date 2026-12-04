@@ -2,32 +2,25 @@
 
 | Round | Constats vérifiés | Rejetés (extrait introuvable) | Oublis (critique) | Faux positifs | Score critique | Règles apprises |
 |---|---|---|---|---|---|---|
-| 1 | 97 | 0 | 10 | 3 | 8/10 | 3 |
-| 2 | 98 | 0 | 6 | 5 | 8/10 | 3 |
+| 1 | 99 | 0 | 10 | 8 | Accessibilité 7/10, Sécurité 7/10, Green IT 7/10 | 6 |
 
 ## Round 1
 
 **Règles apprises :**
-- LEARNED-05 [security] (majeure) Dans une config de serveur web (nginx/apache), vérifier qu'une règle refuse l'accès aux fichiers cachés (/.git, /.env) et aux fichiers de projet quand la racine web est le dossier du dépôt, surtout si le listage des répertoires est activé.
-- LEARNED-06 [security] (mineure) Dans une config de serveur web, signaler l'absence d'en-têtes de sécurité de base : X-Frame-Options ou frame-ancestors, X-Content-Type-Options nosniff, Referrer-Policy, et Strict-Transport-Security si TLS est en place.
-- LEARNED-07 [green] (mineure) Dans une page HTML, pour chaque script local inclus, vérifier qu'au moins un symbole qu'il définit est utilisé par la page ou par un autre script inclus ; sinon c'est du code mort chargé inutilement.
+- LEARNED-51 [a11y] (majeure) Dans un script de validation de formulaire, si la branche d'erreur se limite à changer un style (couleur, bordure, classe CSS) puis à faire return, sans écrire de texte d'erreur, sans aria-invalid et sans déplacer le focus, signaler une erreur non identifiée (WCAG 3.3.1).
+- LEARNED-52 [a11y] (majeure) Dans une feuille CSS, si une media query applique display:none à la navigation principale (nav, #menu, .menu), signaler qu'il faut vérifier que chaque page fournit un <button> natif de bascule. Sinon, au zoom 200 % ou sur mobile, la navigation disparaît (WCAG 1.4.10).
+- LEARNED-53 [security] (majeure) Pour une dépendance front avec des avis connus, ne classer en majeure que si le fichier appelle réellement la fonction vulnérable avec une donnée externe (ex. _.template, _.merge ou _.set sur un objet reçu, .html() ou .append() avec une chaîne non maîtrisée, moment(chaîne) sans format). Sinon, mineure au plus, en citant l'absence d'appel.
+- LEARNED-54 [security] (mineure) Dans une config de serveur web, signaler `Access-Control-Allow-Origin *` appliqué globalement (location /) : vérifier quels fichiers servis deviennent alors lisibles par n'importe quelle origine (config JS, listings, exports).
+- LEARNED-55 [green] (mineure) Avant de signaler un timer, un préchargement ou une requête défini dans une fonction ou un module, vérifier qu'il est réellement appelé au chargement ou depuis un handler. S'il ne l'est jamais, signaler seulement le fichier mort chargé, pas un gaspillage à l'exécution.
+- LEARNED-56 [green] (mineure) Dans une page HTML, un <form> de recherche ou de filtre sans action et sans gestionnaire submit appelant preventDefault, dont le résultat est calculé en JS à partir des paramètres d'URL, est à signaler : chaque soumission recharge toute la page (assets et appels API) pour filtrer des données déjà en mémoire.
 
 **Faux positifs signalés :**
-- F071 : analyticsId est seulement défini dans config.js. Aucun script Google Analytics / gtag n'est chargé dans le dépôt (grep négatif), donc il n'y a pas de tracker tiers effectif.
-- F041 : Le site est statique et public, et il n'y a pas de credentials. CORS * ne donne rien de plus que ce qu'un simple GET permet déjà. admin.html est un fichier public, pas une API privée. Ce n'est pas une faille majeure au sens de SEC-11.
-- F047 : Des attributs required/maxlength côté client n'apportent aucune sécurité. Le formulaire poste vers une API externe dont le code est absent du dépôt, donc SEC-08 ne peut pas être démontré ici.
-
-## Round 2
-
-**Règles apprises :**
-- LEARNED-08 [a11y] (majeure) Dans une feuille CSS, vérifier aussi le contraste des blocs secondaires (pied de page, mentions, liens du footer) : comparer chaque `color` au `background` du conteneur parent sombre, pas seulement au fond blanc de la page.
-- LEARNED-09 [green] (mineure) Dans un manifeste de dépendances, si les mêmes bibliothèques sont chargées depuis un CDN dans les pages et qu'aucun bundler ou import ne les lit depuis node_modules, signaler les dépendances déclarées comme inutilisées.
-- LEARNED-10 [security] (mineure) Tout lien `target="_blank"` vers un domaine externe doit porter `rel="noopener"` (et idéalement `noreferrer`).
-
-**Faux positifs signalés :**
-- F096 : precharger() n'est appelée que par demarrer(), et CarrouselEquipes.demarrer n'est jamais appelé dans le dépôt. Aucune image n'est donc téléchargée. Le vrai problème est le code mort, déjà signalé en F092.
-- F044 : admin.html ne charge que des scripts locaux et n'utilise pas innerHTML. LEARNED-04 ne s'applique pas (l'absence de CSP ne relève que de l'en-tête serveur, déjà signalée en F056).
-- F045 : contact.html ne charge aucun script et n'utilise pas innerHTML. Une police et une iframe ne remplissent pas la condition de LEARNED-04.
-- F040 : nginx ne sert que des fichiers statiques publics, sans cookie ni credentials. `Access-Control-Allow-Origin *` n'expose rien qui ne soit déjà lisible : il n'y a pas d'API privée derrière ce serveur. La sévérité majeure n'est pas justifiée.
-- F085 : L'URL Google Fonts contient déjà `display=swap`. Dire « sans font-display » est faux, même si le nombre de familles reste un vrai problème (déjà couvert par F089/F093).
+- F026 : Chaque lien « En savoir plus » est dans une .section-carte, juste après le <h5> de la section et son paragraphe. Ce contexte programmatique suffit à WCAG 2.4.4, et le rapport reconnaît lui-même que le contexte de la carte aide. Il n'y a donc pas d'échec A/AA, seulement une bonne pratique (2.4.9 AAA).
+- F043 : Le code n'utilise que les fonctions lodash _.filter, _.flatten et _.sortBy (js/main.js:24,41,51). Les fonctions visées par les avis (_.template, zipObjectDeep, set, merge) ne sont jamais appelées. De plus, lodash est chargé depuis le CDN dans le navigateur, pas depuis npm. Aucun déclencheur atteignable, donc pas une majeure (et F038 fait déjà doublon).
+- F044 : Le path traversal de moment.locale ne concerne que Node.js avec une locale contrôlée par l'utilisateur. Ici, moment tourne dans le navigateur avec moment.locale("fr") en constante (main.js:3). La ReDoS ne vise que l'analyse RFC2822 sans format, et ne bloquerait que le navigateur du visiteur lui-même. Aucun impact réel.
+- F055 : inscription.js:31 appelle moment(..., "DD/MM/YYYY") avec un format explicite, donc l'analyse RFC2822 vulnérable (CVE-2022-31129) n'est jamais essayée. Une ReDoS côté client ne bloquerait de toute façon que le propre onglet de l'utilisateur.
+- F053 : inscription.js n'utilise que .text(), .css() et .on() de jQuery, jamais .html() ni .append() avec du HTML. Le constat reconnaît lui-même dépendre de « si inscription.js injecte des données non maîtrisées », ce que le code ne fait pas.
+- F040 : Ce console.log s'exécute dans le navigateur du visiteur et n'affiche que les données qu'il vient lui-même de saisir. Rien n'est transmis à un tiers ni écrit dans un journal serveur : aucun impact de sécurité, au mieux de l'hygiène de code.
+- F093 : CarrouselEquipes.demarrer() n'est appelé nulle part dans le dépôt (vérifié par grep). precharger() ne s'exécute donc jamais et aucune image n'est préchargée. Le seul problème réel est le chargement du fichier mort, déjà signalé par F090.
+- F094 : Le setInterval de demarrer() n'est jamais lancé, car CarrouselEquipes.demarrer n'est jamais invoqué. Il n'y a donc ni consommation CPU ni reconstruction du DOM, que l'onglet soit masqué ou non.
 

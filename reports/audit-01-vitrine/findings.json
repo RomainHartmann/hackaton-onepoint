@@ -2,107 +2,353 @@
   "repo": "audit-01-vitrine",
   "stats": {
     "files": 21,
-    "llm_calls": 31,
+    "llm_calls": 32,
+    "llm_failed": 0,
     "dropped_unverified": 0,
-    "critic_removed": 5,
-    "critic_added": 6
+    "regex_hints": 36,
+    "discarded": [
+      {
+        "line": 33,
+        "reason": "Clé Google Maps déjà signalée par le scanner déterministe, non répétée.",
+        "rule": "LEARNED-48",
+        "file": "contact.html",
+        "axis": "security"
+      },
+      {
+        "line": 33,
+        "reason": "LEARNED-47 vise les fichiers JS côté client ; ici il s'agit d'une iframe statique, pas de script de chargement automatique à signaler dans ce fichier.",
+        "rule": "LEARNED-47",
+        "file": "contact.html",
+        "axis": "security"
+      },
+      {
+        "line": 7,
+        "reason": "Feuille de style de polices Google sans SRI : SEC-18 ne concerne que les scripts, et aucun script tiers ni innerHTML n'est présent donc LEARNED-04 ne s'applique pas.",
+        "rule": "SEC-18",
+        "file": "contact.html",
+        "axis": "security"
+      },
+      {
+        "line": 12,
+        "rule": "GREEN-03",
+        "reason": "Le logo est dans l'en-tête, au-dessus de la ligne de flottaison : le lazy-loading y serait contre-productif.",
+        "file": "contact.html",
+        "axis": "green"
+      },
+      {
+        "line": 7,
+        "rule": "GREEN-08",
+        "reason": "Déjà signalé par le scanner déterministe (Google Fonts), pas de doublon.",
+        "file": "contact.html",
+        "axis": "green"
+      },
+      {
+        "line": 12,
+        "rule": "GREEN-03",
+        "reason": "Le logo est dans l'en-tête, au-dessus de la ligne de flottaison : pas de lazy-loading à imposer.",
+        "file": "galerie.html",
+        "axis": "green"
+      },
+      {
+        "line": 7,
+        "rule": "GREEN-08",
+        "reason": "Déjà signalé par le scanner déterministe (Google Fonts).",
+        "file": "galerie.html",
+        "axis": "green"
+      },
+      {
+        "line": 37,
+        "rule": "GREEN-02",
+        "reason": "vague.svg est déjà un SVG, format adapté.",
+        "file": "galerie.html",
+        "axis": "green"
+      },
+      {
+        "line": 58,
+        "reason": "Doublon avec A11Y-17 déjà signalé (ligne 60)",
+        "rule": "table-no-th",
+        "file": "index.html",
+        "axis": "a11y"
+      },
+      {
+        "line": 74,
+        "reason": "Saut de titre regroupé dans le constat A11Y-06",
+        "rule": "heading-skip",
+        "file": "index.html",
+        "axis": "a11y"
+      },
+      {
+        "line": 81,
+        "reason": "Regroupé avec le constat A11Y-11 ligne 76",
+        "rule": "generic-link-text",
+        "file": "index.html",
+        "axis": "a11y"
+      },
+      {
+        "line": 86,
+        "reason": "Regroupé avec le constat A11Y-11 ligne 76",
+        "rule": "generic-link-text",
+        "file": "index.html",
+        "axis": "a11y"
+      },
+      {
+        "line": 52,
+        "reason": "Regroupé avec le constat de la flèche ligne 50",
+        "rule": "click-on-non-interactive",
+        "file": "index.html",
+        "axis": "a11y"
+      },
+      {
+        "line": 9,
+        "rule": "stylesheet-cdn-no-sri",
+        "reason": "La règle SRI vise les scripts ; une feuille de style Bootstrap sans integrity a un impact limité et le problème de version est déjà couvert par le constat SEC-16.",
+        "file": "index.html",
+        "axis": "security"
+      },
+      {
+        "line": 11,
+        "rule": "GREEN-09",
+        "reason": "Ce sont des bibliothèques sur cdnjs (déjà traitées en GREEN-05), pas des analytics ou trackers ; pas de constat séparé.",
+        "file": "index.html",
+        "axis": "green"
+      },
+      {
+        "line": 18,
+        "rule": "GREEN-03",
+        "reason": "Le logo est dans l'en-tête, au-dessus de la ligne de flottaison : pas de lazy-loading attendu.",
+        "file": "index.html",
+        "axis": "green"
+      },
+      {
+        "line": 34,
+        "rule": "form-field-no-label",
+        "reason": "Réel, mais fusionné dans le constat unique A11Y-02 de la ligne 33 (même problème).",
+        "file": "inscription.html",
+        "axis": "a11y"
+      },
+      {
+        "line": 35,
+        "rule": "form-field-no-label",
+        "reason": "Réel, fusionné dans le constat A11Y-02 de la ligne 33.",
+        "file": "inscription.html",
+        "axis": "a11y"
+      },
+      {
+        "line": 47,
+        "rule": "form-field-no-label",
+        "reason": "Réel, fusionné dans le constat A11Y-02 de la ligne 33.",
+        "file": "inscription.html",
+        "axis": "a11y"
+      },
+      {
+        "line": 48,
+        "rule": "form-field-no-label",
+        "reason": "Réel, fusionné dans le constat A11Y-02 de la ligne 33.",
+        "file": "inscription.html",
+        "axis": "a11y"
+      },
+      {
+        "line": 49,
+        "rule": "form-field-no-label",
+        "reason": "Réel, fusionné dans le constat A11Y-02 de la ligne 33.",
+        "file": "inscription.html",
+        "axis": "a11y"
+      },
+      {
+        "line": 8,
+        "rule": "stylesheet-cdn-no-sri",
+        "reason": "Feuille de style Bootstrap sans SRI : la règle SEC-18 vise les scripts tiers, et les deux scripts du même CDN sont déjà signalés par le scanner déterministe ; l'impact d'une feuille CSS seule est limité.",
+        "file": "inscription.html",
+        "axis": "security"
+      },
+      {
+        "line": 15,
+        "rule": "GREEN-03",
+        "reason": "Le logo est dans l'en-tête, au-dessus de la ligne de flottaison : pas de lazy-loading attendu.",
+        "file": "inscription.html",
+        "axis": "green"
+      },
+      {
+        "line": 9,
+        "rule": "GREEN-05",
+        "reason": "Bootstrap 3.3.7 est une dépendance CSS/JS classique. Le package.json seul ne montre pas son usage réel, donc rien ne prouve un gaspillage.",
+        "file": "package.json",
+        "axis": "green"
+      },
+      {
+        "line": 10,
+        "rule": "GREEN-05",
+        "reason": "Le nombre d'usages de jQuery dépend des fichiers JS et HTML, que je n'ai pas. Le fichier audité ne prouve pas un usage trivial.",
+        "file": "package.json",
+        "axis": "green"
+      },
+      {
+        "line": 11,
+        "rule": "GREEN-05",
+        "reason": "Les imports de lodash ne sont pas visibles dans ce fichier. Sans compter les imports, le constat serait une supposition.",
+        "file": "package.json",
+        "axis": "green"
+      },
+      {
+        "line": 12,
+        "rule": "GREEN-05",
+        "reason": "Les usages de moment ne sont pas visibles dans ce fichier. GREEN-06 et LEARNED-09 demandent de vérifier les imports ou les CDN dans les pages, ce qui est impossible ici.",
+        "file": "package.json",
+        "axis": "green"
+      },
+      {
+        "line": 15,
+        "reason": "Piste retenue : c'est un vrai problème, signalé en constat (aucun remplacement :focus).",
+        "file": "css/style.css",
+        "axis": "a11y"
+      },
+      {
+        "line": 143,
+        "reason": "Piste retenue : le fond du parent n'est pas modifié dans la feuille, le fond blanc du body s'applique, constat signalé.",
+        "file": "css/style.css",
+        "axis": "a11y"
+      },
+      {
+        "line": 181,
+        "reason": "Piste retenue : constat signalé, fond de champ blanc par défaut.",
+        "file": "css/style.css",
+        "axis": "a11y"
+      },
+      {
+        "line": 18,
+        "rule": "SEC-06",
+        "reason": "conteneur.innerHTML = \"\" n'écrit qu'une chaîne vide pour vider le conteneur : aucune donnée utilisateur n'est injectée, donc pas de XSS. Les images sont ajoutées via appendChild avec des objets Image.",
+        "file": "js/ancien-carrousel.js",
+        "axis": "security"
+      },
+      {
+        "line": 3,
+        "rule": "insecure-http",
+        "reason": "Piste regex retenue comme constat SEC-15 : l'API reçoit les inscriptions en HTTP clair.",
+        "file": "js/config.js",
+        "axis": "security"
+      },
+      {
+        "line": 6,
+        "rule": "analyticsId",
+        "reason": "L'identifiant Google Analytics `G-…` est public par nature, ce n'est pas un secret.",
+        "file": "js/config.js",
+        "axis": "security"
+      },
+      {
+        "line": 27,
+        "rule": "SEC-06",
+        "reason": "Piste regex confirmée : retenue comme constat à la ligne 28 (même problème, une seule entrée).",
+        "file": "js/main.js",
+        "axis": "security"
+      },
+      {
+        "line": 92,
+        "rule": "SEC-20",
+        "reason": "catch vide sur le rafraîchissement des scores : chemin non sensible, aucun impact de sécurité.",
+        "file": "js/main.js",
+        "axis": "security"
+      },
+      {
+        "line": 34,
+        "rule": "LEARNED-42",
+        "reason": "Appel à l'API du club sans clé payante ; pas de quota facturé visible dans ce fichier.",
+        "file": "js/main.js",
+        "axis": "security"
+      }
+    ],
+    "consolidation": {
+      "groups": 17,
+      "severity_changes": 0
+    },
+    "critic_removed": 6,
+    "critic_added": 10,
+    "critic_moved": 0,
+    "seconds": 195.26205110549927,
+    "cost_usd": 2.3896292
   },
   "findings": [
+    {
+      "rule_id": "A11Y-09",
+      "severity": "critique",
+      "line": 15,
+      "snippet": "outline: none;",
+      "description": "La règle `*:focus { outline: none; }` supprime l'indicateur de focus sur tous les éléments et aucun style `:focus`/`:focus-visible` de remplacement n'existe dans la feuille, donc la navigation au clavier est aveugle.",
+      "fix": "Supprimer `*:focus { outline: none; }` ou la remplacer par `*:focus-visible { outline: 3px solid var(--vert); outline-offset: 2px; }` (contraste ≥ 3:1 sur le fond).",
+      "axis": "a11y",
+      "file": "css/style.css",
+      "source": "llm",
+      "id": "F001"
+    },
+    {
+      "severity": "critique",
+      "file": "css/style.css",
+      "line": 71,
+      "snippet": "#menu { display: none; }",
+      "description": "Sous 700px, la règle masque la navigation sur toutes les pages. Cela arrive sur mobile, mais aussi au zoom 200 % sur un écran de 1280px. Seule index.html a un « burger », et c'est un <div> non focalisable. inscription.html, contact.html et galerie.html n'ont aucun bouton pour rouvrir le menu. À cette largeur, la navigation disparaît donc pour tous les utilisateurs, et la Galerie devient inaccessible depuis les autres pages (WCAG 1.4.10, 2.1.1).",
+      "fix": "Ajouter sur chaque page un <button type=\"button\" aria-expanded=\"false\" aria-controls=\"menu\" aria-label=\"Menu\"> qui bascule la classe .ouvert, ou ne pas masquer le menu et le replier en colonne.",
+      "rule_id": "A11Y-07",
+      "axis": "a11y",
+      "source": "critic",
+      "id": "F002"
+    },
     {
       "rule_id": "A11Y-07",
       "severity": "critique",
       "line": 19,
       "snippet": "<div class=\"burger\" onclick=\"basculerMenu()\">☰</div>",
-      "description": "Le bouton burger est un `<div>` avec `onclick` sans `role`, sans `tabindex` ni gestion clavier, donc inaccessible au clavier, et il n'a ni nom accessible ni état (`aria-expanded`, `aria-controls` vers `#menu`).",
-      "fix": "Le remplacer par `<button type=\"button\" class=\"burger\" aria-label=\"Menu\" aria-expanded=\"false\" aria-controls=\"menu\" onclick=\"basculerMenu()\">` et mettre à jour `aria-expanded` dans `basculerMenu()`.",
+      "description": "Des actions principales sont des `<div onclick>` non focalisables et sans gestion clavier : le bouton burger (index.html:19) et les flèches du carrousel (index.html:50). Elles sont inutilisables au clavier et n'ont pas de nom accessible.",
+      "fix": "Les remplacer par des `<button type=\"button\">` avec aria-label (« Ouvrir le menu », « Actualité précédente/suivante »), et ajouter aria-expanded et aria-controls sur le burger.",
       "axis": "a11y",
       "file": "index.html",
       "source": "llm",
-      "id": "F001"
-    },
-    {
-      "rule_id": "A11Y-07",
-      "severity": "critique",
-      "line": 50,
-      "snippet": "<div class=\"fleche gauche\" onclick=\"carrouselPrecedent()\">‹</div>",
-      "description": "La flèche du carrousel `carrouselPrecedent()` est un `<div>` cliquable sans `role`, `tabindex` ni gestion clavier, et sans nom accessible (idem ligne 52 pour `carrouselSuivant()`).",
-      "fix": "Utiliser `<button type=\"button\" aria-label=\"Actualité précédente\">` et de même `aria-label=\"Actualité suivante\"` pour la flèche de droite.",
-      "axis": "a11y",
-      "file": "index.html",
-      "source": "llm",
-      "id": "F002"
-    },
-    {
-      "rule_id": "A11Y-09",
-      "severity": "majeure",
-      "line": 15,
-      "snippet": "outline: none;",
-      "description": "Le sélecteur `*:focus` supprime l'outline sur tous les éléments sans aucun style de remplacement, rendant le focus clavier invisible.",
-      "fix": "Supprimer la règle `*:focus { outline: none; }` ou la remplacer par un style `:focus-visible` visible (ex. `outline: 3px solid var(--orange); outline-offset: 2px;`).",
-      "axis": "a11y",
-      "file": "css/style.css",
-      "source": "llm",
-      "id": "F003"
+      "id": "F003",
+      "locations": [
+        {
+          "file": "index.html",
+          "line": 19,
+          "snippet": "<div class=\"burger\" onclick=\"basculerMenu()\">☰</div>"
+        },
+        {
+          "file": "index.html",
+          "line": 50,
+          "snippet": "<div class=\"fleche gauche\" onclick=\"carrouselPrecedent()\">‹</div>"
+        }
+      ]
     },
     {
       "rule_id": "A11Y-12",
+      "axis": "a11y",
       "severity": "majeure",
+      "file": "css/style.css",
       "line": 101,
       "snippet": "color: #fff;",
-      "description": "Le texte blanc de `.btn-secondaire` sur fond `var(--orange)` (#f5a623) a un contraste d'environ 2:1, très inférieur à 4.5:1.",
-      "fix": "Utiliser un texte foncé (ex. `color: var(--texte)`) sur le fond orange, ou assombrir le fond de `.btn-secondaire`.",
-      "axis": "a11y",
-      "file": "css/style.css",
-      "source": "llm",
-      "id": "F004"
-    },
-    {
-      "rule_id": "A11Y-12",
-      "severity": "majeure",
-      "line": 143,
-      "snippet": "color: #aaa;",
-      "description": "Le texte de `.scores` en #aaa sur fond blanc a un contraste d'environ 2.3:1, insuffisant pour du texte de 0.9rem.",
-      "fix": "Foncer la couleur de `.scores` à #595959 ou plus sombre pour atteindre au moins 4.5:1.",
-      "axis": "a11y",
-      "file": "css/style.css",
-      "source": "llm",
-      "id": "F005"
-    },
-    {
-      "rule_id": "A11Y-12",
-      "severity": "majeure",
-      "line": 181,
-      "snippet": "color: #ccc;",
-      "description": "La couleur du `input::placeholder` (#ccc) sur fond blanc a un contraste d'environ 1.6:1, le texte indicatif est quasi illisible.",
-      "fix": "Passer la couleur du placeholder à #767676 ou plus foncé (contraste ≥ 4.5:1).",
-      "axis": "a11y",
-      "file": "css/style.css",
-      "source": "llm",
-      "id": "F006"
-    },
-    {
-      "axis": "a11y",
-      "severity": "majeure",
-      "file": "css/style.css",
-      "line": 239,
-      "snippet": "color: #555;",
-      "description": "Le texte des mentions légales `.mentions` (#555) est posé sur le fond du pied de page #333 : contraste d'environ 1.7:1. En plus, le texte est petit (0.75rem).",
-      "fix": "Utiliser une couleur claire (#ccc ou plus) sur #333 pour atteindre au moins 4.5:1.",
-      "rule_id": "A11Y-12",
-      "source": "critic",
-      "id": "F007"
-    },
-    {
-      "axis": "a11y",
-      "severity": "majeure",
-      "file": "css/style.css",
-      "line": 243,
-      "snippet": "color: #666;",
-      "description": "Le lien « Espace bénévoles » du pied de page (#666 sur #333) a un contraste d'environ 2:1. Il est presque invisible.",
-      "fix": "Choisir une couleur de lien au contraste ≥ 4.5:1 sur #333 et ajouter un soulignement ou un style de focus.",
-      "rule_id": "A11Y-12",
-      "source": "critic",
-      "id": "F008"
+      "description": "Plusieurs couleurs de texte de css/style.css n'atteignent pas 4.5:1 : `.btn-secondaire` #fff sur #f5a623 (l.101, 2.03:1), `.scores` #aaa (l.143, ~2.3:1), placeholder #ccc (l.181, ~1.6:1), et `.mentions` #555/#666 sur le pied de page #333 (l.239, ~1.7 à 2.2:1).",
+      "fix": "Revoir la palette : texte foncé (#222) sur le bouton orange ou orange foncé, `.scores` en #595959 ou plus foncé, placeholder en #767676 au minimum, `.mentions` et ses liens en #ccc ou plus clair sur #333. Vérifier chaque paire à 4.5:1 minimum.",
+      "source": "llm+scanner",
+      "id": "F004",
+      "locations": [
+        {
+          "file": "css/style.css",
+          "line": 101,
+          "snippet": "color: #fff;"
+        },
+        {
+          "file": "css/style.css",
+          "line": 143,
+          "snippet": "color: #aaa;"
+        },
+        {
+          "file": "css/style.css",
+          "line": 181,
+          "snippet": "color: #ccc;"
+        },
+        {
+          "file": "css/style.css",
+          "line": 239,
+          "snippet": "color: #555;"
+        }
+      ]
     },
     {
       "rule_id": "A11Y-01",
@@ -111,46 +357,37 @@
       "file": "galerie.html",
       "line": 28,
       "snippet": "<img src=\"img/galerie-1.png\">",
-      "description": "Image sans attribut `alt`.",
-      "fix": "Ajouter un `alt` descriptif (ou `alt=\"\"` si décorative).",
-      "source": "scanner",
-      "id": "F009"
-    },
-    {
-      "rule_id": "A11Y-01",
-      "axis": "a11y",
-      "severity": "majeure",
-      "file": "galerie.html",
-      "line": 29,
-      "snippet": "<img src=\"img/galerie-2.png\">",
-      "description": "Image sans attribut `alt`.",
-      "fix": "Ajouter un `alt` descriptif (ou `alt=\"\"` si décorative).",
-      "source": "scanner",
-      "id": "F010"
-    },
-    {
-      "rule_id": "A11Y-01",
-      "axis": "a11y",
-      "severity": "majeure",
-      "file": "galerie.html",
-      "line": 30,
-      "snippet": "<img src=\"img/galerie-3.png\">",
-      "description": "Image sans attribut `alt`.",
-      "fix": "Ajouter un `alt` descriptif (ou `alt=\"\"` si décorative).",
-      "source": "scanner",
-      "id": "F011"
-    },
-    {
-      "rule_id": "A11Y-01",
-      "axis": "a11y",
-      "severity": "majeure",
-      "file": "galerie.html",
-      "line": 31,
-      "snippet": "<img src=\"img/galerie-4.png\">",
-      "description": "Image sans attribut `alt`.",
-      "fix": "Ajouter un `alt` descriptif (ou `alt=\"\"` si décorative).",
-      "source": "scanner",
-      "id": "F012"
+      "description": "Des images porteuses de sens n'ont pas d'attribut alt : les quatre photos de galerie.html (l.28 à 31) et le logo de index.html:18. Comme le logo est le seul contenu de son lien, ce lien n'a pas non plus de nom accessible.",
+      "fix": "Ajouter un alt descriptif à chaque photo de la galerie, et alt=\"Club des Tilleuls – accueil\" (ou équivalent) au logo pour nommer le lien.",
+      "source": "llm+scanner",
+      "id": "F005",
+      "locations": [
+        {
+          "file": "galerie.html",
+          "line": 28,
+          "snippet": "<img src=\"img/galerie-1.png\">"
+        },
+        {
+          "file": "galerie.html",
+          "line": 29,
+          "snippet": "<img src=\"img/galerie-2.png\">"
+        },
+        {
+          "file": "galerie.html",
+          "line": 30,
+          "snippet": "<img src=\"img/galerie-3.png\">"
+        },
+        {
+          "file": "galerie.html",
+          "line": 31,
+          "snippet": "<img src=\"img/galerie-4.png\">"
+        },
+        {
+          "file": "index.html",
+          "line": 18,
+          "snippet": "<a href=\"index.html\"><img src=\"img/logo.png\" class=\"logo\"></a>"
+        }
+      ]
     },
     {
       "rule_id": "A11Y-04",
@@ -159,10 +396,22 @@
       "file": "index.html",
       "line": 2,
       "snippet": "<html>",
-      "description": "`<html>` sans attribut `lang`.",
-      "fix": "Ajouter `lang=\"fr\"`.",
-      "source": "scanner",
-      "id": "F013"
+      "description": "La langue de la page est mal déclarée : `<html>` n'a pas de lang dans index.html:2, et inscription.html:2 déclare lang=\"en\" pour un contenu en français.",
+      "fix": "Mettre `<html lang=\"fr\">` sur toutes les pages (index.html, inscription.html, et vérifier les autres).",
+      "source": "llm+scanner",
+      "id": "F006",
+      "locations": [
+        {
+          "file": "index.html",
+          "line": 2,
+          "snippet": "<html>"
+        },
+        {
+          "file": "inscription.html",
+          "line": 2,
+          "snippet": "<html lang=\"en\">"
+        }
+      ]
     },
     {
       "rule_id": "A11Y-16",
@@ -174,199 +423,216 @@
       "description": "Le zoom est bloqué par la balise viewport.",
       "fix": "Retirer `user-scalable=no` / `maximum-scale=1`.",
       "source": "scanner",
-      "id": "F014"
-    },
-    {
-      "rule_id": "A11Y-01",
-      "axis": "a11y",
-      "severity": "majeure",
-      "file": "index.html",
-      "line": 18,
-      "snippet": "<img src=\"img/logo.png\" class=\"logo\">",
-      "description": "Image sans attribut `alt`.",
-      "fix": "Ajouter un `alt` descriptif (ou `alt=\"\"` si décorative).",
-      "source": "scanner",
-      "id": "F015"
+      "id": "F007"
     },
     {
       "rule_id": "A11Y-15",
       "severity": "majeure",
       "line": 31,
       "snippet": "<video src=\"https://media.club-tilleuls.example/video/presentation-saison-4k.mp4\" autoplay loop muted playsinline></video>",
-      "description": "La vidéo du hero démarre en `autoplay` et en boucle, sans contrôle de pause ni `<track>` de sous-titres.",
-      "fix": "Retirer `autoplay`/`loop` ou ajouter un bouton de pause, et ajouter un `<track kind=\"captions\" srclang=\"fr\">`.",
+      "description": "La vidéo du hero démarre en autoplay et boucle sans contrôle de pause ni <track> de sous-titres.",
+      "fix": "Retirer autoplay/loop ou ajouter un bouton pause/lecture accessible (attribut controls) et un <track kind=\"captions\"> ou une alternative textuelle.",
       "axis": "a11y",
       "file": "index.html",
       "source": "llm",
-      "id": "F016"
+      "id": "F008"
     },
     {
-      "rule_id": "A11Y-04",
+      "rule_id": "A11Y-13",
       "severity": "majeure",
-      "line": 2,
-      "snippet": "<html lang=\"en\">",
-      "description": "La page est rédigée en français mais déclare lang=\"en\", ce qui fait lire le contenu avec la mauvaise prononciation par les lecteurs d'écran.",
-      "fix": "Remplacer par <html lang=\"fr\">.",
+      "line": 28,
+      "snippet": "Les champs en <span class=\"rouge\">rouge</span> sont obligatoires.",
+      "description": "Le caractère obligatoire des champs n'est indiqué que par la couleur rouge (classe obligatoire) et n'est ni textuel ni exposé par required/aria-required.",
+      "fix": "Ajouter un astérisque ou « (obligatoire) » dans les labels et l'attribut required sur les champs nom, prénom, naissance et e-mail.",
       "axis": "a11y",
       "file": "inscription.html",
       "source": "llm",
-      "id": "F017"
+      "id": "F009"
     },
     {
       "rule_id": "A11Y-02",
       "severity": "majeure",
       "line": 33,
       "snippet": "<input type=\"text\" name=\"nom\" placeholder=\"Nom\" class=\"obligatoire\">",
-      "description": "Les champs nom, prénom, naissance, e-mail, téléphone et adresse (lignes 33-35 et 47-49) n'ont ni <label for> ni aria-label, le placeholder étant leur seul intitulé, qui disparaît à la saisie et n'est pas un label fiable.",
-      "fix": "Ajouter un id et un <label for> visible à chaque input (nom, prenom, naissance, email, telephone, adresse) et conserver le placeholder uniquement comme exemple de format.",
+      "description": "Les champs nom, prénom, naissance, e-mail, téléphone et adresse (lignes 33-35 et 47-49) n'ont ni <label for>, ni aria-label, le placeholder étant leur seul libellé, qui disparaît à la saisie.",
+      "fix": "Ajouter pour chaque champ un id et un <label for=\"...\"> visible (Nom, Prénom, Date de naissance, E-mail, Téléphone, Adresse postale).",
       "axis": "a11y",
       "file": "inscription.html",
       "source": "llm",
-      "id": "F018"
+      "id": "F010"
+    },
+    {
+      "severity": "majeure",
+      "file": "js/inscription.js",
+      "line": 19,
+      "snippet": "$(\".obligatoire\").css(\"border-color\", \"#d0021b\");",
+      "description": "Quand un champ obligatoire est vide, la validation se contente de recolorer en rouge des bordures qui sont déjà rouges, puis s'interrompt. Aucun texte d'erreur, pas d'aria-invalid, aucun déplacement du focus, rien n'est annoncé. L'utilisateur ne sait pas pourquoi l'envoi échoue ni quel champ corriger (WCAG 3.3.1, 4.1.3).",
+      "fix": "Écrire un message textuel par champ manquant, relié par aria-describedby, poser aria-invalid=\"true\", afficher un résumé dans une zone role=\"alert\" et placer le focus sur le premier champ en erreur.",
+      "rule_id": "LEARNED-33",
+      "axis": "a11y",
+      "source": "critic",
+      "id": "F011"
+    },
+    {
+      "severity": "majeure",
+      "file": "js/main.js",
+      "line": 105,
+      "snippet": "setInterval(rafraichirScores, CONFIG.rafraichissementScores);",
+      "description": "Les scores en direct se mettent à jour toutes les 2 secondes (config.js), en permanence. Ce contenu change automatiquement sans aucun contrôle pour le mettre en pause ou l'arrêter (WCAG 2.2.2). Ajouter simplement une zone aria-live, comme le propose F025, ferait annoncer les scores toutes les 2 secondes.",
+      "fix": "Ajouter un bouton Pause/Reprendre les mises à jour, espacer le rafraîchissement et n'annoncer que les changements réels (aria-live=\"polite\").",
+      "rule_id": "LEARNED-22",
+      "axis": "a11y",
+      "source": "critic",
+      "id": "F012"
     },
     {
       "rule_id": "A11Y-14",
       "severity": "mineure",
       "line": 32,
       "snippet": "<iframe class=\"carte\"",
-      "description": "L'iframe de la carte Google Maps (classe \"carte\") n'a pas d'attribut `title`, donc son nom accessible est absent et aucune alternative textuelle (lien direct) n'est fournie à côté.",
-      "fix": "Ajouter `title=\"Carte du club à Montreuil\"` sur l'iframe `.carte` et un lien texte vers l'adresse ou l'itinéraire juste après.",
+      "description": "L'iframe de la carte Google Maps n'a pas d'attribut title, donc les lecteurs d'écran ne peuvent pas annoncer son rôle.",
+      "fix": "Ajouter title=\"Plan d'accès au gymnase du club, Montreuil\" sur l'iframe .carte.",
       "axis": "a11y",
       "file": "contact.html",
       "source": "llm",
-      "id": "F019"
+      "id": "F013"
     },
     {
-      "rule_id": "OTHER",
+      "rule_id": "LEARNED-46",
       "severity": "mineure",
-      "line": 38,
-      "snippet": "<a href=\"https://www.facebook.com/\" target=\"_blank\">Toutes les photos sur notre page Facebook</a>",
-      "description": "Le lien s'ouvre dans un nouvel onglet (target=\"_blank\") sans en avertir l'utilisateur, ce qui peut désorienter les utilisateurs de lecteurs d'écran.",
-      "fix": "Indiquer l'ouverture dans un nouvel onglet dans le texte du lien (ex. « (nouvel onglet) ») ou via un aria-label, et ajouter rel=\"noopener noreferrer\".",
+      "line": 39,
+      "snippet": "<input type=\"text\" id=\"contact-nom\" name=\"nom\">",
+      "description": "Les champs de données personnelles n'ont pas d'attribut autocomplete, ni dans contact.html (l.39/41) ni dans inscription.html (nom, prénom, e-mail, téléphone, adresse) (WCAG 1.3.5).",
+      "fix": "Ajouter autocomplete=\"family-name\", \"given-name\", \"email\", \"tel\", \"street-address\", \"bday\" ou \"name\" selon le champ.",
       "axis": "a11y",
-      "file": "galerie.html",
+      "file": "contact.html",
       "source": "llm",
-      "id": "F020"
+      "id": "F014",
+      "locations": [
+        {
+          "file": "contact.html",
+          "line": 39,
+          "snippet": "<input type=\"text\" id=\"contact-nom\" name=\"nom\">"
+        },
+        {
+          "file": "inscription.html",
+          "line": 33,
+          "snippet": "<input type=\"text\" name=\"nom\" placeholder=\"Nom\" class=\"obligatoire\">"
+        }
+      ]
     },
     {
       "rule_id": "LEARNED-01",
       "severity": "mineure",
       "line": 47,
       "snippet": "<p id=\"resultat-recherche\"></p>",
-      "description": "Le paragraphe `#resultat-recherche` est rempli par JS après la recherche sans `role=\"status\"` ni `aria-live`, le résultat n'est pas annoncé (même cas pour `#scores-direct` ligne 69).",
-      "fix": "Ajouter `role=\"status\"` (ou `aria-live=\"polite\"`) à `#resultat-recherche` et à `#scores-direct`.",
+      "description": "Les zones mises à jour par JavaScript n'ont ni role=\"status\" ni aria-live : résultat de recherche (index.html:47), scores en direct (index.html:69) et message du formulaire d'inscription (inscription.html:62). Les lecteurs d'écran ne les annoncent pas.",
+      "fix": "Ajouter role=\"status\" (ou aria-live=\"polite\") à #resultat-recherche et #message-formulaire. Pour #scores-direct, n'annoncer que les changements de score réels, ou proposer une mise à jour à la demande, plutôt qu'une annonce toutes les 2 s.",
       "axis": "a11y",
       "file": "index.html",
       "source": "llm",
-      "id": "F021"
+      "id": "F015",
+      "locations": [
+        {
+          "file": "index.html",
+          "line": 47,
+          "snippet": "<p id=\"resultat-recherche\"></p>"
+        },
+        {
+          "file": "index.html",
+          "line": 69,
+          "snippet": "<p id=\"scores-direct\" class=\"scores\"></p>"
+        },
+        {
+          "file": "inscription.html",
+          "line": 62,
+          "snippet": "<p id=\"message-formulaire\"></p>"
+        }
+      ]
     },
     {
       "rule_id": "A11Y-06",
       "severity": "mineure",
       "line": 57,
       "snippet": "<h3>Prochains matchs</h3>",
-      "description": "Il y a deux `<h1>` (lignes 33 et 40) et les titres `<h3>` puis `<h5>` sautent des niveaux après le `<h1>`.",
-      "fix": "Garder un seul `<h1>` et utiliser `<h2>` pour « Prochains matchs » et « Nos sections », puis `<h3>` pour les cartes de sections.",
+      "description": "Saut de niveau de titre : h1 puis h3 (et h5 aux lignes 74/79/84), et deux <h1> dans la page (lignes 33 et 40).",
+      "fix": "Passer les titres de section en <h2> et les titres de cartes en <h3>, et ne garder qu'un seul <h1>.",
       "axis": "a11y",
       "file": "index.html",
       "source": "llm",
-      "id": "F022"
+      "id": "F016"
     },
     {
       "rule_id": "A11Y-17",
       "severity": "mineure",
       "line": 60,
       "snippet": "<td><b>Date</b></td>",
-      "description": "Le tableau `.matchs` utilise des `<td><b>` au lieu de `<th>` pour les en-têtes de colonnes.",
-      "fix": "Remplacer ces cellules par `<th scope=\"col\">` (dans un `<thead>`) et ajouter un `<caption>`.",
+      "description": "Le tableau des matchs utilise des <td><b> pour les en-têtes au lieu de <th>, les relations cellule/en-tête ne sont pas exposées.",
+      "fix": "Remplacer ces cellules par <th scope=\"col\"> et ajouter un <caption> pour table.matchs.",
       "axis": "a11y",
       "file": "index.html",
       "source": "llm",
-      "id": "F023"
+      "id": "F017"
     },
     {
-      "rule_id": "A11Y-11",
       "severity": "mineure",
-      "line": 76,
-      "snippet": "<a href=\"contact.html\">En savoir plus</a>",
-      "description": "Les trois liens « En savoir plus » (lignes 76, 81, 86) ont un texte non explicite hors contexte.",
-      "fix": "Préciser le texte ou ajouter un `aria-label`, par exemple « En savoir plus sur le Basket ».",
+      "file": "js/inscription.js",
+      "line": 34,
+      "snippet": "naissance.format(\"D MMMM YYYY\")",
+      "description": "Contrairement à main.js, inscription.js n'appelle jamais moment.locale(\"fr\"). Le message de confirmation, en français, affiche donc le mois de naissance en anglais (« 12 March 2010 »), ou « Invalid date » si la saisie est mal formée (WCAG 3.1.2).",
+      "fix": "Appeler moment.locale(\"fr\") ou réutiliser formaterDate(), et valider le format de la date avant de l'afficher.",
+      "rule_id": "LEARNED-41",
       "axis": "a11y",
-      "file": "index.html",
-      "source": "llm",
-      "id": "F024"
+      "source": "critic",
+      "id": "F018"
     },
     {
-      "rule_id": "A11Y-13",
       "severity": "mineure",
-      "line": 28,
-      "snippet": "<p>Les champs en <span class=\"rouge\">rouge</span> sont obligatoires.</p>",
-      "description": "Le caractère obligatoire des champs (classe obligatoire) n'est indiqué que par la couleur rouge, sans attribut required ni marqueur textuel, donc invisible pour les utilisateurs daltoniens et lecteurs d'écran.",
-      "fix": "Ajouter l'attribut required (et aria-required) sur les champs obligatoires et un astérisque ou « (obligatoire) » dans leur label, puis adapter la phrase d'intro.",
+      "file": "js/main.js",
+      "line": 92,
+      "snippet": ".catch(function () {});",
+      "description": "Les échecs réseau sont ignorés sans rien signaler. Pour les scores, le catch est vide. Pour chargerActualites, il n'y a aucun catch. Le carrousel et la liste d'actualités restent vides, sans aucun message visible ni annoncé.",
+      "fix": "Dans le catch, afficher un message textuel (« Actualités indisponibles, réessayez plus tard ») dans une zone role=\"status\".",
+      "rule_id": "LEARNED-35",
       "axis": "a11y",
-      "file": "inscription.html",
-      "source": "llm",
-      "id": "F025"
-    },
-    {
-      "rule_id": "LEARNED-01",
-      "severity": "mineure",
-      "line": 62,
-      "snippet": "<p id=\"message-formulaire\"></p>",
-      "description": "Le paragraphe #message-formulaire est rempli par js/inscription.js après l'envoi mais n'a ni role=\"status\"/\"alert\" ni aria-live, donc le résultat n'est pas annoncé.",
-      "fix": "Ajouter role=\"status\" (ou role=\"alert\" pour les erreurs) et aria-live=\"polite\" sur <p id=\"message-formulaire\">.",
-      "axis": "a11y",
-      "file": "inscription.html",
-      "source": "llm",
-      "id": "F026"
-    },
-    {
-      "rule_id": "SEC-10",
-      "severity": "critique",
-      "line": 19,
-      "snippet": "<section id=\"tableau-bord\" hidden>",
-      "description": "Le tableau de bord admin n'est masqué que par l'attribut `hidden` côté client (basculé par js/admin.js après saisie du mot de passe), et les liens d'export des adhérents et des certificats médicaux pointent vers des URLs directes sans contrôle d'authentification visible côté serveur.",
-      "fix": "Faire vérifier l'authentification côté serveur (session/jeton) pour `section#tableau-bord` et pour les endpoints /export/inscriptions.csv et /export/certificats.zip, au lieu de se fier à `hidden`.",
-      "axis": "security",
-      "file": "admin.html",
-      "source": "llm",
-      "id": "F027"
-    },
-    {
-      "rule_id": "SEC-01",
-      "axis": "security",
-      "severity": "critique",
-      "file": "contact.html",
-      "line": 33,
-      "snippet": "src=\"https://www.google.com/maps/embed/v1/place?key=AIza***&q=Montreuil\"",
-      "description": "Clé Google API en dur dans le code.",
-      "fix": "Révoquer la valeur, la déplacer dans une variable d'environnement / un coffre.",
-      "source": "scanner",
-      "id": "F028"
+      "source": "critic",
+      "id": "F019"
     },
     {
       "rule_id": "SEC-10",
       "severity": "critique",
       "line": 6,
       "snippet": "if (saisie === CONFIG.motDePasseBenevoles) {",
-      "description": "L'authentification de l'espace bénévoles est entièrement côté client : le mot de passe est comparé à CONFIG.motDePasseBenevoles, exposé dans js/config.js, donc lisible par tout visiteur, et le tableau de bord n'est protégé que par l'attribut hidden.",
-      "fix": "Déplacer la vérification du mot de passe et la protection du contenu du tableau de bord côté serveur (session authentifiée), et retirer le mot de passe de config.js.",
+      "description": "Le mot de passe de l'espace bénévoles « Tilleuls93! » est en clair dans js/config.js:9, que tout visiteur reçoit, et js/admin.js:6 le compare côté client. N'importe qui le lit dans le source et accède à l'espace admin.",
+      "fix": "Retirer motDePasseBenevoles du code et le changer. Faire l'authentification côté serveur (session ou jeton vérifié par l'API) et ne servir le tableau de bord et les exports qu'après cette vérification.",
       "axis": "security",
       "file": "js/admin.js",
       "source": "llm",
-      "id": "F029"
+      "id": "F020",
+      "locations": [
+        {
+          "file": "js/admin.js",
+          "line": 6,
+          "snippet": "if (saisie === CONFIG.motDePasseBenevoles) {"
+        },
+        {
+          "file": "js/config.js",
+          "line": 9,
+          "snippet": "motDePasseBenevoles: \"Tilleuls93!\""
+        }
+      ]
     },
     {
-      "rule_id": "SEC-01",
-      "axis": "security",
+      "rule_id": "SEC-10",
       "severity": "critique",
-      "file": "js/config.js",
-      "line": 4,
-      "snippet": "googleMapsKey: \"AIza***\",",
-      "description": "Clé Google API en dur dans le code.",
-      "fix": "Révoquer la valeur, la déplacer dans une variable d'environnement / un coffre.",
-      "source": "scanner",
-      "id": "F030"
+      "line": 14,
+      "snippet": "if (localStorage.getItem(\"benevole\") === \"oui\") {",
+      "description": "L'accès au tableau de bord repose sur le drapeau localStorage « benevole », que n'importe quel visiteur peut créer depuis la console (localStorage.setItem('benevole','oui')) pour afficher #tableau-bord sans mot de passe.",
+      "fix": "Ne plus utiliser un drapeau local comme preuve d'authentification : faire contrôler l'accès et fournir les données du tableau de bord par le serveur après vérification d'une session.",
+      "axis": "security",
+      "file": "js/admin.js",
+      "source": "llm",
+      "id": "F021"
     },
     {
       "rule_id": "SEC-01",
@@ -375,202 +641,142 @@
       "file": "js/config.js",
       "line": 5,
       "snippet": "brevoApiKey: \"xkey***\",",
-      "description": "Secret en dur en dur dans le code.",
+      "description": "Secret (mot de passe, clé, token) en dur dans le code.",
       "fix": "Révoquer la valeur, la déplacer dans une variable d'environnement / un coffre.",
       "source": "scanner",
-      "id": "F031"
-    },
-    {
-      "rule_id": "SEC-01",
-      "severity": "critique",
-      "line": 9,
-      "snippet": "motDePasseBenevoles: \"Tilleuls93!\"",
-      "description": "Le mot de passe des bénévoles (motDePasseBenevoles) est en clair dans un fichier JS public, ce qui permet à n'importe qui de l'obtenir et de s'authentifier.",
-      "fix": "Changer ce mot de passe, supprimer motDePasseBenevoles du code client et faire l'authentification côté serveur avec un mot de passe haché.",
-      "axis": "security",
-      "file": "js/config.js",
-      "source": "llm",
-      "id": "F032"
+      "id": "F022"
     },
     {
       "rule_id": "SEC-06",
       "severity": "critique",
       "line": 28,
       "snippet": "trouvees.length + \" résultat(s) pour <strong>\" + q + \"</strong>\";",
-      "description": "Dans afficherRecherche, le paramètre d'URL `q` est injecté tel quel dans innerHTML, ce qui permet une XSS réfléchie via index.html?q=<payload>.",
-      "fix": "Construire le nœud avec createElement('strong') et textContent = q (ou échapper `q` avec _.escape) au lieu de concaténer dans innerHTML.",
+      "description": "Le paramètre d'URL `q` lu dans afficherRecherche() est injecté sans échappement dans innerHTML, d'où un XSS réfléchi via index.html?q=<img src=x onerror=...>.",
+      "fix": "Construire le nœud avec createElement('strong') et textContent = q (ou échapper q) au lieu de concaténer dans innerHTML.",
       "axis": "security",
       "file": "js/main.js",
       "source": "llm",
-      "id": "F033"
+      "id": "F023"
+    },
+    {
+      "rule_id": "SEC-10",
+      "severity": "majeure",
+      "line": 19,
+      "snippet": "<section id=\"tableau-bord\" hidden>",
+      "description": "Les liens d'export des adhérents et des certificats médicaux sont présents en clair dans le HTML et seulement masqués par l'attribut `hidden` de `#tableau-bord`, donc n'importe quel visiteur peut les lire dans le source ou retirer `hidden` et appeler directement les URL /export/inscriptions.csv et /export/certificats.zip, sans que ce fichier n'impose d'authentification.",
+      "fix": "Ne pas mettre ces liens dans le HTML statique : les générer après une authentification serveur et faire exiger un jeton/session côté API sur les routes /export/*, la protection par `hidden` ne contrôlant rien.",
+      "axis": "security",
+      "file": "admin.html",
+      "source": "llm",
+      "id": "F024"
+    },
+    {
+      "rule_id": "SEC-01",
+      "axis": "security",
+      "severity": "majeure",
+      "file": "contact.html",
+      "line": 33,
+      "snippet": "src=\"https://www.google.com/maps/embed/v1/place?key=AIza***&q=Montreuil\"",
+      "description": "La même clé Google Maps est en dur dans js/config.js:4 et dans l'URL de l'iframe de contact.html:33. Une clé Maps Embed est publique par nature, mais si elle n'est pas restreinte, n'importe qui peut la réutiliser et épuiser le quota ou la facturation du club.",
+      "fix": "Restreindre la clé dans la console Google Cloud (référents HTTP du domaine du club, API Maps Embed uniquement), la régénérer, puis la définir à un seul endroit (ou remplacer l'iframe par un lien ou une carte OpenStreetMap sans clé).",
+      "source": "scanner",
+      "id": "F025",
+      "locations": [
+        {
+          "file": "contact.html",
+          "line": 33,
+          "snippet": "src=\"https://www.google.com/maps/embed/v1/place?key=AIza***&q=Montreuil\""
+        },
+        {
+          "file": "js/config.js",
+          "line": 4,
+          "snippet": "googleMapsKey: \"AIza***\","
+        }
+      ]
     },
     {
       "rule_id": "SEC-15",
       "severity": "majeure",
       "line": 37,
       "snippet": "action=\"http://api.club-tilleuls.example/contact\"",
-      "description": "Le formulaire #form-contact envoie nom, e-mail et message en HTTP clair vers l'API, ce qui permet l'interception ou la modification des données personnelles.",
-      "fix": "Utiliser une URL en https:// pour l'attribut action du formulaire et activer HTTPS sur l'API.",
+      "description": "L'API qui reçoit les données personnelles est appelée en HTTP clair : CONFIG.apiUrl (js/config.js:3) pour les inscriptions et action du formulaire de contact (contact.html:37). Un attaquant présent sur le réseau peut lire ou modifier ces données.",
+      "fix": "Servir l'API en HTTPS et utiliser https://api.club-tilleuls.example dans config.js et dans l'action du formulaire de contact.",
       "axis": "security",
       "file": "contact.html",
       "source": "llm",
-      "id": "F034"
-    },
-    {
-      "rule_id": "SEC-16",
-      "severity": "majeure",
-      "line": 11,
-      "snippet": "jquery/3.4.1/jquery.js",
-      "description": "jQuery 3.4.1 et Bootstrap 3.3.7 sont des versions anciennes avec des failles XSS connues (CVE-2020-11022/11023 pour jQuery < 3.5.0, CVE-2019-8331 et autres pour Bootstrap 3.3.7).",
-      "fix": "Mettre à jour jQuery vers 3.5.0 ou plus récent et migrer Bootstrap vers une version maintenue (3.4.1 au minimum, idéalement 5.x).",
-      "axis": "security",
-      "file": "index.html",
-      "source": "llm",
-      "id": "F035"
-    },
-    {
-      "rule_id": "SEC-16",
-      "severity": "majeure",
-      "line": 10,
-      "snippet": "jquery/3.4.1/jquery.js",
-      "description": "jQuery 3.4.1 est une version ancienne affectée par des vulnérabilités connues (prototype pollution CVE-2019-11358 corrigée en 3.4.0 mais XSS CVE-2020-11022/11023 corrigées seulement en 3.5.0), et Bootstrap 3.3.7 est abandonné avec des failles XSS connues.",
-      "fix": "Mettre à jour jQuery vers une version ≥ 3.5.0 (idéalement 3.7.x) et migrer Bootstrap 3.3.7 vers une version maintenue.",
-      "axis": "security",
-      "file": "inscription.html",
-      "source": "llm",
-      "id": "F036"
-    },
-    {
-      "axis": "security",
-      "severity": "majeure",
-      "file": "inscription.html",
-      "line": 55,
-      "snippet": "<input type=\"file\" id=\"certificat\" name=\"certificat\">",
-      "description": "Le certificat médical (une donnée de santé) est envoyé sans restriction `accept`, sans limite de taille côté client et vers une API en HTTP clair (CONFIG.apiUrl). Toutes les données de santé partent en clair.",
-      "fix": "Ajouter accept=\"application/pdf\", limiter la taille, servir l'API en HTTPS et valider le fichier côté serveur.",
-      "rule_id": "SEC-08",
-      "source": "critic",
-      "id": "F037"
-    },
-    {
-      "rule_id": "SEC-10",
-      "severity": "majeure",
-      "line": 14,
-      "snippet": "if (localStorage.getItem(\"benevole\") === \"oui\") {",
-      "description": "L'accès est accordé sur la simple présence de localStorage « benevole = oui », qu'un utilisateur peut créer lui-même dans la console pour contourner la connexion.",
-      "fix": "Remplacer ce drapeau par un jeton de session émis et vérifié par le serveur (cookie HttpOnly), sans se fier à une valeur modifiable côté client.",
-      "axis": "security",
-      "file": "js/admin.js",
-      "source": "llm",
-      "id": "F038"
-    },
-    {
-      "rule_id": "SEC-15",
-      "severity": "majeure",
-      "line": 3,
-      "snippet": "apiUrl: \"http://api.club-tilleuls.example\"",
-      "description": "L'URL de l'API (apiUrl) utilise HTTP en clair, ce qui expose les échanges à l'interception et à la modification.",
-      "fix": "Utiliser https://api.club-tilleuls.example et configurer TLS sur l'API.",
-      "axis": "security",
-      "file": "js/config.js",
-      "source": "llm",
-      "id": "F039"
+      "id": "F026",
+      "locations": [
+        {
+          "file": "contact.html",
+          "line": 37,
+          "snippet": "action=\"http://api.club-tilleuls.example/contact\""
+        },
+        {
+          "file": "js/config.js",
+          "line": 3,
+          "snippet": "apiUrl: \"http://api.club-tilleuls.example\""
+        }
+      ]
     },
     {
       "rule_id": "SEC-06",
       "severity": "majeure",
       "line": 68,
       "snippet": "'<img src=\"' + a.image + '\" alt=\"\">' +",
-      "description": "Dans afficherCarrousel, `a.image` et `a.titre` provenant de l'API sont concaténés dans du HTML passé à $.html(), d'où un risque de XSS stockée si l'API renvoie des données non fiables.",
-      "fix": "Créer les éléments avec $('<img>').attr('src', a.image) et $('<p>').text(...) au lieu de concaténer du HTML, ou échapper les valeurs avec _.escape.",
+      "description": "Dans afficherCarrousel(), a.image et a.titre issus de l'API sont concaténés dans du HTML passé à $.html(), ce qui permet un XSS stocké si l'API contient une actualité malveillante.",
+      "fix": "Créer l'img et le p avec createElement, définir src via setAttribute (après validation du schéma http/https) et le titre via textContent.",
       "axis": "security",
       "file": "js/main.js",
       "source": "llm",
-      "id": "F040"
-    },
-    {
-      "rule_id": "SEC-15",
-      "severity": "majeure",
-      "line": 2,
-      "snippet": "listen 80;",
-      "description": "Le serveur écoute uniquement en HTTP clair sur le port 80, sans TLS ni redirection vers HTTPS, ce qui expose les formulaires d'inscription, de contact et d'admin à l'interception.",
-      "fix": "Ajouter un bloc `listen 443 ssl;` avec certificat et rediriger le port 80 vers HTTPS via `return 301 https://$host$request_uri;`.",
-      "axis": "security",
-      "file": "nginx.conf",
-      "source": "llm",
-      "id": "F041"
+      "id": "F027"
     },
     {
       "rule_id": "LEARNED-05",
       "severity": "majeure",
       "line": 9,
       "snippet": "autoindex on;",
-      "description": "Le listage des répertoires est activé (`autoindex on`) et aucune règle ne bloque les fichiers cachés (/.git, /.env) ni les fichiers de projet (package.json, README.md) alors que la racine web sert le dépôt.",
-      "fix": "Passer `autoindex off;` et ajouter `location ~ /\\. { deny all; }` ainsi qu'un refus pour `package.json` et les fichiers de projet.",
+      "description": "Le listage des répertoires est activé sur une racine web `/var/www/club-tilleuls` qui est le dossier du projet copié tel quel, et aucune règle `location ~ /\\.` ne refuse les fichiers cachés (.git, .env) ni les fichiers de projet (package.json), qui peuvent donc être listés et téléchargés.",
+      "fix": "Remplacer par `autoindex off;` et ajouter `location ~ /\\.(?!well-known) { deny all; }` ainsi qu'un refus explicite de `package.json` et autres fichiers de projet, ou ne déployer qu'un dossier de build.",
       "axis": "security",
       "file": "nginx.conf",
       "source": "llm",
-      "id": "F042"
+      "id": "F028"
     },
     {
-      "rule_id": "SEC-16",
-      "severity": "majeure",
-      "line": 9,
-      "snippet": "\"bootstrap\": \"3.3.7\"",
-      "description": "Bootstrap 3.3.7 est abandonné et affecte des failles XSS connues (CVE-2018-14040/14041/14042, CVE-2019-8331) dans les composants collapse, scrollspy, tooltip et popover.",
-      "fix": "Migrer vers Bootstrap 5.x (ou au minimum 3.4.1) dans la dépendance `bootstrap`.",
-      "axis": "security",
-      "file": "package.json",
-      "source": "llm",
-      "id": "F043"
-    },
-    {
-      "rule_id": "SEC-16",
-      "severity": "majeure",
-      "line": 10,
-      "snippet": "\"jquery\": \"3.4.1\"",
-      "description": "jQuery 3.4.1 est vulnérable à des XSS via `htmlPrefilter` et `.html()` (CVE-2020-11022/11023), corrigées en 3.5.0.",
-      "fix": "Mettre à jour `jquery` vers la dernière version 3.x (≥ 3.5.0).",
-      "axis": "security",
-      "file": "package.json",
-      "source": "llm",
-      "id": "F044"
-    },
-    {
-      "rule_id": "SEC-16",
-      "severity": "majeure",
-      "line": 11,
-      "snippet": "\"lodash\": \"4.17.15\"",
-      "description": "Lodash 4.17.15 est affecté par des pollutions de prototype et injections de commande (CVE-2020-8203, CVE-2021-23337) corrigées en 4.17.21.",
-      "fix": "Mettre à jour `lodash` vers 4.17.21 ou plus.",
-      "axis": "security",
-      "file": "package.json",
-      "source": "llm",
-      "id": "F045"
-    },
-    {
-      "axis": "security",
+      "rule_id": "LEARNED-10",
       "severity": "mineure",
-      "file": "galerie.html",
       "line": 38,
       "snippet": "<a href=\"https://www.facebook.com/\" target=\"_blank\">",
-      "description": "Le lien externe s'ouvre avec target=\"_blank\" sans rel=\"noopener noreferrer\" (risque de reverse tabnabbing sur les anciens navigateurs, et fuite du Referer).",
-      "fix": "Ajouter rel=\"noopener noreferrer\".",
-      "rule_id": "OTHER",
-      "source": "critic",
-      "id": "F046"
+      "description": "Le lien externe vers Facebook utilise target=\"_blank\" sans rel=\"noopener noreferrer\", ce qui expose window.opener et le référent à la page tierce sur les navigateurs anciens.",
+      "fix": "Ajouter rel=\"noopener noreferrer\" au lien <a> pointant vers https://www.facebook.com/.",
+      "axis": "security",
+      "file": "galerie.html",
+      "source": "llm",
+      "id": "F029"
     },
     {
       "rule_id": "LEARNED-04",
       "severity": "mineure",
       "line": 4,
       "snippet": "<meta charset=\"utf-8\">",
-      "description": "La page charge des scripts tiers (cdnjs) sans Content-Security-Policy (aucune balise meta http-equiv), donc rien ne limite l'impact d'une XSS ou d'un CDN compromis.",
-      "fix": "Ajouter une balise `<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com; style-src 'self' https://fonts.googleapis.com https://cdnjs.cloudflare.com; font-src https://fonts.gstatic.com\">` ou l'en-tête serveur équivalent.",
+      "description": "Aucune Content-Security-Policy n'est définie, ni sur index.html:4 ni sur inscription.html:4, alors que ces pages chargent des scripts tiers et des gestionnaires inline.",
+      "fix": "Définir une CSP dans nginx.conf (script-src 'self' cdnjs.cloudflare.com, object-src 'none', frame-ancestors 'self'…) après avoir remplacé les onclick inline par des addEventListener.",
       "axis": "security",
       "file": "index.html",
       "source": "llm",
-      "id": "F047"
+      "id": "F030",
+      "locations": [
+        {
+          "file": "index.html",
+          "line": 4,
+          "snippet": "<meta charset=\"utf-8\">"
+        },
+        {
+          "file": "inscription.html",
+          "line": 4,
+          "snippet": "<meta charset=\"utf-8\">"
+        }
+      ]
     },
     {
       "rule_id": "SEC-18",
@@ -579,154 +785,153 @@
       "file": "index.html",
       "line": 11,
       "snippet": "<script src=\"https://cdnjs.cloudflare.com/ajax/libs/jquery/3.4.1/jquery.js\">",
-      "description": "Script tiers chargé depuis un CDN sans `integrity` (SRI).",
-      "fix": "Ajouter `integrity` + `crossorigin`, ou héberger le script localement.",
+      "description": "Les scripts cdnjs (jQuery, Bootstrap, lodash, moment) sont chargés sans attribut integrity dans index.html:11-14 et inscription.html:10-11. Un CDN compromis pourrait donc injecter du code.",
+      "fix": "Ajouter integrity=\"sha384-…\" et crossorigin=\"anonymous\" à chaque balise, ou héberger les fichiers localement.",
       "source": "scanner",
-      "id": "F048"
+      "id": "F031",
+      "locations": [
+        {
+          "file": "index.html",
+          "line": 11,
+          "snippet": "<script src=\"https://cdnjs.cloudflare.com/ajax/libs/jquery/3.4.1/jquery.js\">"
+        },
+        {
+          "file": "index.html",
+          "line": 12,
+          "snippet": "<script src=\"https://cdnjs.cloudflare.com/ajax/libs/twitter-bootstrap/3.3.7/js/bootstrap.js\">"
+        },
+        {
+          "file": "index.html",
+          "line": 13,
+          "snippet": "<script src=\"https://cdnjs.cloudflare.com/ajax/libs/lodash.js/4.17.15/lodash.js\">"
+        },
+        {
+          "file": "index.html",
+          "line": 14,
+          "snippet": "<script src=\"https://cdnjs.cloudflare.com/ajax/libs/moment.js/2.29.1/moment-with-locales.js\">"
+        },
+        {
+          "file": "inscription.html",
+          "line": 10,
+          "snippet": "<script src=\"https://cdnjs.cloudflare.com/ajax/libs/jquery/3.4.1/jquery.js\">"
+        },
+        {
+          "file": "inscription.html",
+          "line": 11,
+          "snippet": "<script src=\"https://cdnjs.cloudflare.com/ajax/libs/moment.js/2.29.1/moment-with-locales.js\">"
+        }
+      ]
     },
     {
-      "rule_id": "SEC-18",
-      "axis": "security",
+      "rule_id": "SEC-15",
       "severity": "mineure",
-      "file": "index.html",
-      "line": 12,
-      "snippet": "<script src=\"https://cdnjs.cloudflare.com/ajax/libs/twitter-bootstrap/3.3.7/js/bootstrap.js\">",
-      "description": "Script tiers chargé depuis un CDN sans `integrity` (SRI).",
-      "fix": "Ajouter `integrity` + `crossorigin`, ou héberger le script localement.",
-      "source": "scanner",
-      "id": "F049"
-    },
-    {
-      "rule_id": "SEC-18",
+      "line": 2,
+      "snippet": "listen 80;",
+      "description": "Le serveur n'écoute qu'en HTTP clair, sans TLS ni redirection vers HTTPS, alors que le site collecte des données personnelles via inscription.html et l'espace bénévoles admin.html, qui transitent donc en clair.",
+      "fix": "Ajouter un bloc `listen 443 ssl;` avec certificat, rediriger le port 80 par `return 301 https://$host$request_uri;` et activer Strict-Transport-Security.",
       "axis": "security",
-      "severity": "mineure",
-      "file": "index.html",
-      "line": 13,
-      "snippet": "<script src=\"https://cdnjs.cloudflare.com/ajax/libs/lodash.js/4.17.15/lodash.js\">",
-      "description": "Script tiers chargé depuis un CDN sans `integrity` (SRI).",
-      "fix": "Ajouter `integrity` + `crossorigin`, ou héberger le script localement.",
-      "source": "scanner",
-      "id": "F050"
-    },
-    {
-      "rule_id": "SEC-18",
-      "axis": "security",
-      "severity": "mineure",
-      "file": "index.html",
-      "line": 14,
-      "snippet": "<script src=\"https://cdnjs.cloudflare.com/ajax/libs/moment.js/2.29.1/moment-with-locales.js\">",
-      "description": "Script tiers chargé depuis un CDN sans `integrity` (SRI).",
-      "fix": "Ajouter `integrity` + `crossorigin`, ou héberger le script localement.",
-      "source": "scanner",
-      "id": "F051"
-    },
-    {
-      "rule_id": "LEARNED-04",
-      "severity": "mineure",
-      "line": 4,
-      "snippet": "<meta charset=\"utf-8\">",
-      "description": "La page charge plusieurs scripts tiers (jQuery, moment.js depuis cdnjs) sans Content-Security-Policy, rien ne limite donc l'impact d'une XSS ou d'un CDN compromis sur ce formulaire de données de santé.",
-      "fix": "Ajouter une balise `<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com; style-src 'self' https://fonts.googleapis.com https://cdnjs.cloudflare.com; font-src https://fonts.gstatic.com\">` dans le `<head>`.",
-      "axis": "security",
-      "file": "inscription.html",
+      "file": "nginx.conf",
       "source": "llm",
-      "id": "F052"
-    },
-    {
-      "rule_id": "SEC-18",
-      "axis": "security",
-      "severity": "mineure",
-      "file": "inscription.html",
-      "line": 10,
-      "snippet": "<script src=\"https://cdnjs.cloudflare.com/ajax/libs/jquery/3.4.1/jquery.js\">",
-      "description": "Script tiers chargé depuis un CDN sans `integrity` (SRI).",
-      "fix": "Ajouter `integrity` + `crossorigin`, ou héberger le script localement.",
-      "source": "scanner",
-      "id": "F053"
-    },
-    {
-      "rule_id": "SEC-18",
-      "axis": "security",
-      "severity": "mineure",
-      "file": "inscription.html",
-      "line": 11,
-      "snippet": "<script src=\"https://cdnjs.cloudflare.com/ajax/libs/moment.js/2.29.1/moment-with-locales.js\">",
-      "description": "Script tiers chargé depuis un CDN sans `integrity` (SRI).",
-      "fix": "Ajouter `integrity` + `crossorigin`, ou héberger le script localement.",
-      "source": "scanner",
-      "id": "F054"
-    },
-    {
-      "rule_id": "OTHER",
-      "severity": "mineure",
-      "line": 23,
-      "snippet": "console.log(\"Inscription :\", Object.fromEntries(donnees));",
-      "description": "Le gestionnaire de soumission écrit dans la console du navigateur toutes les données personnelles saisies (nom, date de naissance, etc.) via Object.fromEntries(donnees), ce qui les expose aux extensions, aux outils de support et aux captures d'écran.",
-      "fix": "Supprimer ce console.log de debug dans le gestionnaire de #form-inscription, ou ne jamais y inclure les champs du formulaire.",
-      "axis": "security",
-      "file": "js/inscription.js",
-      "source": "llm",
-      "id": "F055"
+      "id": "F032"
     },
     {
       "rule_id": "OTHER",
       "severity": "mineure",
       "line": 8,
       "snippet": "server_tokens on;",
-      "description": "`server_tokens on` divulgue la version de nginx dans les en-têtes et pages d'erreur, ce qui facilite le ciblage de failles connues.",
+      "description": "`server_tokens on` divulgue la version exacte de nginx dans l'en-tête Server et les pages d'erreur, ce qui facilite le ciblage de vulnérabilités connues.",
       "fix": "Remplacer par `server_tokens off;`.",
       "axis": "security",
       "file": "nginx.conf",
       "source": "llm",
-      "id": "F056"
+      "id": "F033"
     },
     {
       "rule_id": "LEARNED-06",
       "severity": "mineure",
       "line": 11,
       "snippet": "location / {",
-      "description": "Aucun en-tête de sécurité de base n'est défini (X-Frame-Options/frame-ancestors, X-Content-Type-Options nosniff, Referrer-Policy, Content-Security-Policy).",
-      "fix": "Ajouter dans le bloc `server` des `add_header` pour X-Frame-Options \"DENY\", X-Content-Type-Options \"nosniff\", Referrer-Policy et Content-Security-Policy, puis Strict-Transport-Security une fois TLS en place.",
+      "description": "Aucun en-tête de sécurité de base n'est défini (X-Frame-Options ou frame-ancestors, X-Content-Type-Options nosniff, Referrer-Policy), ce qui laisse les pages admin.html et inscription.html encadrables (clickjacking).",
+      "fix": "Ajouter dans le bloc `server` les directives `add_header X-Frame-Options \"DENY\" always;`, `add_header X-Content-Type-Options \"nosniff\" always;` et `add_header Referrer-Policy \"strict-origin-when-cross-origin\" always;`.",
       "axis": "security",
       "file": "nginx.conf",
       "source": "llm",
-      "id": "F057"
+      "id": "F034"
     },
     {
+      "severity": "mineure",
+      "file": "nginx.conf",
+      "line": 12,
+      "snippet": "add_header Access-Control-Allow-Origin *;",
+      "description": "Le serveur ajoute `Access-Control-Allow-Origin: *` à toutes les réponses de la racine web. Comme cette racine est le dossier du dépôt (README : « Copier le dossier sur le serveur »), n'importe quel site tiers peut lire par fetch les fichiers servis, notamment js/config.js (clé Brevo, mot de passe bénévoles) et, avec autoindex, les listings de répertoires. L'impact reste limité parce que ces fichiers sont déjà publics.",
+      "fix": "Supprimer cet en-tête CORS (un site vitrine statique n'en a pas besoin) ou le limiter aux origines et aux ressources qui en ont réellement besoin.",
+      "rule_id": "SEC-11",
+      "axis": "security",
+      "source": "critic",
+      "id": "F035"
+    },
+    {
+      "rule_id": "SEC-17",
       "axis": "security",
       "severity": "mineure",
       "file": "package.json",
-      "line": 8,
-      "snippet": "\"dependencies\": {",
-      "description": "Il n'y a aucun lockfile (package-lock.json ou yarn.lock) dans le dépôt, et http-server est déclaré en `^14.1.1`. Les installations ne sont donc pas reproductibles.",
-      "fix": "Commiter un package-lock.json et installer avec `npm ci`.",
-      "rule_id": "SEC-17",
-      "source": "critic",
-      "id": "F058"
+      "line": null,
+      "snippet": "",
+      "description": "Aucun lockfile (package-lock.json, yarn.lock…) : les dépendances transitives ne sont pas figées, builds non reproductibles.",
+      "fix": "Générer et committer le lockfile, installer avec `npm ci`.",
+      "source": "scanner",
+      "id": "F036"
+    },
+    {
+      "rule_id": "LEARNED-31",
+      "severity": "mineure",
+      "line": 6,
+      "snippet": "\"start\": \"http-server -p 8080 .\"",
+      "description": "Le script `start` sert la racine du dépôt (`.`) avec http-server, qui écoute sur toutes les interfaces, active le listage des répertoires et ne filtre pas les dotfiles : package.json, les sources et le dossier .git sont téléchargeables par tout poste du réseau local.",
+      "fix": "Servir un dossier dédié (ex. `public/`) ou ajouter `-a 127.0.0.1 --no-dotfiles -d false` au script `start` pour limiter l'exposition.",
+      "axis": "security",
+      "file": "package.json",
+      "source": "llm",
+      "id": "F037"
     },
     {
       "rule_id": "SEC-16",
-      "severity": "mineure",
-      "line": 12,
-      "snippet": "\"moment\": \"2.29.1\"",
-      "description": "Moment 2.29.1 est vulnérable à un path traversal (CVE-2022-24785) et à un ReDoS (CVE-2022-31129), corrigés en 2.29.4, et la bibliothèque est en mode maintenance.",
-      "fix": "Mettre à jour `moment` vers ≥ 2.29.4 ou migrer vers date-fns/dayjs.",
       "axis": "security",
+      "severity": "mineure",
       "file": "package.json",
-      "source": "llm",
-      "id": "F059"
-    },
-    {
-      "rule_id": "GREEN-02",
-      "severity": "majeure",
-      "line": 28,
-      "snippet": "<img src=\"img/galerie-1.png\">",
-      "description": "Les photos de la galerie (galerie-1 à galerie-4) sont servies en PNG alors que des photos conviennent bien mieux à WebP/AVIF.",
-      "fix": "Convertir les images galerie-*.png en WebP ou AVIF et mettre à jour les `src` (ou utiliser `<picture>` avec fallback).",
-      "axis": "green",
-      "file": "galerie.html",
-      "source": "llm",
-      "id": "F060"
+      "line": 11,
+      "snippet": "\"lodash\": \"4.17.15\",",
+      "description": "Le projet utilise des versions anciennes avec des avis connus, déclarées dans package.json (l.9 à 12) et chargées depuis cdnjs dans index.html:11-14 : jQuery 3.4.1, Bootstrap 3.3.7, lodash 4.17.15 et moment 2.29.1. Les fonctions vulnérables (_.template, _.zipObjectDeep, moment.locale côté Node, plugins Bootstrap à data-attributes) ne sont appelées sur aucune entrée attaquant dans ce dépôt, d'où la sévérité mineure. Le XSS jQuery réellement atteignable est traité dans C053.",
+      "fix": "Supprimer les bibliothèques inutiles (voir les constats green), sinon passer à jQuery ≥ 3.5, Bootstrap ≥ 3.4.1 (ou 5.x), lodash ≥ 4.17.21 et moment ≥ 2.29.4 (ou Intl/dayjs), dans package.json comme dans les URL CDN.",
+      "source": "llm+scanner",
+      "id": "F038",
+      "locations": [
+        {
+          "file": "package.json",
+          "line": 11,
+          "snippet": "\"lodash\": \"4.17.15\","
+        },
+        {
+          "file": "package.json",
+          "line": 12,
+          "snippet": "\"moment\": \"2.29.1\""
+        },
+        {
+          "file": "package.json",
+          "line": 9,
+          "snippet": "\"bootstrap\": \"3.3.7\","
+        },
+        {
+          "file": "package.json",
+          "line": 10,
+          "snippet": "\"jquery\": \"3.4.1\","
+        },
+        {
+          "file": "index.html",
+          "line": 11,
+          "snippet": "<script src=\"https://cdnjs.cloudflare.com/ajax/libs/jquery/3.4.1/jquery.js\"></script>"
+        }
+      ]
     },
     {
       "rule_id": "GREEN-01",
@@ -735,262 +940,149 @@
       "file": "img/galerie-1.png",
       "line": null,
       "snippet": "",
-      "description": "Image de 2.2 Mo en PNG.",
-      "fix": "Redimensionner à la taille d'affichage et convertir en WebP/AVIF (viser < 200 Ko).",
-      "source": "scanner",
-      "id": "F061"
-    },
-    {
-      "rule_id": "GREEN-01",
-      "axis": "green",
-      "severity": "majeure",
-      "file": "img/galerie-2.png",
-      "line": null,
-      "snippet": "",
-      "description": "Image de 2.9 Mo en PNG.",
-      "fix": "Redimensionner à la taille d'affichage et convertir en WebP/AVIF (viser < 200 Ko).",
-      "source": "scanner",
-      "id": "F062"
-    },
-    {
-      "rule_id": "GREEN-01",
-      "axis": "green",
-      "severity": "majeure",
-      "file": "img/galerie-3.png",
-      "line": null,
-      "snippet": "",
-      "description": "Image de 2.9 Mo en PNG.",
-      "fix": "Redimensionner à la taille d'affichage et convertir en WebP/AVIF (viser < 200 Ko).",
-      "source": "scanner",
-      "id": "F063"
-    },
-    {
-      "rule_id": "GREEN-01",
-      "axis": "green",
-      "severity": "majeure",
-      "file": "img/galerie-4.png",
-      "line": null,
-      "snippet": "",
-      "description": "Image de 2.5 Mo en PNG.",
-      "fix": "Redimensionner à la taille d'affichage et convertir en WebP/AVIF (viser < 200 Ko).",
-      "source": "scanner",
-      "id": "F064"
-    },
-    {
-      "rule_id": "GREEN-09",
-      "severity": "majeure",
-      "line": 9,
-      "snippet": "<link rel=\"stylesheet\" href=\"https://cdnjs.cloudflare.com/ajax/libs/twitter-bootstrap/3.3.7/css/bootstrap.css\">",
-      "description": "La page dépend de plusieurs hôtes tiers (fonts.googleapis.com, cdnjs.cloudflare.com, media.club-tilleuls.example), multipliant les connexions DNS/TLS, avec un Bootstrap CSS complet non minifié.",
-      "fix": "Auto-héberger le strict nécessaire (CSS Bootstrap minifié ou remplacé par css/style.css) pour réduire le nombre de domaines tiers.",
-      "axis": "green",
-      "file": "index.html",
-      "source": "llm",
-      "id": "F065"
+      "description": "Les quatre photos de la galerie (img/galerie-1 à 4) sont des PNG de 2,2 à 2,9 Mo affichés sur galerie.html, soit environ 10 Mo par visite pour des photographies.",
+      "fix": "Les redimensionner à leur taille d'affichage et les convertir en WebP ou AVIF (cible < 200 Ko chacune), avec srcset pour les différentes résolutions.",
+      "source": "llm+scanner",
+      "id": "F039",
+      "locations": [
+        {
+          "file": "img/galerie-1.png",
+          "line": null,
+          "snippet": ""
+        },
+        {
+          "file": "img/galerie-2.png",
+          "line": null,
+          "snippet": ""
+        },
+        {
+          "file": "img/galerie-3.png",
+          "line": null,
+          "snippet": ""
+        },
+        {
+          "file": "img/galerie-4.png",
+          "line": null,
+          "snippet": ""
+        },
+        {
+          "file": "galerie.html",
+          "line": 29,
+          "snippet": "<img src=\"img/galerie-2.png\">"
+        }
+      ]
     },
     {
       "rule_id": "GREEN-05",
       "severity": "majeure",
-      "line": 13,
-      "snippet": "<script src=\"https://cdnjs.cloudflare.com/ajax/libs/lodash.js/4.17.15/lodash.js\"></script>",
-      "description": "Lodash, jQuery, Bootstrap JS et moment-with-locales (non minifiés, toutes locales) sont chargés en entier sur la page d'accueil, alors que la page ne contient qu'un menu burger, un carrousel et une recherche.",
-      "fix": "Supprimer lodash, moment et jQuery/Bootstrap JS s'ils ne sont pas réellement utilisés dans js/main.js, ou les remplacer par du JS natif (Intl.DateTimeFormat, Array natifs).",
+      "line": 11,
+      "snippet": "<script src=\"https://cdnjs.cloudflare.com/ajax/libs/jquery/3.4.1/jquery.js\"></script>",
+      "description": "jQuery, Bootstrap (CSS et JS), lodash et moment-with-locales sont envoyés au navigateur sur index.html et inscription.html pour des usages triviaux : un .html(), quelques sélecteurs et .css(), _.filter/_.flatten/_.sortBy, un seul formatage de date, et une seule classe `.container`. Bootstrap JS n'est jamais utilisé.",
+      "fix": "Retirer ces quatre bibliothèques : DOM natif (querySelector, textContent, classList), méthodes Array (filter, flat, sort), Intl.DateTimeFormat('fr') ou formaterDate() existant, et une règle `.container` dans style.css.",
       "axis": "green",
       "file": "index.html",
-      "source": "llm",
-      "id": "F066"
+      "source": "critic+llm",
+      "id": "F040",
+      "locations": [
+        {
+          "file": "index.html",
+          "line": 11,
+          "snippet": "<script src=\"https://cdnjs.cloudflare.com/ajax/libs/jquery/3.4.1/jquery.js\"></script>"
+        },
+        {
+          "file": "inscription.html",
+          "line": 10,
+          "snippet": "<script src=\"https://cdnjs.cloudflare.com/ajax/libs/jquery/3.4.1/jquery.js\"></script>"
+        },
+        {
+          "file": "inscription.html",
+          "line": 11,
+          "snippet": "<script src=\"https://cdnjs.cloudflare.com/ajax/libs/moment.js/2.29.1/moment-with-locales.js\"></script>"
+        },
+        {
+          "file": "js/inscription.js",
+          "line": 10,
+          "snippet": "$(\"#form-inscription\").on(\"submit\", function (e) {"
+        },
+        {
+          "file": "js/inscription.js",
+          "line": 31,
+          "snippet": "var naissance = moment(donnees.get(\"naissance\"), \"DD/MM/YYYY\");"
+        },
+        {
+          "file": "js/main.js",
+          "line": 3,
+          "snippet": "moment.locale(\"fr\");"
+        },
+        {
+          "file": "js/main.js",
+          "line": 24,
+          "snippet": "var trouvees = _.filter(actualites, function (a) {"
+        },
+        {
+          "file": "js/main.js",
+          "line": 67,
+          "snippet": "$(\"#carrousel-contenu\").html("
+        },
+        {
+          "file": "inscription.html",
+          "line": 8,
+          "snippet": "<link rel=\"stylesheet\" href=\"https://cdnjs.cloudflare.com/ajax/libs/twitter-bootstrap/3.3.7/css/bootstrap.css\">"
+        },
+        {
+          "file": "index.html",
+          "line": 9,
+          "snippet": "twitter-bootstrap/3.3.7/css/bootstrap.css"
+        }
+      ]
     },
     {
       "rule_id": "GREEN-04",
       "severity": "majeure",
       "line": 31,
       "snippet": "<video src=\"https://media.club-tilleuls.example/video/presentation-saison-4k.mp4\" autoplay loop muted playsinline></video>",
-      "description": "La vidéo hero en 4K est lancée en autoplay et en boucle dès le chargement, ce qui consomme énormément de bande passante et d'énergie.",
-      "fix": "Remplacer par une image statique (poster) ou une vidéo courte compressée en 720p avec `preload=\"none\"` et lecture déclenchée par l'utilisateur.",
+      "description": "Une vidéo 4K en autoplay et en boucle est téléchargée et lue à chaque visite de l'accueil, ce qui consomme beaucoup de bande passante et d'énergie.",
+      "fix": "Remplacer la vidéo du hero par une image optimisée (WebP) ou une vidéo compressée en basse résolution avec preload=\"none\" et un poster, lancée à la demande.",
       "axis": "green",
       "file": "index.html",
       "source": "llm",
-      "id": "F067"
-    },
-    {
-      "rule_id": "GREEN-09",
-      "severity": "majeure",
-      "line": 8,
-      "snippet": "<link rel=\"stylesheet\" href=\"https://cdnjs.cloudflare.com/ajax/libs/twitter-bootstrap/3.3.7/css/bootstrap.css\">",
-      "description": "La page dépend de plusieurs origines tierces (fonts.googleapis.com et cdnjs.cloudflare.com) pour le CSS et les scripts, ce qui multiplie les connexions DNS/TLS et les requêtes bloquantes.",
-      "fix": "Auto-héberger les ressources réellement nécessaires (polices, CSS) depuis le même domaine et supprimer le CDN cdnjs.",
-      "axis": "green",
-      "file": "inscription.html",
-      "source": "llm",
-      "id": "F068"
-    },
-    {
-      "rule_id": "GREEN-05",
-      "severity": "majeure",
-      "line": 8,
-      "snippet": "<link rel=\"stylesheet\" href=\"https://cdnjs.cloudflare.com/ajax/libs/twitter-bootstrap/3.3.7/css/bootstrap.css\">",
-      "description": "Le framework Bootstrap 3.3.7 complet est chargé alors que la page n'utilise que `container` et ses propres classes (`btn-principal`, `entete`, etc.) définies dans `css/style.css`.",
-      "fix": "Supprimer la feuille Bootstrap et reprendre dans `css/style.css` les quelques règles de grille/conteneur nécessaires.",
-      "axis": "green",
-      "file": "inscription.html",
-      "source": "llm",
-      "id": "F069"
-    },
-    {
-      "rule_id": "GREEN-05",
-      "severity": "majeure",
-      "line": 10,
-      "snippet": "<script src=\"https://cdnjs.cloudflare.com/ajax/libs/jquery/3.4.1/jquery.js\"></script>",
-      "description": "jQuery 3.4.1 est chargé de façon bloquante dans le `<head>` pour une page dont le formulaire simple peut se gérer en JavaScript natif.",
-      "fix": "Remplacer les usages jQuery de `js/inscription.js` par `document.querySelector`/`fetch` et retirer cette balise (sinon ajouter `defer`).",
-      "axis": "green",
-      "file": "inscription.html",
-      "source": "llm",
-      "id": "F070"
-    },
-    {
-      "rule_id": "GREEN-05",
-      "severity": "majeure",
-      "line": 11,
-      "snippet": "<script src=\"https://cdnjs.cloudflare.com/ajax/libs/moment.js/2.29.1/moment-with-locales.js\"></script>",
-      "description": "Moment.js avec toutes les locales est chargé de façon bloquante dans le `<head>` alors que la page ne sert qu'à valider un champ date (`naissance`) au format JJ/MM/AAAA.",
-      "fix": "Supprimer moment et valider la date avec `Date`/une regex dans `js/inscription.js`, ou à défaut utiliser une alternative légère (dayjs) sans locales.",
-      "axis": "green",
-      "file": "inscription.html",
-      "source": "llm",
-      "id": "F071"
+      "id": "F041"
     },
     {
       "rule_id": "GREEN-12",
       "severity": "majeure",
       "line": 7,
       "snippet": "rafraichissementScores: 2000,",
-      "description": "La valeur `rafraichissementScores` fixe un rafraîchissement des scores toutes les 2 secondes, ce qui impose un polling réseau très court et constant.",
-      "fix": "Augmenter fortement `rafraichissementScores` (ex. 30 à 60 s) ou remplacer le polling par un évènement serveur (SSE/WebSocket) et suspendre le rafraîchissement quand l'onglet est masqué.",
+      "description": "Les scores sont interrogés toutes les 2 s (CONFIG.rafraichissementScores dans js/config.js:7, setInterval dans js/main.js:105), y compris quand l'onglet est masqué.",
+      "fix": "Passer l'intervalle à 30 à 60 s (ou utiliser SSE/WebSocket), et suspendre le polling quand document.hidden est vrai (événement visibilitychange).",
       "axis": "green",
       "file": "js/config.js",
       "source": "llm",
-      "id": "F072"
-    },
-    {
-      "rule_id": "GREEN-05",
-      "severity": "majeure",
-      "line": 31,
-      "snippet": "var naissance = moment(donnees.get(\"naissance\"), \"DD/MM/YYYY\");",
-      "description": "La bibliothèque moment (obèse) est utilisée uniquement pour parser et formater une date de naissance dans le handler de soumission, alors que jQuery est lui aussi chargé pour quelques sélecteurs.",
-      "fix": "Remplacer moment par du code natif (Date/Intl.DateTimeFormat ou la fonction formaterDate existante) et retirer la dépendance.",
-      "axis": "green",
-      "file": "js/inscription.js",
-      "source": "llm",
-      "id": "F073"
-    },
-    {
-      "rule_id": "GREEN-05",
-      "severity": "majeure",
-      "line": 3,
-      "snippet": "moment.locale(\"fr\");",
-      "description": "La bibliothèque moment (lourde) n'est utilisée que pour un seul formatage de date dans afficherActualites, alors que formaterDate existe déjà.",
-      "fix": "Supprimer moment et utiliser formaterDate ou Intl.DateTimeFormat(\"fr\") pour le formatage.",
-      "axis": "green",
-      "file": "js/main.js",
-      "source": "llm",
-      "id": "F074"
-    },
-    {
-      "rule_id": "GREEN-05",
-      "severity": "majeure",
-      "line": 24,
-      "snippet": "var trouvees = _.filter(actualites, function (a) {",
-      "description": "Lodash est chargé pour quelques appels (_.filter, _.flatten, _.sortBy) dans afficherRecherche, chargerActualites et afficherActualites, tous remplaçables par du JS natif.",
-      "fix": "Remplacer par Array.prototype.filter, flat() et sort() natifs et retirer lodash.",
-      "axis": "green",
-      "file": "js/main.js",
-      "source": "llm",
-      "id": "F075"
+      "id": "F042",
+      "locations": [
+        {
+          "file": "js/config.js",
+          "line": 7,
+          "snippet": "rafraichissementScores: 2000,"
+        },
+        {
+          "file": "js/main.js",
+          "line": 105,
+          "snippet": "setInterval(rafraichirScores, CONFIG.rafraichissementScores);"
+        }
+      ]
     },
     {
       "rule_id": "GREEN-11",
       "severity": "majeure",
       "line": 34,
       "snippet": "return fetch(CONFIG.apiUrl + \"/actualites\")",
-      "description": "Dans chargerActualites, le même endpoint /actualites est appelé une fois par catégorie de CONFIG.categories puis filtré côté client, ce qui répète la même requête.",
-      "fix": "Faire un seul fetch de /actualites dans chargerActualites puis filtrer/grouper par catégorie localement.",
+      "description": "chargerActualites() refait le même appel GET /actualites une fois par catégorie de CONFIG.categories, puis filtre côté client, ce qui multiplie les requêtes identiques.",
+      "fix": "Faire un seul fetch de /actualites dans chargerActualites() puis grouper/filtrer par catégorie localement.",
       "axis": "green",
       "file": "js/main.js",
       "source": "llm",
-      "id": "F076"
-    },
-    {
-      "rule_id": "GREEN-05",
-      "severity": "majeure",
-      "line": 67,
-      "snippet": "$(\"#carrousel-contenu\").html(",
-      "description": "jQuery est utilisé uniquement dans afficherCarrousel pour un simple .html(), alors que le reste du fichier utilise le DOM natif.",
-      "fix": "Utiliser document.getElementById(\"carrousel-contenu\").innerHTML (ou mieux, createElement) et retirer jQuery.",
-      "axis": "green",
-      "file": "js/main.js",
-      "source": "llm",
-      "id": "F077"
-    },
-    {
-      "rule_id": "GREEN-12",
-      "severity": "majeure",
-      "line": 105,
-      "snippet": "setInterval(rafraichirScores, CONFIG.rafraichissementScores);",
-      "description": "rafraichirScores est rappelée par polling via setInterval + fetch, sans pause quand l'onglet est caché, alors qu'un flux SSE/WebSocket serait plus sobre.",
-      "fix": "Utiliser Server-Sent Events/WebSocket pour les scores, ou au moins suspendre le polling quand document.hidden est vrai.",
-      "axis": "green",
-      "file": "js/main.js",
-      "source": "llm",
-      "id": "F078"
-    },
-    {
-      "rule_id": "GREEN-16",
-      "severity": "majeure",
-      "line": 17,
-      "snippet": "add_header Cache-Control \"no-store\";",
-      "description": "Le `location /img/` interdit tout cache avec `no-store`, alors que les images très lourdes sont retéléchargées à chaque visite.",
-      "fix": "Utiliser `add_header Cache-Control \"public, max-age=31536000, immutable\";` ou `expires 1y;` pour `/img/`.",
-      "axis": "green",
-      "file": "nginx.conf",
-      "source": "llm",
-      "id": "F079"
-    },
-    {
-      "rule_id": "GREEN-05",
-      "severity": "majeure",
-      "line": 10,
-      "snippet": "\"jquery\": \"3.4.1\"",
-      "description": "La dépendance `jquery` (environ 85 Ko minifiée) est chargée en entier, alors que les usages d'un site vitrine (sélecteurs, évènements) sont couverts par le DOM natif.",
-      "fix": "Remplacer les appels `$()` par `querySelector`/`addEventListener` puis retirer `jquery`, et `bootstrap` 3 qui en dépend, si seul le CSS est utilisé.",
-      "axis": "green",
-      "file": "package.json",
-      "source": "llm",
-      "id": "F080"
-    },
-    {
-      "rule_id": "GREEN-05",
-      "severity": "majeure",
-      "line": 11,
-      "snippet": "\"lodash\": \"4.17.15\"",
-      "description": "La dépendance `lodash` (bibliothèque complète, environ 70 Ko minifiée) est embarquée alors qu'un site vitrine statique n'en utilise normalement que quelques fonctions.",
-      "fix": "Remplacer les appels `_.xxx` par du JavaScript natif, ou n'importer que les fonctions utilisées (`lodash-es` ou `lodash.xxx`), puis retirer `lodash` de `dependencies`.",
-      "axis": "green",
-      "file": "package.json",
-      "source": "llm",
-      "id": "F081"
-    },
-    {
-      "rule_id": "GREEN-05",
-      "severity": "majeure",
-      "line": 12,
-      "snippet": "\"moment\": \"2.29.1\"",
-      "description": "La dépendance `moment` est lourde (locales incluses, environ 70 Ko minifiée), est en mode maintenance et n'est probablement utilisée que pour du formatage de dates simple.",
-      "fix": "Remplacer `moment` par `Intl.DateTimeFormat`/`Date` natifs, ou par `dayjs` (environ 2 Ko) si une bibliothèque est nécessaire.",
-      "axis": "green",
-      "file": "package.json",
-      "source": "llm",
-      "id": "F082"
+      "id": "F043"
     },
     {
       "rule_id": "GREEN-08",
@@ -999,70 +1091,73 @@
       "file": "contact.html",
       "line": 7,
       "snippet": "<link rel=\"stylesheet\" href=\"https://fonts.googleapis.com/css2?family=Montserrat:wght@100..900&family=Open+Sans:wght@300..800&family=Bebas+Neue&family=Pacifico&",
-      "description": "Police chargée depuis Google Fonts (requêtes tierces, RGPD).",
-      "fix": "Auto-héberger en WOFF2 sous-ensemblé ou utiliser une police système.",
+      "description": "Toutes les pages (index, contact, galerie, inscription) chargent leurs polices depuis Google Fonts, ce qui ajoute des requêtes tierces et pose un problème RGPD.",
+      "fix": "Auto-héberger les polices en WOFF2, sous-ensemble latin et graisses réellement utilisées, ou passer à une pile de polices système.",
       "source": "scanner",
-      "id": "F083"
+      "id": "F044",
+      "locations": [
+        {
+          "file": "contact.html",
+          "line": 7,
+          "snippet": "<link rel=\"stylesheet\" href=\"https://fonts.googleapis.com/css2?family=Montserrat:wght@100..900&family=Open+Sans:wght@300..800&family=Bebas+Neue&family=Pacifico&"
+        },
+        {
+          "file": "galerie.html",
+          "line": 7,
+          "snippet": "<link rel=\"stylesheet\" href=\"https://fonts.googleapis.com/css2?family=Montserrat:wght@100..900&family=Open+Sans:wght@300..800&family=Bebas+Neue&family=Pacifico&"
+        },
+        {
+          "file": "index.html",
+          "line": 7,
+          "snippet": "<link rel=\"preconnect\" href=\"https://fonts.googleapis.com\">"
+        },
+        {
+          "file": "index.html",
+          "line": 8,
+          "snippet": "<link rel=\"stylesheet\" href=\"https://fonts.googleapis.com/css2?family=Montserrat:wght@100..900&family=Open+Sans:wght@300..800&family=Bebas+Neue&family=Pacifico&"
+        },
+        {
+          "file": "inscription.html",
+          "line": 7,
+          "snippet": "<link rel=\"stylesheet\" href=\"https://fonts.googleapis.com/css2?family=Montserrat:wght@100..900&family=Open+Sans:wght@300..800&family=Bebas+Neue&family=Pacifico&"
+        }
+      ]
     },
     {
-      "rule_id": "GREEN-03",
-      "severity": "mineure",
-      "line": 12,
-      "snippet": "<img src=\"img/logo.png\" alt=\"Club Omnisport des Tilleuls, accueil\" class=\"logo\">",
-      "description": "L'image `.logo` n'a ni attributs `width`/`height`, ce qui provoque un décalage de mise en page au chargement.",
-      "fix": "Ajouter `width` et `height` correspondant à la taille d'affichage du logo.",
-      "axis": "green",
-      "file": "contact.html",
-      "source": "llm",
-      "id": "F084"
-    },
-    {
-      "rule_id": "GREEN-02",
-      "severity": "mineure",
-      "line": 12,
-      "snippet": "src=\"img/logo.png\"",
-      "description": "Le logo est servi en PNG alors qu'un format SVG ou WebP serait bien plus léger pour un logo.",
-      "fix": "Convertir `img/logo.png` en SVG (ou WebP/AVIF) et mettre à jour le `src`.",
-      "axis": "green",
-      "file": "contact.html",
-      "source": "llm",
-      "id": "F085"
-    },
-    {
-      "rule_id": "GREEN-03",
+      "rule_id": "LEARNED-50",
       "severity": "mineure",
       "line": 32,
       "snippet": "<iframe class=\"carte\"",
-      "description": "L'iframe Google Maps est chargée immédiatement alors qu'elle est sous la ligne de flottaison, sans `loading=\"lazy\"`, ce qui déclenche de nombreuses requêtes tierces dès l'ouverture.",
-      "fix": "Ajouter `loading=\"lazy\"` à l'iframe `.carte` (ou la remplacer par une image statique cliquable vers la carte).",
+      "description": "L'iframe Google Maps (iframe.carte) est chargée immédiatement au chargement de la page alors qu'elle se trouve sous le bloc coordonnées, hors de l'écran initial, et télécharge ainsi le SDK et les tuiles de carte pour rien si le visiteur ne défile pas.",
+      "fix": "Ajouter loading=\"lazy\" sur l'iframe.carte (ou ne l'injecter qu'au clic ou via IntersectionObserver).",
       "axis": "green",
       "file": "contact.html",
       "source": "llm",
-      "id": "F086"
+      "id": "F045"
     },
     {
       "rule_id": "GREEN-08",
-      "axis": "green",
       "severity": "mineure",
-      "file": "galerie.html",
-      "line": 7,
-      "snippet": "<link rel=\"stylesheet\" href=\"https://fonts.googleapis.com/css2?family=Montserrat:wght@100..900&family=Open+Sans:wght@300..800&family=Bebas+Neue&family=Pacifico&",
-      "description": "Police chargée depuis Google Fonts (requêtes tierces, RGPD).",
-      "fix": "Auto-héberger en WOFF2 sous-ensemblé ou utiliser une police système.",
-      "source": "scanner",
-      "id": "F087"
+      "line": 30,
+      "snippet": "font-family: \"Bebas Neue\", sans-serif;",
+      "description": "Le CSS s'appuie sur quatre familles de polices distinctes (Open Sans, Montserrat, Bebas Neue, Pacifico), dont Bebas Neue qui ne sert que pour `h5`, ce qui multiplie les téléchargements de polices.",
+      "fix": "Réduire à une ou deux familles (par exemple supprimer Bebas Neue et Pacifico au profit de Montserrat). Charger le reste avec `font-display: swap` et un sous-ensemble latin.",
+      "axis": "green",
+      "file": "css/style.css",
+      "source": "llm",
+      "id": "F046"
     },
     {
       "rule_id": "GREEN-03",
       "severity": "mineure",
       "line": 28,
       "snippet": "<img src=\"img/galerie-1.png\">",
-      "description": "Les quatre images de la galerie (lignes 28 à 31) n'ont ni `width`/`height` ni `loading=\"lazy\"` alors que les dernières sont sous la ligne de flottaison, donc toutes sont téléchargées immédiatement.",
-      "fix": "Ajouter `width`, `height` et `loading=\"lazy\"` sur les `<img>` de `.galerie` (au moins galerie-2 à galerie-4).",
+      "description": "Les quatre images de la galerie (lignes 28 à 31) sont sous la ligne de flottaison, sans `loading=\"lazy\"` ni `width`/`height`, donc toutes chargées d'emblée et sans réservation d'espace.",
+      "fix": "Ajouter `loading=\"lazy\"`, `width`, `height` (et un `alt`) sur chaque `<img>` de la div `.galerie`.",
       "axis": "green",
       "file": "galerie.html",
       "source": "llm",
-      "id": "F088"
+      "id": "F047"
     },
     {
       "rule_id": "GREEN-01",
@@ -1071,130 +1166,135 @@
       "file": "img/logo.png",
       "line": null,
       "snippet": "",
-      "description": "Image de 0.9 Mo en PNG.",
-      "fix": "Redimensionner à la taille d'affichage et convertir en WebP/AVIF (viser < 200 Ko).",
-      "source": "scanner",
-      "id": "F089"
+      "description": "Le logo img/logo.png pèse environ 0,9 Mo, alors que `.logo` (css/style.css:46) l'affiche à 56 px de haut dans index.html:18, sans width ni height.",
+      "fix": "Remplacer le logo par un SVG, ou un PNG/WebP redimensionné à 112 px de haut (2x), de quelques Ko, et lui donner des attributs width et height.",
+      "source": "llm+scanner",
+      "id": "F048",
+      "locations": [
+        {
+          "file": "img/logo.png",
+          "line": null,
+          "snippet": ""
+        },
+        {
+          "file": "css/style.css",
+          "line": 46,
+          "snippet": "height: 56px;"
+        },
+        {
+          "file": "index.html",
+          "line": 18,
+          "snippet": "<img src=\"img/logo.png\" class=\"logo\">"
+        }
+      ]
     },
     {
-      "rule_id": "GREEN-08",
-      "axis": "green",
+      "rule_id": "GREEN-10",
       "severity": "mineure",
-      "file": "index.html",
-      "line": 7,
-      "snippet": "<link rel=\"preconnect\" href=\"https://fonts.googleapis.com\">",
-      "description": "Police chargée depuis Google Fonts (requêtes tierces, RGPD).",
-      "fix": "Auto-héberger en WOFF2 sous-ensemblé ou utiliser une police système.",
-      "source": "scanner",
-      "id": "F090"
-    },
-    {
-      "rule_id": "GREEN-08",
-      "axis": "green",
-      "severity": "mineure",
-      "file": "index.html",
-      "line": 8,
-      "snippet": "<link rel=\"stylesheet\" href=\"https://fonts.googleapis.com/css2?family=Montserrat:wght@100..900&family=Open+Sans:wght@300..800&family=Bebas+Neue&family=Pacifico&",
-      "description": "Police chargée depuis Google Fonts (requêtes tierces, RGPD).",
-      "fix": "Auto-héberger en WOFF2 sous-ensemblé ou utiliser une police système.",
-      "source": "scanner",
-      "id": "F091"
-    },
-    {
-      "rule_id": "GREEN-03",
-      "severity": "mineure",
-      "line": 18,
-      "snippet": "<img src=\"img/logo.png\" class=\"logo\">",
-      "description": "L'image du logo n'a ni `width`/`height` ni `alt`, ce qui provoque des décalages de mise en page et empêche la réservation d'espace.",
-      "fix": "Ajouter `width` et `height` à l'`<img>` du logo et utiliser un format SVG ou WebP.",
+      "line": 9,
+      "snippet": "<link rel=\"stylesheet\" href=\"https://cdnjs.cloudflare.com/ajax/libs/twitter-bootstrap/3.3.7/css/bootstrap.css\">",
+      "description": "Bootstrap CSS et les scripts jquery/bootstrap/lodash/moment sont chargés en versions non minifiées (.css/.js sans .min).",
+      "fix": "Utiliser les versions .min (bootstrap.min.css, jquery.min.js, etc.) ou supprimer ces dépendances.",
       "axis": "green",
       "file": "index.html",
       "source": "llm",
-      "id": "F092"
+      "id": "F049"
+    },
+    {
+      "severity": "mineure",
+      "file": "index.html",
+      "line": 42,
+      "snippet": "<form id=\"recherche\" class=\"recherche\" role=\"search\">",
+      "description": "Le formulaire de recherche n'a ni action ni gestionnaire submit qui bloque l'envoi. Pourtant, le filtrage est fait en JS à partir de `?q=` (afficherRecherche). Chaque recherche recharge donc toute la page : vidéo 4K, logo de 878 Ko servi en no-store, 4 bibliothèques CDN et 5 appels GET /actualites, simplement pour filtrer une liste déjà en mémoire.",
+      "fix": "Intercepter l'événement submit (preventDefault), filtrer le tableau `actualites` déjà chargé et mettre à jour l'URL avec history.replaceState.",
+      "rule_id": "GREEN-11",
+      "axis": "green",
+      "source": "critic",
+      "id": "F050"
     },
     {
       "rule_id": "LEARNED-07",
       "severity": "mineure",
       "line": 97,
       "snippet": "<script src=\"js/ancien-carrousel.js\"></script>",
-      "description": "Le script ancien-carrousel.js est chargé alors que la page utilise `carrouselPrecedent`/`carrouselSuivant` probablement fournis par main.js, ce qui en fait vraisemblablement du code mort chargé inutilement.",
-      "fix": "Vérifier que les symboles de ancien-carrousel.js ne sont pas utilisés par la page ou main.js puis retirer cette balise `<script>` et supprimer le fichier.",
+      "description": "Le script ancien-carrousel.js est chargé sur la page d'accueil alors que son nom indique un ancien carrousel, probablement redondant avec le carrousel géré par main.js (carrouselPrecedent/carrouselSuivant).",
+      "fix": "Vérifier que les symboles de ancien-carrousel.js sont utilisés par la page ou main.js, sinon retirer cette balise script.",
       "axis": "green",
       "file": "index.html",
       "source": "llm",
-      "id": "F093"
+      "id": "F051"
     },
     {
-      "rule_id": "GREEN-08",
-      "axis": "green",
+      "rule_id": "OTHER",
       "severity": "mineure",
-      "file": "inscription.html",
-      "line": 7,
-      "snippet": "<link rel=\"stylesheet\" href=\"https://fonts.googleapis.com/css2?family=Montserrat:wght@100..900&family=Open+Sans:wght@300..800&family=Bebas+Neue&family=Pacifico&",
-      "description": "Police chargée depuis Google Fonts (requêtes tierces, RGPD).",
-      "fix": "Auto-héberger en WOFF2 sous-ensemblé ou utiliser une police système.",
-      "source": "scanner",
-      "id": "F094"
-    },
-    {
-      "rule_id": "GREEN-10",
-      "severity": "mineure",
-      "line": 10,
-      "snippet": "jquery/3.4.1/jquery.js",
-      "description": "jQuery, moment-with-locales et bootstrap sont servis dans leur version non minifiée (`.js`/`.css` au lieu de `.min.js`/`.min.css`), ce qui alourdit inutilement les transferts.",
-      "fix": "Utiliser les versions `.min` (`jquery.min.js`, `moment-with-locales.min.js`, `bootstrap.min.css`) si elles sont conservées.",
+      "line": 23,
+      "snippet": "console.log(\"Inscription :\", Object.fromEntries(donnees));",
+      "description": "Un `console.log` de débogage reste en production et sérialise tout le formulaire (`Object.fromEntries(donnees)`) à chaque soumission.",
+      "fix": "Supprimer ce `console.log` du gestionnaire de soumission.",
       "axis": "green",
-      "file": "inscription.html",
+      "file": "js/inscription.js",
       "source": "llm",
-      "id": "F095"
+      "id": "F052"
     },
     {
-      "rule_id": "GREEN-02",
       "severity": "mineure",
-      "line": 15,
-      "snippet": "<img src=\"img/logo.png\" alt=\"Club Omnisport des Tilleuls, accueil\" class=\"logo\">",
-      "description": "Le logo est un PNG, format peu adapté à un logo qui conviendrait mieux en SVG ou WebP.",
-      "fix": "Convertir `img/logo.png` en SVG (ou WebP/AVIF) et ajouter `width`/`height` à la balise `<img>`.",
+      "file": "js/main.js",
+      "line": 51,
+      "snippet": "_.sortBy(actualites, \"date\").reverse().forEach",
+      "description": "Toutes les actualités renvoyées par l'API sont rendues dans le DOM sans limite ni pagination, alors que le endpoint /actualites renvoie déjà la totalité des actualités, et cela cinq fois.",
+      "fix": "Appeler l'API avec un paramètre de limite ou de pagination (par ex. les 10 dernières) et ajouter un bouton « voir plus ».",
+      "rule_id": "GREEN-15",
       "axis": "green",
-      "file": "inscription.html",
-      "source": "llm",
-      "id": "F096"
+      "source": "critic",
+      "id": "F053"
     },
     {
       "rule_id": "GREEN-14",
       "severity": "mineure",
       "line": 96,
       "snippet": "window.addEventListener(\"scroll\", function () {",
-      "description": "Le handler de scroll interroge le DOM (querySelectorAll) et lit getBoundingClientRect pour chaque carte à chaque évènement de défilement, sans throttling, ce qui provoque des reflows répétés.",
-      "fix": "Remplacer par un IntersectionObserver sur les .section-carte, ou au minimum mettre en cache la liste et throttler via requestAnimationFrame.",
+      "description": "Le handler de scroll refait querySelectorAll et getBoundingClientRect sur toutes les .section-carte à chaque événement, sans throttle, ce qui force des recalculs de layout.",
+      "fix": "Utiliser un IntersectionObserver sur les .section-carte au lieu d'un écouteur scroll.",
       "axis": "green",
       "file": "js/main.js",
       "source": "llm",
-      "id": "F097"
+      "id": "F054"
+    },
+    {
+      "rule_id": "GREEN-16",
+      "severity": "mineure",
+      "line": 17,
+      "snippet": "add_header Cache-Control \"no-store\";",
+      "description": "Le bloc `location /img/` impose `no-store` : les images (plusieurs Mo de PNG) sont retéléchargées à chaque visite sans aucun cache navigateur.",
+      "fix": "Remplacer par `add_header Cache-Control \"public, max-age=31536000, immutable\";` ou au moins `expires 30d;` pour `/img/`.",
+      "axis": "green",
+      "file": "nginx.conf",
+      "source": "llm",
+      "id": "F055"
     },
     {
       "rule_id": "GREEN-16",
       "severity": "mineure",
       "line": 20,
       "snippet": "gzip off;",
-      "description": "La compression gzip est explicitement désactivée, donc HTML, CSS et JS sont servis non compressés.",
-      "fix": "Remplacer `gzip off;` par `gzip on;` avec `gzip_types text/css application/javascript image/svg+xml` (ou activer brotli).",
+      "description": "La compression gzip est explicitement désactivée, donc le HTML, CSS et JS sont servis non compressés à chaque requête.",
+      "fix": "Remplacer `gzip off;` par `gzip on;` avec `gzip_types text/css application/javascript image/svg+xml application/json;` (ou activer brotli).",
       "axis": "green",
       "file": "nginx.conf",
       "source": "llm",
-      "id": "F098"
+      "id": "F056"
     },
     {
-      "axis": "green",
       "severity": "mineure",
       "file": "package.json",
-      "line": 9,
-      "snippet": "\"bootstrap\": \"3.3.7\",",
-      "description": "bootstrap, jquery, lodash et moment sont déclarés en dépendances npm, mais aucune page ne les importe depuis node_modules : tout est chargé depuis cdnjs. Les dépendances npm sont donc mortes et en double avec le CDN.",
-      "fix": "Choisir une seule source : soit bundler depuis node_modules, soit supprimer ces dépendances de package.json.",
-      "rule_id": "GREEN-06",
+      "line": 8,
+      "snippet": "\"dependencies\": {",
+      "description": "bootstrap, jquery, lodash et moment sont déclarés en dépendances, mais les pages les chargent depuis cdnjs et aucun bundler ni import ne les lit dans node_modules. `npm install` télécharge donc environ 10 Mo de paquets inutiles.",
+      "fix": "Retirer ces dépendances du manifeste, ou les servir localement depuis un bundle minifié au lieu du CDN.",
+      "rule_id": "LEARNED-09",
+      "axis": "green",
       "source": "critic",
-      "id": "F099"
+      "id": "F057"
     }
   ]
 }
