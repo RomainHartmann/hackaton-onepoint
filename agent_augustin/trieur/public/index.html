@@ -36,7 +36,10 @@
       <div><dt>Source</dt><dd id="roots">~/code · ~/TEK</dd></div>
       <div><dt>Projets</dt><dd id="counter">— / —</dd></div>
       <div><dt>Agent</dt><dd>Claude Code · Sonnet</dd></div>
-      <div><button id="sound" class="ghost sound" type="button" aria-pressed="true">Son : activé</button></div>
+      <div class="toggles">
+        <button id="sound" class="ghost sound" type="button" aria-pressed="true">Son : activé</button>
+        <button id="motion" class="ghost sound" type="button" aria-pressed="true">Animations : activées</button>
+      </div>
     </dl>
   </header>
 
@@ -104,13 +107,15 @@
       </div>
     </div>
     <ol id="axes" class="axes" aria-label="Scores par axe"></ol>
-    <div id="top-block" class="top-findings">
-      <p class="label">Priorités</p>
-      <ol id="top-list"></ol>
-    </div>
     <div class="results-actions">
       <button id="results-report" class="primary">Lire le rapport complet</button>
     </div>
+    <section id="top-block" class="top-findings" aria-labelledby="findings-title">
+      <h3 id="findings-title" class="label">Constats, du plus grave au plus léger</h3>
+      <p id="findings-help" class="help">Pour chaque constat : ouvrir une issue GitHub préremplie (tu la relis avant de l'envoyer),
+        ou lancer un agent qui le corrige sur une nouvelle branche du projet, sans rien pousser.</p>
+      <ol id="top-list"></ol>
+    </section>
   </section>
 
   <p id="error" class="error" role="alert" hidden></p>

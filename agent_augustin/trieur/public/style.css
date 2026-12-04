@@ -10,12 +10,14 @@
   --bg: #f3efe7;
   --accent: #c2410c;
   --on-accent: #fff;
-  /* Une couleur par axe, prises dans les onglets : bleu, rouge, vert du trieur. */
-  --axis-a11y: #2563c9;
-  --axis-security: #c8322a;
-  --axis-green: #2f7d3a;
+  /* Une couleur par axe, prises dans les onglets : bleu, rouge, vert du trieur,
+     foncées pour atteindre 7:1 sur le papier et avec le blanc (WCAG AAA, 1.4.6). */
+  --axis-a11y: #1d4d9c;
+  --axis-security: #95251f;
+  --axis-green: #225a2a;
   /* 78 % d'encre : ≥ 4.5:1 sur --bg pour toutes les teintes d'onglet (55 % tombait vers 2.5:1). */
-  --ink-soft: color-mix(in srgb, var(--ink) 72%, var(--bg));
+  /* 80 % d'encre : 8.5:1 sur le papier (AAA ≥ 7:1 ; 72 % plafonnait à 6.5:1). */
+  --ink-soft: color-mix(in srgb, var(--ink) 80%, var(--bg));
   --ink-faint: color-mix(in srgb, var(--ink) 18%, var(--bg));
   --on-ink: #fff;
   --mono: 'Plex', ui-monospace, 'SF Mono', Menlo, monospace;
@@ -210,10 +212,10 @@ body.is-auditing .side { background: color-mix(in srgb, var(--bg) 70%, transpare
 body.is-auditing .display { color: #fff; text-shadow: 0 0 24px var(--accent-glow, transparent); }
 
 /* Couleur de la note : du vert vif (A) au rouge foncé (E), en passant par le jaune et l'orange. */
-.grade[data-grade="A"] { color: #0fa34a; text-shadow: 0 0 32px rgba(34, 197, 94, .45); }
-.grade[data-grade="B"] { color: #5f9a0c; }
-.grade[data-grade="C"] { color: #c27c00; }
-.grade[data-grade="D"] { color: #d1520c; }
+.grade[data-grade="A"] { color: #0b7b38; text-shadow: 0 0 32px rgba(34, 197, 94, .55); }
+.grade[data-grade="B"] { color: #497709; }
+.grade[data-grade="C"] { color: #945f00; }
+.grade[data-grade="D"] { color: #b6480a; }
 .grade[data-grade="E"] { color: #8f1616; }
 
 /* Battement de cœur pendant l'audit : --beat (0..1) est écrit par main.js à chaque image. */
@@ -230,3 +232,27 @@ body.is-auditing .corner { animation: none; scale: calc(1 + var(--beat, 0) * .8)
 
 /* Bouton son discret dans l'en-tête (cible tactile de 44 px conservée). */
 .meta button.sound { min-height: 44px; padding: 0 10px; border-color: var(--ink-faint); background: transparent; }
+
+/* ---------- Accessibilité AAA ----------
+   Couleurs de note : ≥ 4.5:1 (texte de grande taille, 1.4.6). Focus très visible (2.4.13) : 3 px, contraste fort. */
+button:focus-visible, a:focus-visible, select:focus-visible, .md:focus-visible, .results:focus-visible {
+  outline: 3px solid var(--ink); outline-offset: 3px; box-shadow: 0 0 0 6px var(--bg);
+}
+/* Liens d'action (issue GitHub) : même cible tactile que les boutons (2.5.5, 44 × 44 px). */
+a.button {
+  display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border: 1px solid var(--ink);
+  color: var(--ink); text-decoration: none; font: inherit; letter-spacing: inherit; text-transform: inherit;
+}
+a.button:hover { background: var(--ink); color: var(--bg); }
+/* Présentation visuelle (1.4.8) : lignes ≤ 80 caractères, interligne 1.5 minimum, pas de justification. */
+.md p, .md li, .top-findings p, .help { max-width: 80ch; line-height: 1.6; text-align: left; }
+.help { text-transform: none; letter-spacing: 0; font-size: 12px; color: var(--ink-soft); }
+.top-findings h3 { font: 700 var(--t-small) var(--mono); letter-spacing: var(--track); }
+.top-findings li { display: grid; gap: 6px; }
+.finding-head { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: baseline; flex-basis: auto !important; }
+.finding-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.fix-status { text-transform: none; letter-spacing: 0; font-size: 12px; }
+.fix-status:empty { display: none; }
+/* Animations désactivables depuis la page (2.3.3), en plus de prefers-reduced-motion. */
+html.no-motion *, html.no-motion *::before, html.no-motion *::after { animation: none !important; transition: none !important; }
+.toggles { display: flex; gap: 6px; justify-content: flex-end; flex-wrap: wrap; }
