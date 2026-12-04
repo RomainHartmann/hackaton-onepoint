@@ -352,6 +352,7 @@ function liveLine(line) {
 }
 
 // ---------- Audit ----------
+let progTicker = 0;   // animation du pourcentage, arrêtée dans settle() quelle que soit l'issue
 async function runAudit() {
   const p = projects[active];
   running = true;
@@ -364,13 +365,31 @@ async function runAudit() {
   document.body.classList.add('is-auditing');
   // Progression lue dans le journal de l'agent : « N fichiers, J appels LLM » puis une ligne par fichier × axe.
   let calls = 0, checked = 0;
-  const setProgress = (p) => {
-    $('name').textContent = `${String(Math.round(p * 100)).padStart(2, '0')}%`;
+  // Pourcentage fluide : le journal n'arrive que par à-coups (un appel LLM toutes les quelques secondes). Entre deux
+  // lignes, le compteur avance linéairement vers le jalon suivant, au rythme moyen des appels déjà faits, sans jamais
+  // l'atteindre (95 %) ni reculer ; une ligne arrivée en avance le fait rattraper en douceur.
+  const prog = { shown: 0, base: 0, next: 0.03, since: performance.now(), dur: 20000, first: 0, pct: -1 };
+  const render = (v) => {
+    const pct = Math.floor(v * 100);
+    if (pct === prog.pct) return;
+    prog.pct = pct;
+    $('name').textContent = `${String(pct).padStart(2, '0')}%`;
     fitName();
-    fx?.progress(p);
-    sound.progress(p);
+    fx?.progress(v);
+    sound.progress(v);
   };
-  setProgress(0);
+  const step = (base, next, dur) => { Object.assign(prog, { base, next, dur: Math.max(300, dur), since: performance.now() }); };
+  clearInterval(progTicker);
+  progTicker = setInterval(() => {
+    const k = Math.min(0.95, (performance.now() - prog.since) / prog.dur);
+    const creep = prog.base + (prog.next - prog.base) * k;
+    const target = Math.max(prog.base, creep);
+    prog.shown = Math.max(prog.shown, prog.shown + (target - prog.shown) * 0.2);
+    render(prog.shown);
+  }, 50);
+  const perCall = () => (checked ? (performance.now() - prog.first) / checked : 6000);
+  const setProgress = (v) => { clearInterval(progTicker); prog.shown = v; render(v); };   // valeur finale (fin, échec)
+  render(0);
   sound.start();
   // Bâtiment de fin préchargé pendant l'audit : la transition vers le rapport est immédiate.
   import('./building.js').then((m) => m.preloadBuilding()).catch(() => {});
@@ -408,15 +427,23 @@ async function runAudit() {
         if (liveLine(data)) continue;
         log(data);
         const total = data.match(/(\d+) appels LLM/);
-        if (total) calls = Number(total[1]);
-        else if (/\[(a11y|security|green)\] \d+\/\d+ vérifiés$/.test(data) && calls) {
+        if (total) {
+          calls = Number(total[1]);
+          prog.first = performance.now();
+          // Les appels partent par lots parallèles : le premier résultat arrive après ~un appel complet.
+          step(0.03, 0.03 + 0.87 / calls, perCall());
+        } else if (/\[(a11y|security|green)\] \d+\/\d+ vérifiés$/.test(data) && calls) {
           checked++;
           if (post?.on) post.shock();
           sound.blip(checked / calls);
           $('status').textContent = data.trim().replace(/ \d+\/\d+ vérifiés$/, '');
-          // Les appels par fichier font 90 % ; cohérence et consolidation se partagent la fin.
-          setProgress(Math.min(0.9, (checked / calls) * 0.9));
-        } else if (/cohérence|consolidation/.test(data)) setProgress(/consolidation/.test(data) ? 0.98 : 0.94);
+          // Les appels par fichier vont de 3 à 90 % ; cohérence et consolidation se partagent la fin.
+          const at = 0.03 + 0.87 * Math.min(1, checked / calls);
+          if (checked < calls) step(at, 0.03 + 0.87 * (checked + 1) / calls, perCall());
+          else step(0.9, 0.97, Math.max(4000, (performance.now() - prog.first) * 0.15));
+        } else if (/cohérence|consolidation/.test(data)) {
+          if (/consolidation/.test(data)) step(0.97, 0.99, 3000); else step(0.93, 0.97, Math.max(3000, perCall() * 2));
+        }
       }
       if (ev === 'tick') {
         const s = Math.round(data.elapsed / 1000);
@@ -445,6 +472,7 @@ function finish(ok, reason = '') {
 
 function settle(ok, reason) {
   running = false;
+  clearInterval(progTicker);
   sound.stop();   // sécurité : la nappe ne doit jamais survivre à l'audit (animations coupées, erreur…)
   document.body.classList.remove('is-auditing');
   $('live').hidden = true;
