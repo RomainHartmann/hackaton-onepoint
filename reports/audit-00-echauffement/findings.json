@@ -2,10 +2,98 @@
   "repo": "audit-00-echauffement",
   "stats": {
     "files": 9,
-    "llm_calls": 7,
+    "llm_calls": 8,
+    "llm_failed": 0,
     "dropped_unverified": 0,
-    "critic_removed": 5,
-    "critic_added": 2
+    "regex_hints": 9,
+    "discarded": [
+      {
+        "line": 40,
+        "rule": "click-on-non-interactive",
+        "reason": "Retenu comme vrai constat (A11Y-07), pas écarté.",
+        "file": "index.html",
+        "axis": "a11y"
+      },
+      {
+        "line": 49,
+        "rule": "form-field-no-label",
+        "reason": "Retenu comme vrai constat (A11Y-02), pas écarté.",
+        "file": "index.html",
+        "axis": "a11y"
+      },
+      {
+        "line": 24,
+        "rule": "heading-skip",
+        "reason": "Retenu comme vrai constat (A11Y-06), pas écarté.",
+        "file": "index.html",
+        "axis": "a11y"
+      },
+      {
+        "line": 13,
+        "rule": "GREEN-03",
+        "reason": "Le logo est dans le header, au-dessus de la ligne de flottaison : le lazy-loading n'est pas souhaitable ; son poids est déjà couvert par le scanner.",
+        "file": "index.html",
+        "axis": "green"
+      },
+      {
+        "line": 13,
+        "rule": "xss-sink",
+        "reason": "Retenu comme constat SEC-06 : l'entrée vient de l'URL.",
+        "file": "script.js",
+        "axis": "security"
+      },
+      {
+        "line": 31,
+        "rule": "jQuery .text()",
+        "reason": "`.text()` échappe le contenu, donc pas de XSS.",
+        "file": "script.js",
+        "axis": "security"
+      },
+      {
+        "line": 41,
+        "rule": "SEC-15/clé API",
+        "reason": "La clé en dur est déjà signalée par le scanner, et l'URL est en HTTPS.",
+        "file": "script.js",
+        "axis": "security"
+      },
+      {
+        "line": 59,
+        "rule": "polling",
+        "reason": "Piste retenue : vrai polling à 1 s, signalé en GREEN-12.",
+        "file": "script.js",
+        "axis": "green"
+      },
+      {
+        "line": 64,
+        "reason": "Piste retenue comme constat A11Y-09 : aucun style de remplacement. Pas critique car les liens gardent leur focus par défaut.",
+        "rule": "outline-none",
+        "file": "style.css",
+        "axis": "a11y"
+      },
+      {
+        "line": 28,
+        "reason": "Piste confirmée : header sans background, le fond hérité est bien #fffaf2.",
+        "rule": "low-contrast-inherited-bg",
+        "file": "style.css",
+        "axis": "a11y"
+      },
+      {
+        "line": 78,
+        "reason": "Piste confirmée : footer sans background, le fond hérité est bien #fffaf2.",
+        "rule": "low-contrast-inherited-bg",
+        "file": "style.css",
+        "axis": "a11y"
+      }
+    ],
+    "consolidation": {
+      "groups": 5,
+      "severity_changes": 1
+    },
+    "critic_removed": 3,
+    "critic_added": 6,
+    "critic_moved": 1,
+    "seconds": 69.78622889518738,
+    "cost_usd": 0.7569614
   },
   "findings": [
     {
@@ -13,8 +101,8 @@
       "severity": "critique",
       "line": 40,
       "snippet": "<div class=\"bouton\" onclick=\"ouvrirCommande()\">Commander</div>",
-      "description": "Le div cliquable avec onclick=\"ouvrirCommande()\" n'a ni role, ni tabindex, ni gestion clavier : il est inaccessible au clavier et aux lecteurs d'écran.",
-      "fix": "Remplacer par <button type=\"button\" class=\"bouton\" onclick=\"ouvrirCommande()\">Commander</button>.",
+      "description": "Le <div class=\"bouton\"> déclenchant ouvrirCommande() n'est ni focusable ni activable au clavier, et n'a pas de rôle bouton ni d'aria-expanded/aria-controls pour le panneau #panneau-commande.",
+      "fix": "Remplacer le <div> par <button type=\"button\" aria-expanded=\"false\" aria-controls=\"panneau-commande\"> et mettre aria-expanded à jour dans ouvrirCommande().",
       "axis": "a11y",
       "file": "index.html",
       "source": "llm",
@@ -49,144 +137,108 @@
       "severity": "majeure",
       "line": 49,
       "snippet": "<input type=\"email\" name=\"email\" placeholder=\"Votre e-mail\">",
-      "description": "Le champ e-mail n'a ni <label for> ni aria-label, le placeholder seul sert de libellé.",
-      "fix": "Ajouter <label for=\"email\">Votre e-mail</label> et id=\"email\" sur l'input (ou un aria-label).",
+      "description": "Le champ e-mail de #form-newsletter n'a pour seul label que son placeholder, sans <label for> ni aria-label.",
+      "fix": "Ajouter un <label for=\"email\">Votre e-mail</label> avec id=\"email\" sur l'input (ou un aria-label).",
       "axis": "a11y",
       "file": "index.html",
       "source": "llm",
       "id": "F004"
     },
     {
-      "rule_id": "A11Y-03",
-      "severity": "majeure",
-      "line": 49,
-      "snippet": "placeholder=\"Votre e-mail\"",
-      "description": "Le placeholder est le seul libellé du champ e-mail et disparaît à la saisie.",
-      "fix": "Ajouter un <label> visible lié à l'input en conservant le placeholder en complément.",
-      "axis": "a11y",
-      "file": "index.html",
-      "source": "llm",
-      "id": "F005"
-    },
-    {
       "rule_id": "A11Y-12",
       "severity": "majeure",
       "line": 28,
       "snippet": "color: #c9bfb3;",
-      "description": "Le texte de `.slogan` (#c9bfb3) sur le fond #fffaf2 a un contraste d'environ 1,7:1, très inférieur au minimum de 4.5:1.",
-      "fix": "Assombrir la couleur de `.slogan` (par ex. #6b5a4a ou plus foncé) pour atteindre au moins 4.5:1 sur #fffaf2.",
+      "description": "Des textes gris très pâles sont posés sur le fond #fffaf2 sans fond propre : le `.slogan` (#c9bfb3, style.css:28, environ 1,74:1) et les `.mentions` du footer (#d8d0c6, style.css:78, environ 1,47:1). Les deux sont très en dessous de 4,5:1.",
+      "fix": "Assombrir ces couleurs pour atteindre au moins 4,5:1 sur #fffaf2, par exemple #6b5f52 ou plus foncé, et vérifier les deux règles avec un outil de contraste.",
       "axis": "a11y",
       "file": "style.css",
       "source": "llm",
-      "id": "F006"
+      "id": "F005",
+      "locations": [
+        {
+          "file": "style.css",
+          "line": 28,
+          "snippet": "color: #c9bfb3;"
+        },
+        {
+          "file": "style.css",
+          "line": 78,
+          "snippet": "color: #d8d0c6;"
+        }
+      ]
     },
     {
       "rule_id": "A11Y-09",
       "severity": "majeure",
       "line": 64,
       "snippet": "outline: none;",
-      "description": "La règle `input:focus, button:focus` supprime l'outline sans fournir de style de focus de remplacement, rendant le focus clavier invisible.",
-      "fix": "Retirer `outline: none` ou le remplacer par un indicateur visible, par ex. `outline: 3px solid #8b4513; outline-offset: 2px;` dans `input:focus, button:focus`.",
+      "description": "La règle `input:focus, button:focus` supprime l'outline sans aucun style de remplacement (ni border, ni box-shadow, ni background), donc le focus clavier est invisible sur les champs et boutons.",
+      "fix": "Supprimer `outline: none` ou ajouter un indicateur de remplacement, par ex. `input:focus-visible, button:focus-visible { outline: 3px solid #8b4513; outline-offset: 2px; }`.",
       "axis": "a11y",
       "file": "style.css",
       "source": "llm",
-      "id": "F007"
-    },
-    {
-      "rule_id": "A11Y-12",
-      "severity": "majeure",
-      "line": 78,
-      "snippet": "color: #d8d0c6;",
-      "description": "Le texte de `.mentions` (#d8d0c6, en petite taille 0.8rem) sur le fond #fffaf2 a un contraste d'environ 1,4:1, bien en dessous de 4.5:1.",
-      "fix": "Utiliser une couleur nettement plus foncée pour `.mentions` (par ex. #5e4e3e) afin d'atteindre au moins 4.5:1 sur #fffaf2.",
-      "axis": "a11y",
-      "file": "style.css",
-      "source": "llm",
-      "id": "F008"
+      "id": "F006"
     },
     {
       "rule_id": "A11Y-06",
       "severity": "mineure",
       "line": 24,
       "snippet": "<h4>Bienvenue</h4>",
-      "description": "Le h4 « Bienvenue » saute des niveaux (h1 → h4) sans h2 ni h3 intermédiaire.",
-      "fix": "Remplacer <h4> par <h2> pour respecter la hiérarchie des titres.",
+      "description": "Saut de niveau de titre : le <h4> « Bienvenue » suit directement le <h1>, sans h2/h3.",
+      "fix": "Remplacer le <h4> par un <h2> (et styler via CSS).",
       "axis": "a11y",
       "file": "index.html",
       "source": "llm",
-      "id": "F009"
+      "id": "F007"
     },
     {
       "rule_id": "LEARNED-01",
       "severity": "mineure",
       "line": 33,
       "snippet": "<p id=\"statut-ouverture\">Chargement…</p>",
-      "description": "Le paragraphe #statut-ouverture est mis à jour par JS après chargement sans role=\"status\" ni aria-live, le changement n'est pas annoncé.",
-      "fix": "Ajouter role=\"status\" (ou aria-live=\"polite\") sur #statut-ouverture.",
+      "description": "Le texte de #statut-ouverture est modifié par JS après chargement mais n'a ni role=\"status\" ni aria-live, donc le changement n'est pas annoncé.",
+      "fix": "Ajouter role=\"status\" (ou aria-live=\"polite\") sur le <p id=\"statut-ouverture\">.",
       "axis": "a11y",
       "file": "index.html",
       "source": "llm",
-      "id": "F010"
+      "id": "F008"
     },
     {
-      "rule_id": "LEARNED-02",
+      "rule_id": "LEARNED-03",
       "severity": "mineure",
-      "line": 40,
-      "snippet": "<div class=\"bouton\" onclick=\"ouvrirCommande()\">Commander</div>",
-      "description": "Le contrôle qui révèle #panneau-commande (hidden) n'a ni aria-expanded ni aria-controls.",
-      "fix": "Utiliser un <button> avec aria-controls=\"panneau-commande\" et aria-expanded mis à jour dans ouvrirCommande().",
-      "axis": "a11y",
-      "file": "index.html",
-      "source": "llm",
-      "id": "F011"
-    },
-    {
-      "axis": "a11y",
-      "severity": "mineure",
-      "file": "index.html",
       "line": 56,
       "snippet": "<div id=\"carte\"></div>",
-      "description": "La carte Google Maps injectée dans #carte n'a ni nom accessible (aria-label / title) ni alternative textuelle à côté (lien vers l'itinéraire, adresse dans la section). Pour un lecteur d'écran, c'est un bloc interactif opaque, et les utilisateurs au clavier tombent dans une zone de focus complexe sans explication.",
-      "fix": "Ajouter aria-label=\"Plan d'accès : 12 rue des Lilas, 75019 Paris\" (ou role=\"region\" avec un label) sur le conteneur, et placer juste avant l'adresse en texte ainsi qu'un lien vers l'itinéraire.",
-      "rule_id": "A11Y-14",
-      "source": "critic",
-      "id": "F012"
+      "description": "Le conteneur vide #carte, rempli par un script, n'a pas de nom accessible ni d'alternative textuelle (adresse ou lien) à côté.",
+      "fix": "Ajouter role=\"region\" et aria-label=\"Plan d'accès\" sur #carte, et un lien/adresse textuelle (12 rue des Lilas, 75019 Paris) dans la section #plan.",
+      "axis": "a11y",
+      "file": "index.html",
+      "source": "llm",
+      "id": "F009"
     },
     {
-      "rule_id": "SEC-01",
-      "axis": "security",
-      "severity": "critique",
+      "severity": "mineure",
       "file": "script.js",
-      "line": 1,
-      "snippet": "const MAPS_API_KEY = \"AIza***\";",
-      "description": "Clé Google API en dur dans le code.",
-      "fix": "Révoquer la valeur, la déplacer dans une variable d'environnement / un coffre.",
-      "source": "scanner",
-      "id": "F013"
+      "line": 29,
+      "snippet": ".then(function (r) { return r.json(); })",
+      "description": "rafraichirStatut() ne vérifie pas r.ok et n'a pas de .catch : si horaires.json est absent ou invalide, #statut-ouverture reste bloqué sur « Chargement… » sans aucun message d'erreur visible ou annoncé. En plus, le setInterval relance la requête chaque seconde, donc un éventuel message serait réécrit en boucle (WCAG 3.3.1 / 4.1.3).",
+      "fix": "Tester r.ok, ajouter un .catch qui écrit un message textuel explicite (« Horaires indisponibles ») dans une zone role=\"status\", arrêter l'intervalle en cas d'échec et espacer le rafraîchissement (par exemple toutes les minutes) en ne modifiant le texte que s'il change.",
+      "rule_id": "LEARNED-35",
+      "axis": "a11y",
+      "source": "critic",
+      "id": "F010"
     },
     {
       "rule_id": "SEC-06",
       "severity": "critique",
       "line": 13,
       "snippet": "document.getElementById(\"message-accueil\").innerHTML =",
-      "description": "Le paramètre d'URL `prenom` est injecté sans échappement via innerHTML (ligne 13-14), ce qui permet un XSS réfléchi par un lien piégé.",
-      "fix": "Remplacer innerHTML par textContent : `document.getElementById(\"message-accueil\").textContent = \"Bonjour \" + prenom + \", ravi de vous revoir !\";`.",
+      "description": "Le paramètre d'URL `prenom` est concaténé sans échappement dans `innerHTML` (ligne 14), ce qui permet une XSS réfléchie via un lien piégé comme index.html?prenom=<img src=x onerror=...>.",
+      "fix": "Remplacer `innerHTML` par `textContent` pour afficher `prenom` : `el.textContent = \"Bonjour \" + prenom + \", ravi de vous revoir !\"`.",
       "axis": "security",
       "file": "script.js",
       "source": "llm",
-      "id": "F014"
-    },
-    {
-      "axis": "security",
-      "severity": "mineure",
-      "file": "index.html",
-      "line": 4,
-      "snippet": "<meta charset=\"utf-8\">",
-      "description": "Aucune Content-Security-Policy (ni meta, ni configuration serveur), alors que la page a un XSS par innerHTML et charge des scripts depuis plusieurs domaines tiers (code.jquery.com, maps.googleapis.com). Rien ne limite l'impact d'une injection.",
-      "fix": "Ajouter une CSP stricte (script-src 'self' https://maps.googleapis.com ; object-src 'none' ; base-uri 'none'), retirer l'attribut onclick en ligne et héberger jQuery localement, ou le supprimer.",
-      "rule_id": "SEC-06",
-      "source": "critic",
-      "id": "F015"
+      "id": "F011"
     },
     {
       "rule_id": "SEC-18",
@@ -198,79 +250,86 @@
       "description": "Script tiers chargé depuis un CDN sans `integrity` (SRI).",
       "fix": "Ajouter `integrity` + `crossorigin`, ou héberger le script localement.",
       "source": "scanner",
-      "id": "F016"
+      "id": "F012"
+    },
+    {
+      "rule_id": "LEARNED-04",
+      "severity": "mineure",
+      "line": 9,
+      "snippet": "<script src=\"https://code.jquery.com/jquery-3.7.1.js\"></script>",
+      "description": "La page charge jQuery depuis un CDN tiers et une feuille de style Google Fonts sans Content-Security-Policy (aucune balise meta http-equiv), donc rien ne limite l'impact d'une compromission du CDN ou d'une XSS.",
+      "fix": "Ajouter dans le <head> une balise <meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'self'; script-src 'self' https://code.jquery.com; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com\"> (ou l'en-tête serveur équivalent), en remplaçant le onclick inline de la ligne 40 par un addEventListener.",
+      "axis": "security",
+      "file": "index.html",
+      "source": "llm",
+      "id": "F013"
+    },
+    {
+      "rule_id": "SEC-01",
+      "axis": "security",
+      "severity": "mineure",
+      "file": "script.js",
+      "line": 1,
+      "snippet": "const MAPS_API_KEY = \"AIza***\";",
+      "description": "Clé Google API en dur dans le code.",
+      "fix": "Révoquer la valeur, la déplacer dans une variable d'environnement / un coffre.",
+      "source": "scanner",
+      "id": "F014"
+    },
+    {
+      "rule_id": "GREEN-01",
+      "axis": "green",
+      "severity": "majeure",
+      "file": "img/devanture.png",
+      "line": null,
+      "snippet": "",
+      "description": "La photo de la devanture (img/devanture.png, affichée en index.html:20) pèse 4,0 Mo. Elle est servie en PNG, un format sans perte inadapté à une photographie.",
+      "fix": "Convertir la photo en AVIF/WebP (avec repli JPEG via `<picture>`), la redimensionner à sa taille d'affichage et proposer `srcset`/`sizes` pour viser moins de 200 Ko.",
+      "source": "llm+scanner",
+      "id": "F015",
+      "locations": [
+        {
+          "file": "img/devanture.png",
+          "line": null,
+          "snippet": ""
+        },
+        {
+          "file": "index.html",
+          "line": 20,
+          "snippet": "<img src=\"img/devanture.png\" alt=\"La devanture de la boulangerie, rue des Lilas\">"
+        }
+      ]
     },
     {
       "rule_id": "GREEN-05",
       "severity": "majeure",
-      "line": 9,
-      "snippet": "<script src=\"https://code.jquery.com/jquery-3.7.1.js\"></script>",
-      "description": "jQuery est chargé complet (version non minifiée, bloquante dans le <head>) alors que la page n'a besoin que de peu d'interactions (ouvrirCommande, formulaire).",
-      "fix": "Supprimer jQuery et utiliser le JavaScript natif (querySelector, addEventListener, fetch) dans script.js.",
-      "axis": "green",
-      "file": "index.html",
-      "source": "llm",
-      "id": "F017"
-    },
-    {
-      "rule_id": "GREEN-09",
-      "severity": "majeure",
-      "line": 9,
-      "snippet": "<script src=\"https://code.jquery.com/jquery-3.7.1.js\"></script>",
-      "description": "Le script tiers jQuery est chargé depuis un CDN externe, en plus de fonts.googleapis.com, ce qui multiplie les domaines et les requêtes.",
-      "fix": "Supprimer jQuery ou l'auto-héberger, et auto-héberger aussi les polices pour réduire les CDN tiers.",
-      "axis": "green",
-      "file": "index.html",
-      "source": "llm",
-      "id": "F018"
-    },
-    {
-      "rule_id": "GREEN-01",
-      "severity": "majeure",
-      "line": 20,
-      "snippet": "<img src=\"img/devanture.png\" alt=\"La devanture de la boulangerie, rue des Lilas\">",
-      "description": "L'image img/devanture.png pèse environ 4 Mo (> 1 Mo), ce qui alourdit fortement le chargement de la page.",
-      "fix": "Redimensionner et recompresser devanture.png (cible < 200 Ko) et la servir en WebP/AVIF.",
-      "axis": "green",
-      "file": "index.html",
-      "source": "llm",
-      "id": "F019"
-    },
-    {
-      "rule_id": "GREEN-11",
-      "severity": "majeure",
-      "line": 28,
-      "snippet": "fetch(\"horaires.json\")",
-      "description": "Le même appel `fetch(\"horaires.json\")` est répété en continu par `rafraichirStatut` sans cache ni vérification de changement.",
-      "fix": "Mettre le résultat en cache (variable ou en-tête Cache-Control/ETag) et ne refaire la requête que très rarement.",
+      "line": 31,
+      "snippet": "$(\"#statut-ouverture\").text(data.ouvert ? \"Ouvert en ce moment\" : \"Fermé en ce moment\");",
+      "description": "jQuery entier est envoyé au navigateur pour seulement trois usages triviaux (.text, .removeAttr, .on) aux lignes 31, 36 et 52.",
+      "fix": "Remplacer par document.getElementById(...).textContent, removeAttribute('hidden') et addEventListener('submit', ...), puis retirer jQuery.",
       "axis": "green",
       "file": "script.js",
       "source": "llm",
-      "id": "F020"
-    },
-    {
-      "rule_id": "GREEN-09",
-      "severity": "majeure",
-      "line": 41,
-      "snippet": "s.src = \"https://maps.googleapis.com/maps/api/js?key=\" + MAPS_API_KEY + \"&callback=initCarte\";",
-      "description": "`chargerCarte` charge l'API Google Maps complète (script tiers lourd) dès le chargement de la page, pour une simple carte de localisation.",
-      "fix": "Remplacer par une image de carte statique ou un iframe/OpenStreetMap, ou ne charger l'API qu'au clic ou à l'apparition de la carte (IntersectionObserver).",
-      "axis": "green",
-      "file": "script.js",
-      "source": "llm",
-      "id": "F021"
+      "id": "F016"
     },
     {
       "rule_id": "GREEN-12",
       "severity": "majeure",
       "line": 59,
       "snippet": "setInterval(rafraichirStatut, 1000);",
-      "description": "`rafraichirStatut` est appelée toutes les secondes via setInterval et refait un fetch de `horaires.json`, alors que le statut d'ouverture change au plus quelques fois par jour.",
-      "fix": "Espacer l'intervalle à plusieurs minutes (ou calculer le statut côté client à partir de `HORAIRES`) au lieu d'un fetch par seconde.",
+      "description": "Dans script.js:59, `setInterval(rafraichirStatut, 1000)` relance un fetch de horaires.json chaque seconde pour chaque visiteur, même quand l'onglet est masqué, alors que ce fichier statique change rarement.",
+      "fix": "Calculer l'état ouvert/fermé côté client à partir d'un seul chargement de horaires.json. Si un rafraîchissement est nécessaire, utiliser un intervalle d'au moins 60 s et le suspendre via `document.visibilityState` / l'événement `visibilitychange`.",
       "axis": "green",
       "file": "script.js",
       "source": "llm",
-      "id": "F022"
+      "id": "F017",
+      "locations": [
+        {
+          "file": "script.js",
+          "line": 59,
+          "snippet": "setInterval(rafraichirStatut, 1000);"
+        }
+      ]
     },
     {
       "rule_id": "GREEN-01",
@@ -279,10 +338,22 @@
       "file": "img/logo.png",
       "line": null,
       "snippet": "",
-      "description": "Image de 0.8 Mo en PNG.",
-      "fix": "Redimensionner à la taille d'affichage et convertir en WebP/AVIF (viser < 200 Ko).",
-      "source": "scanner",
-      "id": "F023"
+      "description": "Le logo img/logo.png pèse 0,8 Mo en PNG, alors que style.css:24 ne l'affiche qu'à 120 px de large.",
+      "fix": "Remplacer le logo par un SVG ou par un PNG/WebP redimensionné à 120 px (240 px pour les écrans haute densité), ce qui le ramène à quelques Ko.",
+      "source": "critic+scanner",
+      "id": "F018",
+      "locations": [
+        {
+          "file": "img/logo.png",
+          "line": null,
+          "snippet": ""
+        },
+        {
+          "file": "style.css",
+          "line": 24,
+          "snippet": "width: 120px;"
+        }
+      ]
     },
     {
       "rule_id": "GREEN-08",
@@ -294,67 +365,26 @@
       "description": "Police chargée depuis Google Fonts (requêtes tierces, RGPD).",
       "fix": "Auto-héberger en WOFF2 sous-ensemblé ou utiliser une police système.",
       "source": "scanner",
-      "id": "F024"
+      "id": "F019"
     },
     {
-      "rule_id": "GREEN-10",
       "severity": "mineure",
-      "line": 9,
-      "snippet": "<script src=\"https://code.jquery.com/jquery-3.7.1.js\"></script>",
-      "description": "Le fichier jquery-3.7.1.js est la version non minifiée, servie en production.",
-      "fix": "Si jQuery est conservé, utiliser jquery-3.7.1.min.js et l'attribut defer.",
+      "file": "script.js",
+      "line": 60,
+      "snippet": "chargerCarte();",
+      "description": "`chargerCarte()` (script.js:60) injecte l'API Google Maps dès le chargement de la page. Plusieurs centaines de Ko sont téléchargés pour une carte placée sous la ligne de flottaison, et l'IP de chaque visiteur part vers Google sans consentement.",
+      "fix": "Remplacer la carte par une image statique ou par l'adresse avec un lien vers le plan. Sinon, charger Maps seulement au clic sur « Afficher la carte » ou à l'entrée dans le viewport (IntersectionObserver), après consentement.",
+      "rule_id": "LEARNED-19",
       "axis": "green",
-      "file": "index.html",
-      "source": "llm",
-      "id": "F025"
-    },
-    {
-      "rule_id": "GREEN-02",
-      "severity": "mineure",
-      "line": 13,
-      "snippet": "<img src=\"img/logo.png\" class=\"logo\">",
-      "description": "Le logo est en PNG lourd alors qu'un SVG ou un WebP conviendrait.",
-      "fix": "Remplacer logo.png par un SVG ou un WebP.",
-      "axis": "green",
-      "file": "index.html",
-      "source": "llm",
-      "id": "F026"
-    },
-    {
-      "rule_id": "GREEN-03",
-      "severity": "mineure",
-      "line": 13,
-      "snippet": "<img src=\"img/logo.png\" class=\"logo\">",
-      "description": "L'image du logo n'a ni width/height, ce qui provoque des décalages de mise en page.",
-      "fix": "Ajouter width et height sur l'<img class=\"logo\"> aux dimensions réelles d'affichage.",
-      "axis": "green",
-      "file": "index.html",
-      "source": "llm",
-      "id": "F027"
-    },
-    {
-      "rule_id": "GREEN-02",
-      "severity": "mineure",
-      "line": 20,
-      "snippet": "<img src=\"img/devanture.png\"",
-      "description": "La photo devanture.png est au format PNG alors qu'une photo se compresse bien mieux en WebP/AVIF.",
-      "fix": "Convertir devanture.png en WebP ou AVIF, avec un <picture> pour le repli.",
-      "axis": "green",
-      "file": "index.html",
-      "source": "llm",
-      "id": "F028"
-    },
-    {
-      "rule_id": "GREEN-03",
-      "severity": "mineure",
-      "line": 20,
-      "snippet": "<img src=\"img/devanture.png\" alt=\"La devanture de la boulangerie, rue des Lilas\">",
-      "description": "L'image hero n'a ni width/height, ce qui provoque des décalages de mise en page lors du chargement.",
-      "fix": "Ajouter width et height sur l'<img> de devanture.png (pas de lazy-loading si elle est au-dessus de la ligne de flottaison).",
-      "axis": "green",
-      "file": "index.html",
-      "source": "llm",
-      "id": "F029"
+      "source": "critic",
+      "locations": [
+        {
+          "file": "script.js",
+          "line": 60,
+          "snippet": "chargerCarte();"
+        }
+      ],
+      "id": "F020"
     }
   ]
 }
