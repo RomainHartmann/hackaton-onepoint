@@ -15,7 +15,8 @@
     { "imports": {
       "three": "/vendor/three/build/three.module.js",
       "three/addons/": "/vendor/three/examples/jsm/",
-      "marked": "/vendor/marked.js"
+      "marked": "/vendor/marked.js",
+      "postprocessing": "/vendor/postprocessing.js"
     } }
   </script>
 </head>
@@ -25,17 +26,24 @@
 
   <header id="top" class="top">
     <div class="brand">
-      <img src="/lingot.png" alt="" width="28" height="28">
+      <img src="/lingot.png" alt="" width="28" height="24">
       <div>
         <h1>Trieur<br>d'audit</h1>
         <p class="muted">Accessibilité<br>Sécurité<br>Green IT</p>
       </div>
     </div>
+    <div class="meta-wrap">
     <dl class="meta">
       <div><dt>Source</dt><dd id="roots">~/code · ~/TEK</dd></div>
       <div><dt>Projets</dt><dd id="counter">— / —</dd></div>
       <div><dt>Agent</dt><dd>Claude Code · Sonnet</dd></div>
     </dl>
+    <!-- Hors du <dl> : une liste de définitions ne doit contenir que des paires dt/dd. -->
+    <div class="toggles">
+      <button id="sound" class="ghost sound" type="button" aria-pressed="true">Son : activé</button>
+      <button id="motion" class="ghost sound" type="button" aria-pressed="true">Animations : activées</button>
+    </div>
+    </div>
   </header>
 
   <aside id="side" class="side" aria-label="Détails du projet">
@@ -53,7 +61,7 @@
     <span class="corner tl"></span><span class="corner tr"></span><span class="corner bl"></span><span class="corner br"></span>
     <div class="frame-head">
       <p class="label"><span class="sq" aria-hidden="true"></span> <span id="status">Chargement des projets</span></p>
-      <p class="label right">Année</p>
+      <p class="label right"><span id="timer" class="timer"></span> <span class="year-label">Année</span></p>
     </div>
     <div class="frame-body">
       <h2 id="name" class="display">Chargement…</h2>
@@ -84,6 +92,33 @@
       <button id="close" class="ghost" aria-keyshortcuts="Escape">Fermer <span aria-hidden="true">· Échap</span></button>
     </div>
     <article id="report-body" class="md" tabindex="0" aria-label="Contenu du rapport"></article>
+  </section>
+
+  <section id="results" class="results" hidden role="dialog" aria-modal="true" aria-labelledby="results-title">
+    <div class="results-head">
+      <p class="label"><span class="sq" aria-hidden="true"></span> Résultats de l'audit</p>
+      <button id="results-close" class="ghost" aria-keyshortcuts="Escape">Fermer <span aria-hidden="true">· Échap</span></button>
+    </div>
+    <div class="results-hero">
+      <div class="grade-wrap">
+        <p class="label">Note</p>
+        <p id="grade" class="grade">–</p>
+      </div>
+      <div>
+        <h2 id="results-title" class="results-name">—</h2>
+        <p class="score-line"><span id="score">0</span><span class="unit">/100</span></p>
+      </div>
+    </div>
+    <ol id="axes" class="axes" aria-label="Scores par axe"></ol>
+    <div class="results-actions">
+      <button id="results-report" class="primary">Lire le rapport complet</button>
+    </div>
+    <section id="top-block" class="top-findings" aria-labelledby="findings-title">
+      <h3 id="findings-title" class="label">Constats, du plus grave au plus léger</h3>
+      <p id="findings-help" class="help">Pour chaque constat : ouvrir une issue GitHub préremplie (tu la relis avant de l'envoyer),
+        ou lancer un agent qui le corrige sur une nouvelle branche du projet, sans rien pousser.</p>
+      <ol id="top-list"></ol>
+    </section>
   </section>
 
   <p id="error" class="error" role="alert" hidden></p>
