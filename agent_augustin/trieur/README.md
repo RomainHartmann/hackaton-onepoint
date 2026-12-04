@@ -11,3 +11,5 @@ npm start            # http://127.0.0.1:4173
 - Dossiers parcourus : `~/code` et `~/TEK` par défaut, à changer avec `PROJECT_ROOTS="~/code:~/autre"`.
 - Molette, flèches, swipe ou clic sur un onglet : changer de projet. « Lancer l'audit » : un audit à la fois, le rapport s'ouvre à la fin (`../rapports/<projet>.md`).
 - Le serveur n'écoute que sur 127.0.0.1 : il expose des chemins locaux et lance des commandes.
+- Pendant l'audit : vortex de particules, intercalaires qui ondulent, laser sur la page analysée, progression lue dans le journal de `agent/audit.py`. À la fin : note, scores par axe et priorités (lus dans `report.md` et `findings.json`), puis rapport complet.
+- Démo sans consommer de quota : http://127.0.0.1:4173/?demo rejoue un audit factice et affiche le rapport d'équipe sur `audit-00-echauffement`.

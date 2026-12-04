@@ -16,6 +16,9 @@ const repoRoot = join(agentDir, '..');
 // L'analyse utilise l'agent de l'équipe (agent/audit.py, branche main) ; rapports des projets du poste rangés à part.
 const AUDIT = join(repoRoot, 'agent', 'audit.py');
 const reportPath = (name) => join(agentDir, 'rapports', name, 'report.md');
+// En démo, le rapport affiché est celui de l'équipe sur le dépôt d'échauffement.
+const DEMO_REPORT = join(repoRoot, 'reports', 'audit-00-echauffement', 'report.md');
+const reportFor = (proj, url) => (url.searchParams.has('demo') ? DEMO_REPORT : reportPath(proj.name));
 const PORT = Number(process.env.PORT ?? 4173);
 // Dossiers parcourus, surchargeables : PROJECT_ROOTS="~/code:~/TEK"
 const ROOTS = (process.env.PROJECT_ROOTS ?? '~/code:~/TEK')
@@ -102,9 +105,54 @@ createServer(async (req, res) => {
   if (p === '/api/report') {
     const proj = projects[Number(url.searchParams.get('id'))];
     if (!proj) return send(res, 404, { error: 'Projet inconnu' });
-    return serveFile(res, reportPath(proj.name));
+    return serveFile(res, reportFor(proj, url));
   }
 
+  // Résumé pour l'écran de résultats, lu dans le rapport de l'agent (agent/audit.py) : la note et les scores
+  // y sont déjà calculés, on ne recopie pas le barème ici.
+  if (p === '/api/results') {
+    const proj = projects[Number(url.searchParams.get('id'))];
+    if (!proj) return send(res, 404, { error: 'Projet inconnu' });
+    try {
+      const file = reportFor(proj, url);
+      const md = await readFile(file, 'utf8');
+      const note = md.match(/Note globale : ([A-E])\*\* \((\d+)\/100\)/);
+      const axes = [...md.matchAll(/^\| (Accessibilité|Sécurité|Green IT) \| (\d+)\/100 \| (\d+) \| (\d+) \| (\d+) \| (\d+) \|$/gm)]
+        .map(([, label, score, critique, majeure, mineure, total]) =>
+          ({ label, score: +score, critique: +critique, majeure: +majeure, mineure: +mineure, total: +total }));
+      let top = [];
+      try {
+        const { findings } = JSON.parse(await readFile(join(dirname(file), 'findings.json'), 'utf8'));
+        const rank = { critique: 0, majeure: 1, mineure: 2 };
+        top = findings.slice().sort((a, b) => rank[a.severity] - rank[b.severity]).slice(0, 5)
+          .map(({ severity, axis, file, line, description }) => ({ severity, axis, file, line, description }));
+      } catch { /* rapport sans findings.json */ }
+      if (!note || !axes.length) return send(res, 200, null);
+      return send(res, 200, { grade: note[1], score: +note[2], axes, top });
+    } catch { return send(res, 404, { error: 'Rapport introuvable' }); }
+  }
+
+  // Démo (?demo dans l'URL de la page) : rejoue un audit factice pour montrer l'animation sans consommer de quota.
+  // Les résultats affichés sont ceux du rapport d'équipe sur audit-00-echauffement.
+  if (p === '/api/audit' && req.method === 'POST' && url.searchParams.has('demo')) {
+    res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache', Connection: 'keep-alive' });
+    const emit = (event, data) => res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
+    const files = ['index.html', 'style.css', 'script.js', 'horaires.json', 'img/devanture.png'];
+    const steps = [`demo: 9 fichiers, ${files.length * 2} appels LLM`,
+      ...files.flatMap((f) => [`  ${f} [a11y] 2/2 vérifiés`, `  ${f} [security] 1/1 vérifiés`]),
+      '  cohérence inter-fichiers : 0/0 vérifiés', '  consolidation : 3 regroupements, 1 sévérités recalibrées, 0 écartés',
+      '25 constats -> reports/demo/report.md'];
+    const started = Date.now();
+    let i = 0;
+    const timer = setInterval(() => {
+      if (i < steps.length) { emit('log', steps[i++]); emit('tick', { elapsed: Date.now() - started }); return; }
+      clearInterval(timer);
+      emit('done', { code: 0, elapsed: Date.now() - started, demo: true });
+      res.end();
+    }, 650);
+    res.on('close', () => clearInterval(timer));
+    return;
+  }
   if (p === '/api/audit' && req.method === 'POST') {
     const proj = projects[Number(url.searchParams.get('id'))];
     if (!proj) return send(res, 404, { error: 'Projet inconnu' });

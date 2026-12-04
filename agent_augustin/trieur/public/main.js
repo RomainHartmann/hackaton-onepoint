@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { marked } from 'marked';
+import { createAuditFx } from './fx.js';
 
 const $ = (id) => document.getElementById(id);
 const FOLDERS = 10;           // intercalaires dans le modèle (Folder1..Folder10)
@@ -48,6 +49,8 @@ const tabs = [];      // { front, back, edge } matériaux de chaque onglet
 const tabMeshes = []; // Folder{n}Tab, cibles du survol
 const lift = new Array(FOLDERS).fill(0);
 let model;
+let fx = null;     // animation d'audit (fx.js), créée une fois le modèle chargé
+const demo = new URLSearchParams(location.search).has('demo');
 let fit = null;   // { center, corners } du trieur à BASE_YAW, onglets allongés et intercalaire sorti compris
 
 // Direction de vue (trois quarts plongeant) : on ne garde que l'angle de l'ancienne caméra fixe.
@@ -267,6 +270,16 @@ async function runAudit() {
   $('hint').classList.add('is-off');
   $('log').replaceChildren();
   $('status').textContent = 'Audit en cours';
+  document.body.classList.add('is-auditing');
+  // Progression lue dans le journal de l'agent : « N fichiers, J appels LLM » puis une ligne par fichier × axe.
+  let calls = 0, checked = 0;
+  const setProgress = (p) => {
+    $('name').textContent = `${String(Math.round(p * 100)).padStart(2, '0')}%`;
+    fitName();
+    fx?.progress(p);
+  };
+  setProgress(0);
+  if (fx && !reduceMotion) { fx.start(getComputedStyle(document.documentElement).getPropertyValue('--ink').trim(), active % FOLDERS, clock.getElapsedTime()); kick(); }
   announce(`Audit de ${p.name} lancé, cela peut prendre plusieurs minutes`);
   // scrollIntoView ferait défiler la page entière : on ne fait défiler que la liste.
   const log = (text, error = false) => {
@@ -276,7 +289,7 @@ async function runAudit() {
   };
 
   let res;
-  try { res = await fetch(`/api/audit?id=${p.id}`, { method: 'POST' }); } catch { res = null; }
+  try { res = await fetch(`/api/audit?id=${p.id}${demo ? '&demo' : ''}`, { method: 'POST' }); } catch { res = null; }
   if (!res) { log('Serveur injoignable', true); return finish(false, 'Serveur injoignable'); }
   if (!res.ok || !res.body) {
     const { error } = await res.json().catch(() => ({ error: 'Erreur serveur' }));
@@ -294,13 +307,25 @@ async function runAudit() {
     for (const raw of events) {
       const ev = raw.match(/^event: (\w+)/)?.[1];
       const data = JSON.parse(raw.match(/^data: (.*)$/m)?.[1] ?? 'null');
-      if (ev === 'log') log(data);
+      if (ev === 'log') {
+        log(data);
+        const total = data.match(/(\d+) appels LLM/);
+        if (total) calls = Number(total[1]);
+        else if (/\[(a11y|security|green)\]/.test(data) && calls) {
+          checked++;
+          fx?.shock();
+          $('status').textContent = data.trim().replace(/ \d+\/\d+ vérifiés$/, '');
+          // Les appels par fichier font 90 % ; cohérence et consolidation se partagent la fin.
+          setProgress(Math.min(0.9, (checked / calls) * 0.9));
+        } else if (/cohérence|consolidation/.test(data)) setProgress(/consolidation/.test(data) ? 0.98 : 0.94);
+      }
       if (ev === 'tick') {
         const s = Math.round(data.elapsed / 1000);
-        $('status').textContent = `Audit en cours · ${pad(Math.floor(s / 60))}:${pad(s % 60)}`;
+        $('timer').textContent = `${pad(Math.floor(s / 60))}:${pad(s % 60)}`;
       }
       if (ev === 'done') {
-        p.hasReport = p.hasReport || data.code === 0;
+        p.hasReport = p.hasReport || data.code === 0 || Boolean(data.demo);
+        if (data.code === 0) setProgress(1);
         return finish(data.code === 0);
       }
     }
@@ -309,7 +334,15 @@ async function runAudit() {
 }
 
 function finish(ok, reason = '') {
+  // L'explosion finale joue d'abord ; l'écran de résultats s'ouvre quand elle se termine.
+  if (fx?.running) { fx.stop(ok, clock.getElapsedTime(), () => settle(ok, reason)); kick(); return; }
+  settle(ok, reason);
+}
+
+function settle(ok, reason) {
   running = false;
+  document.body.classList.remove('is-auditing');
+  $('timer').textContent = '';
   ['run', 'prev', 'next', 'picker'].forEach((id) => { $(id).disabled = false; });
   $('run').textContent = "Lancer l'audit";
   $('hint').classList.remove('is-off');
@@ -317,15 +350,79 @@ function finish(ok, reason = '') {
   // Sur mobile le journal (panneau latéral) est masqué : le motif d'échec doit rester visible dans le statut.
   $('status').textContent = ok ? 'Audit terminé' : `Audit échoué${reason ? ' · ' + reason : ''}`;
   announce(ok ? `Audit de ${projects[active].name} terminé, ouverture du rapport` : `Audit échoué${reason ? ' : ' + reason : ''}`);
-  if (ok) openReport($('open'));
+  if (ok) showResults();
   else $('run').focus();
+}
+
+// ---------- Résultats ----------
+const AXIS_ICON = { Accessibilité: 'A11Y', Sécurité: 'SEC', 'Green IT': 'GREEN' };
+const AXIS_KEY = { a11y: 'Accessibilité', security: 'Sécurité', green: 'Green IT' };
+const animate = (el, to, ms, fmt = (v) => String(Math.round(v))) => {
+  if (reduceMotion) { el.textContent = fmt(to); return; }
+  const t0 = performance.now();
+  const step = (now) => {
+    const k = Math.min(1, (now - t0) / ms), e = 1 - (1 - k) ** 3;
+    el.textContent = fmt(to * e);
+    if (k < 1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+};
+
+async function showResults() {
+  const p = projects[active];
+  let data = null;
+  try { const r = await fetch(`/api/results?id=${p.id}${demo ? '&demo' : ''}`); if (r.ok) data = await r.json(); } catch { /* rapport sans synthèse */ }
+  // Rapport sans note (ancien agent audit.sh) : on ouvre directement le rapport complet.
+  if (!data) return openReport($('open'));
+  const box = $('results');
+  $('results-title').textContent = p.name;
+  const grade = $('grade');
+  grade.textContent = data.grade;
+  grade.dataset.grade = data.grade;
+  animate($('score'), data.score, 1400);
+  $('axes').replaceChildren(...data.axes.map((a, i) => {
+    const li = document.createElement('li');
+    li.style.setProperty('--i', i);
+    li.innerHTML = `<span class="axis-name"></span><span class="bar"><span style="--w:${a.score}%"></span></span>
+      <span class="axis-score"></span><span class="sev"><b class="c"></b><b class="m"></b><b class="n"></b></span>`;
+    li.querySelector('.axis-name').textContent = a.label;
+    li.querySelector('.c').textContent = `${a.critique} crit.`;
+    li.querySelector('.m').textContent = `${a.majeure} maj.`;
+    li.querySelector('.n').textContent = `${a.mineure} min.`;
+    animate(li.querySelector('.axis-score'), a.score, 1200 + i * 200, (v) => `${Math.round(v)}/100`);
+    return li;
+  }));
+  $('top-block').hidden = !data.top.length;
+  $('top-list').replaceChildren(...data.top.map((f, i) => {
+    const li = document.createElement('li');
+    li.style.setProperty('--i', i);
+    const tag = document.createElement('span'); tag.className = `tag ${f.severity}`; tag.textContent = f.severity;
+    const where = document.createElement('code'); where.textContent = f.line ? `${f.file}:${f.line}` : f.file;
+    const desc = document.createElement('p'); desc.textContent = f.description;
+    const axis = document.createElement('span'); axis.className = 'axis-tag'; axis.textContent = AXIS_KEY[f.axis] ?? f.axis;
+    li.append(tag, axis, where, desc);
+    return li;
+  }));
+  box.hidden = false;
+  for (const el of document.body.children) if (el !== box && el.tagName !== 'SCRIPT') el.inert = true;
+  announce(`Note ${data.grade}, ${data.score} sur 100`);
+  box.scrollTop = 0;
+  // preventScroll : sinon le panneau s'ouvre défilé jusqu'au bouton du bas et la note est cachée.
+  $('results-report').focus({ preventScroll: true });
+}
+
+function closeResults() {
+  $('results').hidden = true;
+  for (const el of document.body.children) el.inert = false;
+  $('run').focus();
+  kick();
 }
 
 let reportOpener = null;
 async function openReport(opener = document.activeElement) {
   const p = projects[active];
   let res;
-  try { res = await fetch(`/api/report?id=${p.id}`); } catch { res = null; }
+  try { res = await fetch(`/api/report?id=${p.id}${demo ? '&demo' : ''}`); } catch { res = null; }
   if (!res?.ok) { $('status').textContent = 'Rapport introuvable'; announce('Rapport introuvable'); return; }
   $('report-title').textContent = `Rapport · ${p.name}`;
   $('report-body').innerHTML = marked.parse(await res.text());
@@ -352,17 +449,23 @@ $('next').onclick = () => select(active + 1);
 $('run').onclick = runAudit;
 $('open').onclick = () => openReport($('open'));
 $('close').onclick = closeReport;
+$('results-close').onclick = closeResults;
+$('results-report').onclick = () => { closeResults(); openReport($('open')); };
 $('picker').onchange = (e) => select(Number(e.target.value), { silent: true });
 
 let wheelLock = 0;
 addEventListener('wheel', (e) => {
-  if (!$('report').hidden || Math.abs(e.deltaY) < 8 || performance.now() < wheelLock) return;
+  if (!$('report').hidden || !$('results').hidden || Math.abs(e.deltaY) < 8 || performance.now() < wheelLock) return;
   wheelLock = performance.now() + 380;
   select(active + Math.sign(e.deltaY));
 }, { passive: true });
 addEventListener('keydown', (e) => {
   if (!$('report').hidden) {
     if (e.key === 'Escape') closeReport();
+    return;
+  }
+  if (!$('results').hidden) {
+    if (e.key === 'Escape') closeResults();
     return;
   }
   // Les flèches gardent leur rôle natif dans le select et ne doivent pas changer de projet deux fois.
@@ -373,7 +476,7 @@ addEventListener('keydown', (e) => {
 let touchY = null;
 addEventListener('touchstart', (e) => { touchY = e.touches[0].clientY; }, { passive: true });
 addEventListener('touchend', (e) => {
-  if (touchY === null || !$('report').hidden) return;
+  if (touchY === null || !$('report').hidden || !$('results').hidden) return;
   const dy = touchY - e.changedTouches[0].clientY;
   if (Math.abs(dy) > 40) select(active + Math.sign(dy));
   touchY = null;
@@ -429,16 +532,20 @@ function kick() {
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) { cancelAnimationFrame(rafId); rafId = 0; } else kick();
 });
+let lastT = 0;
 function frame() {
   rafId = 0;
   const t = clock.getElapsedTime();
+  const dt = Math.min(0.05, t - lastT); lastT = t;
+  const boost = fx?.update(t, dt);
   const before = rig.rotation.y + rig.rotation.x + lift.reduce((a, b) => a + b, 0);
-  const target = BASE_YAW + (reduceMotion ? 0 : Math.sin(t * 0.25) * 0.08 + mouse.x * 0.15);
-  rig.rotation.y += (target - rig.rotation.y) * 0.05;
+  const target = BASE_YAW + (boost ? boost.yaw : 0) + (reduceMotion ? 0 : Math.sin(t * 0.25) * 0.08 + mouse.x * 0.15);
+  rig.rotation.y += (target - rig.rotation.y) * (boost ? 0.12 : 0.05);
+  rig.scale.setScalar(boost ? boost.scale : 1);
   rig.rotation.x += ((reduceMotion ? 0 : mouse.y * 0.06) - rig.rotation.x) * 0.05;
   const k = active % FOLDERS;
   sliders.forEach((s, i) => {
-    const goal = i === k ? LIFT : 0;
+    const goal = boost ? boost.offsets[i] : i === k ? LIFT : 0;
     lift[i] += (goal - lift[i]) * (reduceMotion ? 1 : 0.12);
     s.position.y = s.userData.y0;
     s.position.x = lift[i];
@@ -446,7 +553,7 @@ function frame() {
   renderer.render(scene, camera);
   const after = rig.rotation.y + rig.rotation.x + lift.reduce((a, b) => a + b, 0);
   // Le balancement lent ne s'arrête jamais sauf en mouvement réduit : on ne boucle que s'il reste du mouvement.
-  if (!reduceMotion || Math.abs(after - before) > 1e-5) kick();
+  if (!reduceMotion || fx?.running || Math.abs(after - before) > 1e-5) kick();
 }
 
 new GLTFLoader().load('/trieur.glb', (gltf) => {
@@ -489,6 +596,7 @@ new GLTFLoader().load('/trieur.glb', (gltf) => {
   const corners = [];
   for (let i = 0; i < 8; i++) corners.push(new THREE.Vector3(i & 1 ? frameBox.max.x : frameBox.min.x, i & 2 ? frameBox.max.y : frameBox.min.y, i & 4 ? frameBox.max.z : frameBox.min.z).applyMatrix4(rig.matrixWorld));
   fit = { center: frameBox.getCenter(new THREE.Vector3()).applyMatrix4(rig.matrixWorld), corners };
+  fx = createAuditFx({ scene, rig, sliders, center: fit.center });
   if (projects.length) select(active, { silent: true });
   resize();
 }, undefined, () => showError('Modèle 3D introuvable'));

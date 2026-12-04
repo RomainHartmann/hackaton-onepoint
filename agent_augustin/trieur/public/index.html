@@ -53,7 +53,7 @@
     <span class="corner tl"></span><span class="corner tr"></span><span class="corner bl"></span><span class="corner br"></span>
     <div class="frame-head">
       <p class="label"><span class="sq" aria-hidden="true"></span> <span id="status">Chargement des projets</span></p>
-      <p class="label right">Année</p>
+      <p class="label right"><span id="timer" class="timer"></span> <span class="year-label">Année</span></p>
     </div>
     <div class="frame-body">
       <h2 id="name" class="display">Chargement…</h2>
@@ -84,6 +84,31 @@
       <button id="close" class="ghost" aria-keyshortcuts="Escape">Fermer <span aria-hidden="true">· Échap</span></button>
     </div>
     <article id="report-body" class="md" tabindex="0" aria-label="Contenu du rapport"></article>
+  </section>
+
+  <section id="results" class="results" hidden role="dialog" aria-modal="true" aria-labelledby="results-title">
+    <div class="results-head">
+      <p class="label"><span class="sq" aria-hidden="true"></span> Résultats de l'audit</p>
+      <button id="results-close" class="ghost" aria-keyshortcuts="Escape">Fermer <span aria-hidden="true">· Échap</span></button>
+    </div>
+    <div class="results-hero">
+      <div class="grade-wrap">
+        <p class="label">Note</p>
+        <p id="grade" class="grade">–</p>
+      </div>
+      <div>
+        <h2 id="results-title" class="results-name">—</h2>
+        <p class="score-line"><span id="score">0</span><span class="unit">/100</span></p>
+      </div>
+    </div>
+    <ol id="axes" class="axes" aria-label="Scores par axe"></ol>
+    <div id="top-block" class="top-findings">
+      <p class="label">Priorités</p>
+      <ol id="top-list"></ol>
+    </div>
+    <div class="results-actions">
+      <button id="results-report" class="primary">Lire le rapport complet</button>
+    </div>
   </section>
 
   <p id="error" class="error" role="alert" hidden></p>
