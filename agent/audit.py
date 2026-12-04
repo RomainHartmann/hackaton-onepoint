@@ -65,7 +65,7 @@ def load_rules(axis):
     for line in open(os.path.join(RULES, CHECKLISTS[axis]), encoding="utf-8"):
         cells = [c.strip() for c in line.strip().strip("|").split("|")]
         if len(cells) >= 4 and re.match(r"^[A-Z0-9]+-\d+$", cells[0]):
-            rows.append(f"- {cells[0]} ({cells[2]}): {cells[1]}")
+            rows.append(f"- {cells[0]} ({cells[2]}): {cells[1]}" + (f" → Correction : {cells[3]}" if cells[3] else ""))
     if os.path.exists(LEARNED):
         for line in open(LEARNED, encoding="utf-8"):
             m = re.match(rf"^- (LEARNED-\d+) \[{axis}\] \((\w+)\) (.+)", line.strip())
@@ -82,6 +82,17 @@ def rule_refs():
             m = re.match(r"^\| ([A-Z0-9]+-\d+) \|.*\[([^\]]+)\][^|]*\|\s*$", line.strip())
             if m:
                 out[m.group(1)] = re.sub(r"\bA(\d{2})\b", r"OWASP A\1:2025", m.group(2))
+    return out
+
+
+def rule_fixes():
+    """ID -> the checklist's reference correction (without its trailing [refs]), for scanner findings."""
+    out = {}
+    for fn in CHECKLISTS.values():
+        for line in open(os.path.join(RULES, fn), encoding="utf-8"):
+            cells = [c.strip() for c in line.strip().strip("|").split("|")]
+            if len(cells) >= 4 and re.match(r"^[A-Z0-9]+-\d+$", cells[0]) and cells[3]:
+                out[cells[0]] = re.sub(r"\s*\[[^\]]*\]\s*$", "", cells[3])
     return out
 
 
@@ -358,8 +369,12 @@ def scores_for(findings):
 def write_report(findings, stats, repo_name, out_dir, extra_md=""):
     os.makedirs(out_dir, exist_ok=True)
     findings[:] = _redact_all(findings)
-    refs = rule_refs()
+    refs, fixes = rule_refs(), rule_fixes()
     for f in findings:  # scanner facts and rule-matched findings cite their checklist's referential
+        f["fix"] = " ".join(f.get("fix", "").split())  # a multi-line fix would break the markdown list
+        ref_fix = fixes.get(f.get("rule_id"))
+        if "scanner" in f.get("source", "") and ref_fix and "Méthode de référence :" not in f["fix"]:  # once, write_report runs every round
+            f["fix"] = f"{f['fix']} Méthode de référence : {ref_fix}"
         if not f.get("reference") and refs.get(f.get("rule_id")):
             f["reference"] = refs[f["rule_id"]]
     stats = _redact_all(stats)

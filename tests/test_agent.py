@@ -138,6 +138,19 @@ class T(unittest.TestCase):
         for k, text in golden.items():
             self.assertEqual(got[k], text, k)
 
+    def test_scanner_findings_get_the_checklist_fix_once(self):
+        import tempfile
+        ref = audit.rule_fixes()["A11Y-01"]
+        self.assertTrue(ref and not ref.rstrip().endswith("]"))
+        f = {"rule_id": "A11Y-01", "axis": "a11y", "severity": "majeure", "file": "a.html", "line": 1,
+             "snippet": "<img src=x>", "description": "d", "fix": "Ajouter un alt.", "source": "scanner"}
+        out = tempfile.mkdtemp()
+        stats = {"files": 1, "llm_calls": 0, "dropped_unverified": 0}
+        fs = [f]
+        for _ in range(2):  # improve.py writes the report once per round, on the same list
+            audit.write_report(fs, dict(stats), "x", out)
+        self.assertEqual(fs[0]["fix"].count(ref), 1)
+
     def test_verify_snaps_line_and_rejects_short_snippets(self):
         lines = ["const a = 1;", "eval(req.query.x);"]
         self.assertEqual(audit.verify(F(line=1), lines)["line"], 2)
