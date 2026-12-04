@@ -236,21 +236,13 @@ body.is-auditing .display { color: #fff; text-shadow: 0 0 24px var(--accent-glow
 button:focus-visible, a:focus-visible, select:focus-visible, .md:focus-visible, .results:focus-visible {
   outline: 3px solid var(--ink); outline-offset: 3px; box-shadow: 0 0 0 6px var(--bg);
 }
-/* Liens d'action (issue GitHub) : même cible tactile que les boutons (2.5.5, 44 × 44 px). */
-a.button {
-  display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border: 1px solid var(--ink);
-  color: var(--ink); text-decoration: none; font: inherit; letter-spacing: inherit; text-transform: inherit;
-}
-a.button:hover { background: var(--ink); color: var(--bg); }
 /* Présentation visuelle (1.4.8) : lignes ≤ 80 caractères, interligne 1.5 minimum, pas de justification. */
 .md p, .md li, .top-findings p, .help { max-width: 80ch; line-height: 1.6; text-align: left; }
 .help { text-transform: none; letter-spacing: 0; font-size: 12px; color: var(--ink-soft); }
 .top-findings h3 { font: 700 var(--t-small) var(--mono); letter-spacing: var(--track); }
 .top-findings li { display: grid; gap: 6px; }
 .finding-head { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: baseline; flex-basis: auto !important; }
-.finding-actions { display: flex; flex-wrap: wrap; gap: 8px; }
-.fix-status { text-transform: none; letter-spacing: 0; font-size: 12px; }
-.fix-status:empty { display: none; }
+.finding-fix { color: var(--ink-soft); }
 /* Animations désactivables depuis la page (2.3.3), en plus de prefers-reduced-motion. */
 html.no-motion *, html.no-motion *::before, html.no-motion *::after { animation: none !important; transition: none !important; }
 .toggles { display: flex; gap: 6px; justify-content: flex-end; flex-wrap: wrap; }

@@ -433,7 +433,7 @@ async function showResults() {
     return li;
   }));
   $('top-block').hidden = !data.findings.length;
-  $('top-list').replaceChildren(...data.findings.map((f, i) => findingItem(p, f, i, data)));
+  $('top-list').replaceChildren(...data.findings.map((f, i) => findingItem(f, i)));
   box.hidden = false;
   for (const el of document.body.children) if (el !== box && el.tagName !== 'SCRIPT') el.inert = true;
   announce(`Note ${data.grade}, ${data.score} sur 100`);
@@ -443,8 +443,9 @@ async function showResults() {
   $('results-report').focus({ preventScroll: true });
 }
 
-// Un constat du rapport, avec ses deux actions : issue GitHub préremplie, agent de correction.
-function findingItem(p, f, i, data) {
+// Un constat du rapport : sévérité, axe, emplacement, problème et piste de correction. Aucune action sur le dépôt
+// audité : on n'en a en général qu'un accès en lecture.
+function findingItem(f, i) {
   const li = document.createElement('li');
   li.style.setProperty('--i', Math.min(i, 8));
   li.style.setProperty('--axis', `var(--axis-${f.axis})`);
@@ -455,80 +456,14 @@ function findingItem(p, f, i, data) {
   const code = document.createElement('code'); code.textContent = where;
   head.append(tag, axis, code);
   const desc = document.createElement('p'); desc.textContent = f.description;
-  const actions = document.createElement('div'); actions.className = 'finding-actions';
-  const label = `${f.id}, ${f.description.slice(0, 60)}`;
-
-  // Issue : lien vers le formulaire GitHub prérempli. Rien n'est envoyé sans que l'utilisateur valide sur GitHub.
-  if (data.github) {
-    const title = `[Audit ${AXIS_KEY[f.axis] ?? f.axis}] ${f.description.slice(0, 90)}`;
-    const body = [`**Sévérité** : ${f.severity}`, `**Axe** : ${AXIS_KEY[f.axis] ?? f.axis}`, `**Emplacement** : \`${where}\``,
-      '', '### Problème', f.description, '', '### Piste de correction', f.fix ?? '', '', `_Constat ${f.id}, généré par le trieur d'audit._`].join('\n');
-    const a = document.createElement('a');
-    a.className = 'button ghost';
-    a.href = `${data.github}/issues/new?${new URLSearchParams({ title, body })}`;
-    a.target = '_blank'; a.rel = 'noopener noreferrer';
-    a.textContent = 'Créer une issue';
-    a.setAttribute('aria-label', `Créer une issue GitHub pour ${label} (nouvel onglet)`);
-    actions.append(a);
-  } else {
-    const note = document.createElement('span'); note.className = 'help';
-    note.textContent = data.demo ? 'Issue : indisponible en démo' : 'Issue : pas de dépôt GitHub';
-    actions.append(note);
+  li.append(head, desc);
+  if (f.fix) {
+    const fix = document.createElement('p'); fix.className = 'finding-fix';
+    const b = document.createElement('strong'); b.textContent = 'Correction : ';
+    fix.append(b, f.fix);
+    li.append(fix);
   }
-
-  const fixBtn = document.createElement('button');
-  fixBtn.type = 'button'; fixBtn.className = 'ghost';
-  fixBtn.textContent = 'Corriger avec un agent';
-  fixBtn.setAttribute('aria-label', `Corriger avec un agent : ${label}`);
-  fixBtn.disabled = Boolean(data.demo);
-  if (data.demo) fixBtn.title = 'Indisponible en démo';
-  const status = document.createElement('p'); status.className = 'fix-status'; status.setAttribute('role', 'status');
-  fixBtn.onclick = () => runFix(p, f, fixBtn, status);
-  actions.append(fixBtn);
-  li.append(head, desc, actions, status);
   return li;
-}
-
-async function runFix(p, f, btn, status) {
-  btn.disabled = true;
-  btn.textContent = 'Correction en cours…';
-  status.textContent = 'Lancement de l\'agent de correction…';
-  let res;
-  try { res = await fetch(`/api/fix?id=${p.id}&finding=${encodeURIComponent(f.id)}`, { method: 'POST' }); } catch { res = null; }
-  if (!res?.ok || !res.body) {
-    const { error } = res ? await res.json().catch(() => ({ error: 'Erreur serveur' })) : { error: 'Serveur injoignable' };
-    status.textContent = `Échec : ${error}`;
-    btn.disabled = false; btn.textContent = 'Corriger avec un agent';
-    return;
-  }
-  const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
-  let buf = '', last = '';
-  for (;;) {
-    const { value, done } = await reader.read();
-    if (done) break;
-    buf += value;
-    const events = buf.split('\n\n');
-    buf = events.pop();
-    for (const raw of events) {
-      const ev = raw.match(/^event: (\w+)/)?.[1];
-      const d = JSON.parse(raw.match(/^data: (.*)$/m)?.[1] ?? 'null');
-      if (ev === 'log') last = d;
-      if (ev === 'tick') {
-        const s = Math.round(d.elapsed / 1000);
-        btn.textContent = `Correction en cours… ${pad(Math.floor(s / 60))}:${pad(s % 60)}`;
-      }
-      if (ev === 'done') {
-        btn.textContent = d.commit ? 'Corrigé' : 'Corriger avec un agent';
-        btn.disabled = Boolean(d.commit);
-        status.textContent = d.commit
-          ? `Corrigé sur la branche ${d.branch} (commit ${d.commit}, depuis ${d.base}). Rien n'est poussé : relis le diff avant de fusionner. ${last}`
-          : d.code === 0 ? `L'agent n'a rien modifié. Branche ${d.branch} créée sans commit. ${last}` : `Échec de l'agent. ${last}`;
-        announce(d.commit ? `Constat ${f.id} corrigé sur la branche ${d.branch}` : `Correction de ${f.id} échouée`);
-        if (d.commit) sound.reveal('A'); else sound.fail();
-        return;
-      }
-    }
-  }
 }
 
 function closeResults() {

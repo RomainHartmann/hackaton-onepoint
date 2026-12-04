@@ -78,15 +78,6 @@ async function loadFindings(reportFile) {
   } catch { return []; }
 }
 
-// URL https du dépôt GitHub (remote origin), pour préremplir une issue. null si le dépôt n'est pas sur GitHub.
-async function githubUrl(path) {
-  try {
-    const { stdout } = await run('git', ['-C', path, 'remote', 'get-url', 'origin'], { timeout: 3000 });
-    const m = stdout.trim().match(/github\.com[:/]([^/]+)\/(.+?)(\.git)?$/);
-    return m ? `https://github.com/${m[1]}/${m[2]}` : null;
-  } catch { return null; }
-}
-
 // Environnement sans les variables d'un Claude Code parent (app desktop), qui détournent l'auth du CLI claude.
 const cleanEnv = () => Object.fromEntries(Object.entries(process.env)
   .filter(([k]) => !/^(CLAUDECODE|CLAUDE_CODE_|CLAUDE_AGENT_SDK_|ANTHROPIC_BASE_URL$)/.test(k)));
@@ -178,7 +169,7 @@ createServer(async (req, res) => {
       const findings = (await loadFindings(file))
         .map(({ id, severity, axis, file: f, line, description, fix }) => ({ id, severity, axis, file: f, line, description, fix }));
       if (!note || !axes.length) return send(res, 200, null);
-      return send(res, 200, { grade: note[1], score: +note[2], axes, findings, github: await githubUrl(proj.abs), demo: url.searchParams.has('demo') });
+      return send(res, 200, { grade: note[1], score: +note[2], axes, findings, demo: url.searchParams.has('demo') });
     } catch { return send(res, 404, { error: 'Rapport introuvable' }); }
   }
 
@@ -203,65 +194,6 @@ createServer(async (req, res) => {
     res.on('close', () => clearInterval(timer));
     return;
   }
-  // Agent de correction : corrige UN constat dans le projet, sur une branche dédiée, et commite.
-  // Ne pousse rien : la relecture et le push restent à l'utilisateur.
-  if (p === '/api/fix' && req.method === 'POST') {
-    const proj = projects[Number(url.searchParams.get('id'))];
-    if (!proj) return send(res, 404, { error: 'Projet inconnu' });
-    if (url.searchParams.has('demo')) return send(res, 400, { error: 'Pas de correction en démo' });
-    if (job) return send(res, 409, { error: `Agent déjà en cours sur ${job.name}` });
-    const finding = (await loadFindings(latestReport(proj.name))).find((f) => f.id === url.searchParams.get('finding'));
-    if (!finding) return send(res, 404, { error: 'Constat introuvable' });
-    const git = (...args) => run('git', ['-C', proj.abs, ...args], { timeout: 15000 });
-    // Arbre de travail propre exigé : la correction doit être isolée dans son propre commit.
-    if ((await git('status', '--porcelain')).stdout.trim()) return send(res, 409, { error: 'Le projet a des modifications non commitées : commite-les ou remise-les avant.' });
-    const branch = `fix/audit-${finding.id.toLowerCase()}-${Date.now().toString(36)}`;
-    const base = (await git('rev-parse', '--abbrev-ref', 'HEAD')).stdout.trim();
-    try { await git('switch', '-c', branch); } catch (e) { return send(res, 500, { error: `Impossible de créer la branche : ${e.message}` }); }
-
-    res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache', Connection: 'keep-alive' });
-    const emit = (event, data) => res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
-    emit('log', `Branche ${branch} créée depuis ${base}`);
-    const prompt = [
-      'Tu corriges UN problème signalé par un audit dans ce dépôt (répertoire courant).',
-      `Constat ${finding.id} [${finding.axis}, ${finding.severity}] dans ${finding.file}${finding.line ? ':' + finding.line : ''}.`,
-      `Problème : ${finding.description}`,
-      finding.snippet ? `Extrait concerné : ${finding.snippet}` : '',
-      `Piste de correction : ${finding.fix}`,
-      'Règles : changement minimal et ciblé, uniquement ce problème ; garde le style du code existant ;',
-      "n'ajoute pas de dépendance ; ne touche à aucun autre fichier sans nécessité.",
-      'Termine par un résumé en 2 lignes de ce que tu as modifié.',
-    ].filter(Boolean).join('\n');
-    const child = spawn('claude', ['-p', prompt, '--allowedTools', 'Read', 'Edit', 'Write', 'Grep', 'Glob',
-      '--permission-mode', 'dontAsk', '--model', 'sonnet'], { cwd: proj.abs, env: cleanEnv(), stdio: ['ignore', 'pipe', 'pipe'] });
-    job = { name: proj.name, child };
-    const started = Date.now();
-    const tick = setInterval(() => emit('tick', { elapsed: Date.now() - started }), 1000);
-    const forward = (buf) => buf.toString().split('\n').filter(Boolean).forEach((line) => emit('log', line));
-    child.stdout.on('data', forward);
-    child.stderr.on('data', forward);
-    child.on('close', async (code) => {
-      clearInterval(tick);
-      let commit = null, stat = '';
-      try {
-        stat = (await git('diff', '--stat')).stdout.trim();
-        if (code === 0 && stat) {
-          await git('add', '-A');
-          await git('commit', '-m', `fix(audit): ${finding.id} ${finding.description.slice(0, 50)}`);
-          commit = (await git('rev-parse', '--short', 'HEAD')).stdout.trim();
-        }
-        // Commit fait (ou rien changé) : on rend le projet sur sa branche d'origine, la correction reste sur sa branche.
-        // Sinon (échec avec fichiers modifiés), on reste sur la branche pour ne rien perdre.
-        if (commit || !stat) await git('switch', base);
-      } catch (e) { emit('log', `git : ${e.message}`); }
-      job = null;
-      emit('done', { code, branch, base, commit, stat, elapsed: Date.now() - started });
-      res.end();
-    });
-    res.on('close', () => { if (!res.writableEnded && job?.child === child) child.kill(); });
-    return;
-  }
-
   if (p === '/api/audit' && req.method === 'POST') {
     const proj = projects[Number(url.searchParams.get('id'))];
     if (!proj) return send(res, 404, { error: 'Projet inconnu' });
