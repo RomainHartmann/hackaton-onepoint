@@ -1,0 +1,164 @@
+{
+  "axis": "a11y",
+  "summary": "Le site a de bonnes bases (main/header/footer, labels des formulaires, alt de la bannière) mais cumule des défauts bloquants : focus clavier supprimé partout, bouton « Réserver » qui est un lien href=\"#\" avec onclick, état des places uniquement visuel (couleur), icônes de navigation sans nom accessible. Plusieurs contrastes sont sous 4.5:1 et le message d'erreur est vide.",
+  "score": 42,
+  "findings": [
+    {
+      "id": "A11Y-01",
+      "title": "Indicateur de focus supprimé sur tous les liens et boutons",
+      "severity": "critique",
+      "locations": [{"file": "public/css/style.css", "line": 73}],
+      "evidence": "button:focus,\n.bouton:focus,\na:focus {\n  outline: 0;\n}",
+      "impact": "Aucun style :focus-visible de remplacement : un utilisateur au clavier ne voit plus où il se trouve sur toute la navigation, la recherche, la connexion et la réservation.",
+      "fix": "Supprimer la règle, ou la remplacer par :\nbutton:focus-visible, .bouton:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 3px solid #1a237e; outline-offset: 2px; }",
+      "reference": "WCAG 2.4.7 / 1.4.11 ; RGAA 10.7"
+    },
+    {
+      "id": "A11Y-02",
+      "title": "Bouton « Réserver » : lien href=\"#\" avec onclick et return false",
+      "severity": "majeure",
+      "locations": [{"file": "views/trajet.ejs", "line": 14}, {"file": "public/js/carte.js", "line": 17}],
+      "evidence": "<a href=\"#\" class=\"bouton\" onclick=\"reserver(<%= trajet.id %>); return false;\">Réserver</a>",
+      "impact": "Action déclenchée par un lien : rôle sémantique erroné pour les lecteurs d'écran (lien annoncé, pas bouton), pas d'activation à la barre d'espace. Le résultat est un location.reload() sans annonce du succès ou de l'échec. Reste utilisable au Entrée, d'où la sévérité majeure et non critique.",
+      "fix": "<button type=\"button\" class=\"bouton\" data-reserver=\"<%= trajet.id %>\">Réserver</button>\nPuis addEventListener dans carte.js, et annoncer le résultat dans une zone <div role=\"status\" aria-live=\"polite\">.",
+      "reference": "WCAG 4.1.2 / 2.1.1 / 4.1.3 ; RGAA 7.1, 7.3"
+    },
+    {
+      "id": "A11Y-03",
+      "title": "Places disponibles indiquées uniquement par la couleur, sans alternative textuelle",
+      "severity": "majeure",
+      "locations": [{"file": "views/trajet.ejs", "line": 8}, {"file": "public/css/style.css", "line": 57}, {"file": "public/js/carte.js", "line": 12}],
+      "evidence": "<span class=\"<%= i < trajet.places ? 'place libre' : 'place prise' %>\"></span>",
+      "impact": "Des <span> vides distinguent libre (vert #4caf50) et prise (rouge #e53935) : invisible pour les lecteurs d'écran, indiscernable pour les daltoniens (rouge/vert). Les mises à jour dynamiques ne sont pas annoncées.",
+      "fix": "Ajouter un texte : <p id=\"places-texte\" role=\"status\"><%= trajet.places %> place(s) libre(s) sur 4</p>, marquer les pastilles aria-hidden=\"true\", et différencier par forme/icône en plus de la couleur. Mettre à jour le texte dans carte.js.",
+      "reference": "WCAG 1.4.1 / 1.1.1 / 4.1.3 ; RGAA 3.1, 1.1"
+    },
+    {
+      "id": "A11Y-04",
+      "title": "Icônes de navigation sans nom accessible",
+      "severity": "majeure",
+      "locations": [{"file": "views/partials/entete.ejs", "line": 16}, {"file": "views/partials/entete.ejs", "line": 17}],
+      "evidence": "<a href=\"/\"><i class=\"fa-solid fa-car\"></i></a>\n<a href=\"/compte\"><i class=\"fa-solid fa-user\"></i></a>",
+      "impact": "Liens vides pour les technologies d'assistance : impossible de savoir où ils mènent.",
+      "fix": "<a href=\"/\" aria-label=\"Trajets\"><i class=\"fa-solid fa-car\" aria-hidden=\"true\"></i></a>\n<a href=\"/compte\" aria-label=\"Mon compte\"><i class=\"fa-solid fa-user\" aria-hidden=\"true\"></i></a>",
+      "reference": "WCAG 2.4.4 / 4.1.2 ; RGAA 6.1, 6.2"
+    },
+    {
+      "id": "A11Y-05",
+      "title": "Champs de recherche sans label (ville et filtre)",
+      "severity": "majeure",
+      "locations": [{"file": "views/index.ejs", "line": 9}, {"file": "views/index.ejs", "line": 10}],
+      "evidence": "<input type=\"text\" name=\"ville\" value=\"<%= ville %>\" placeholder=\"Ville de départ\">\n<select name=\"filtre\">",
+      "impact": "Le placeholder disparaît à la saisie et n'est pas un label fiable ; le select n'a aucun nom accessible.",
+      "fix": "<label for=\"ville\">Ville de départ</label><input type=\"text\" id=\"ville\" name=\"ville\" autocomplete=\"address-level2\">\n<label for=\"filtre\">Filtrer</label><select id=\"filtre\" name=\"filtre\">",
+      "reference": "WCAG 1.3.1 / 3.3.2 / 4.1.2 ; RGAA 11.1"
+    },
+    {
+      "id": "A11Y-06",
+      "title": "Contraste insuffisant : texte secondaire gris clair",
+      "severity": "majeure",
+      "locations": [{"file": "public/css/style.css", "line": 44}],
+      "evidence": ".details { color: #a8a8a8; font-size: 0.8rem; } /* sur fond blanc */",
+      "impact": "Ratio ≈ 2.38:1 (min 4.5:1) sur du petit texte portant date, prix, conducteur et téléphone.",
+      "fix": "color: #595959; (≈ 7:1 sur blanc)",
+      "reference": "WCAG 1.4.3 ; RGAA 3.2"
+    },
+    {
+      "id": "A11Y-07",
+      "title": "Contraste insuffisant : bouton blanc sur vert clair",
+      "severity": "majeure",
+      "locations": [{"file": "public/css/style.css", "line": 65}],
+      "evidence": ".bouton { background: #8bc34a; color: #fff; }",
+      "impact": "Ratio ≈ 2.10:1 (min 4.5:1) sur le bouton d'action principal « Réserver ».",
+      "fix": "background: #2e7d32; color: #fff; (≈ 5.1:1)",
+      "reference": "WCAG 1.4.3 ; RGAA 3.2"
+    },
+    {
+      "id": "A11Y-08",
+      "title": "<html> sans attribut lang",
+      "severity": "majeure",
+      "locations": [{"file": "views/partials/entete.ejs", "line": 2}],
+      "evidence": "<html>",
+      "impact": "Les lecteurs d'écran ne savent pas que le contenu est en français (prononciation incorrecte).",
+      "fix": "<html lang=\"fr\">",
+      "reference": "WCAG 3.1.1 ; RGAA 8.3"
+    },
+    {
+      "id": "A11Y-09",
+      "title": "iframe OpenStreetMap sans titre",
+      "severity": "majeure",
+      "locations": [{"file": "views/trajet.ejs", "line": 16}],
+      "evidence": "<iframe src=\"https://www.openstreetmap.org/export/embed.html?bbox=...\" width=\"100%\" height=\"300\"></iframe>",
+      "impact": "Cadre sans nom accessible, annoncé comme « frame » sans contexte.",
+      "fix": "<iframe title=\"Carte du lieu de rendez-vous\" ...></iframe>",
+      "reference": "WCAG 4.1.2 / 2.4.1 ; RGAA 2.1, 2.2"
+    },
+    {
+      "id": "A11Y-10",
+      "title": "Message d'erreur vide, non annoncé et purement visuel",
+      "severity": "majeure",
+      "locations": [{"file": "views/index.ejs", "line": 19}, {"file": "public/css/style.css", "line": 79}],
+      "evidence": "<p class=\"message-erreur\"></p>   /* height: 4px; background: #e53935 */",
+      "impact": "L'erreur n'est qu'un trait rouge de 4 px sans texte ni role=\"alert\" : invisible pour les lecteurs d'écran, incompréhensible pour les autres.",
+      "fix": "<p class=\"message-erreur\" role=\"alert\"><%= erreur %></p> avec un texte explicite, un style lisible (couleur de texte contrastée, pas seulement une barre).",
+      "reference": "WCAG 3.3.1 / 4.1.3 ; RGAA 11.10, 11.11"
+    },
+    {
+      "id": "A11Y-11",
+      "title": "Avatars des trajets sans attribut alt",
+      "severity": "mineure",
+      "locations": [{"file": "views/index.ejs", "line": 25}],
+      "evidence": "<img src=\"/public/img/avatars/<%= t.avatar %>\" class=\"avatar\">",
+      "impact": "Sans alt, certains lecteurs d'écran annoncent le nom du fichier. L'image est décorative (le prénom est dans le texte adjacent) ; elle devrait porter alt=\"\". Classée mineure car l'information n'est pas perdue.",
+      "fix": "<img src=\"...\" class=\"avatar\" alt=\"\">",
+      "reference": "WCAG 1.1.1 ; RGAA 1.2"
+    },
+    {
+      "id": "A11Y-12",
+      "title": "Hiérarchie des titres : saut h1 → h3 et h2 hors contexte",
+      "severity": "mineure",
+      "locations": [{"file": "views/index.ejs", "line": 27}, {"file": "views/index.ejs", "line": 35}],
+      "evidence": "<h1>Partagez la route…</h1> … <h3><%= t.depart %> → … </h3> … <h2>Se connecter</h2>",
+      "impact": "Les titres de trajets sont en h3 sans h2 parent ; la liste des trajets n'a pas de titre de section.",
+      "fix": "Ajouter <h2>Trajets disponibles</h2> avant la liste (ou passer les trajets en h2) ; conserver h2 pour « Se connecter ».",
+      "reference": "WCAG 1.3.1 / 2.4.6 ; RGAA 9.1"
+    },
+    {
+      "id": "A11Y-13",
+      "title": "Titre de page identique sur toutes les pages et liens « Voir » génériques",
+      "severity": "mineure",
+      "locations": [{"file": "views/partials/entete.ejs", "line": 6}, {"file": "views/index.ejs", "line": 29}],
+      "evidence": "<title>Covoit'Campus</title> ; <a href=\"/trajet/<%= t.id %>\">Voir</a>",
+      "impact": "Le titre ne distingue pas les pages (accueil, trajet) ; vingt liens « Voir » identiques n'ont pas d'intitulé contextuel.",
+      "fix": "Passer le titre en variable (<title><%= titre %> – Covoit'Campus</title>) ; lien : <a href=\"...\">Voir<span class=\"sr-only\"> le trajet <%= t.depart %> → <%= t.arrivee %></span></a>",
+      "reference": "WCAG 2.4.2 / 2.4.4 ; RGAA 8.5, 6.1"
+    },
+    {
+      "id": "A11Y-14",
+      "title": "Formulaire de commentaire : pas de lien de retour sur les erreurs, champs sans required ; carte Leaflet de fond vide",
+      "severity": "mineure",
+      "locations": [{"file": "views/trajet.ejs", "line": 28}, {"file": "views/partials/entete.ejs", "line": 20}],
+      "evidence": "<input type=\"text\" id=\"auteur\" name=\"auteur\">  /  <div id=\"carte-fond\" class=\"carte-fond\"></div>",
+      "impact": "Champs obligatoires non signalés (required/aria-required) ; conteneur de carte vide ajouté à chaque page (masqué en CSS par display:none, donc sans impact lecteur d'écran mais inutile).",
+      "fix": "Ajouter required et une mention « champ obligatoire » ; supprimer #carte-fond s'il est inutilisé.",
+      "reference": "WCAG 3.3.2 ; RGAA 11.10"
+    },
+    {
+      "id": "A11Y-15",
+      "title": "Pas de prefers-reduced-motion ni de lien d'évitement ; police 0.75-0.8rem",
+      "severity": "mineure",
+      "locations": [{"file": "public/css/style.css", "line": 87}, {"file": "views/partials/entete.ejs", "line": 13}],
+      "evidence": ".pied { font-size: 0.75rem; }  /  <header class=\"entete\"> sans lien « Aller au contenu »",
+      "impact": "Pas de lien d'évitement avant la navigation ; texte très petit (12 px). Aucune animation détectée, donc reduced-motion sans effet actuel.",
+      "fix": "Ajouter <a class=\"skip\" href=\"#contenu\">Aller au contenu</a> en début de body et id=\"contenu\" sur <main> ; relever les tailles à ≥ 0.875rem.",
+      "reference": "WCAG 2.4.1 / 1.4.4 ; RGAA 12.7"
+    }
+  ],
+  "discarded": [
+    {"rule": "outline-none", "file": "public/css/style.css", "reason": "Piste confirmée (A11Y-01), pas un faux positif."},
+    {"rule": "alt-bannière", "file": "views/index.ejs", "reason": "L'image campus.png a un alt pertinent."},
+    {"rule": "alt-avatar-grand", "file": "views/trajet.ejs", "reason": "alt=\"\" correct : image décorative."},
+    {"rule": "zoom", "file": "views/partials/entete.ejs", "reason": "Viewport sans user-scalable=no : zoom non bloqué."},
+    {"rule": "labels-connexion/commentaire", "file": "views/index.ejs", "reason": "Les champs e-mail, mot de passe, auteur et texte ont un label for/id correct."}
+  ]
+}

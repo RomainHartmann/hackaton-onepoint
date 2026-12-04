@@ -1,0 +1,213 @@
+{
+  "inventory": {
+    "files": 20,
+    "by_ext": {
+      ".js": 5,
+      ".env": 1,
+      ".json": 1,
+      ".gitignore": 1,
+      ".gitattributes": 1,
+      ".md": 1,
+      ".svg": 1,
+      ".png": 4,
+      ".css": 1,
+      ".ejs": 4
+    },
+    "total_bytes": 6664299,
+    "heaviest": [
+      {
+        "file": "public/img/campus.png",
+        "kb": 3329
+      },
+      {
+        "file": "public/img/avatars/membre-2.png",
+        "kb": 1249
+      },
+      {
+        "file": "public/img/avatars/membre-1.png",
+        "kb": 1079
+      },
+      {
+        "file": "public/img/avatars/membre-3.png",
+        "kb": 840
+      },
+      {
+        "file": "routes/trajets.js",
+        "kb": 2
+      },
+      {
+        "file": "views/index.ejs",
+        "kb": 2
+      },
+      {
+        "file": "routes/compte.js",
+        "kb": 1
+      },
+      {
+        "file": "views/trajet.ejs",
+        "kb": 1
+      },
+      {
+        "file": "public/css/style.css",
+        "kb": 1
+      },
+      {
+        "file": "views/partials/entete.ejs",
+        "kb": 1
+      }
+    ],
+    "npm_dependencies": 7,
+    "stack": [
+      "node (express)"
+    ],
+    "languages": [
+      "javascript"
+    ]
+  },
+  "findings": [
+    {
+      "axis": "securite",
+      "rule": "sensitive-file-committed",
+      "severity": "critique",
+      "file": ".env",
+      "line": null,
+      "evidence": "fichier sensible versionné : .env"
+    },
+    {
+      "axis": "green",
+      "rule": "console-log",
+      "severity": "mineure",
+      "file": "server.js",
+      "line": 29,
+      "evidence": "console.log(\"Covoit'Campus démarré\");"
+    },
+    {
+      "axis": "green",
+      "rule": "heavy-dependency",
+      "severity": "mineure",
+      "file": "package.json",
+      "line": null,
+      "evidence": "axios@0.27.2 → fetch natif"
+    },
+    {
+      "axis": "green",
+      "rule": "heavy-image",
+      "severity": "critique",
+      "file": "public/img/campus.png",
+      "line": null,
+      "evidence": "3329 Ko — convertir en WebP/AVIF, redimensionner"
+    },
+    {
+      "axis": "green",
+      "rule": "heavy-image",
+      "severity": "critique",
+      "file": "public/img/avatars/membre-1.png",
+      "line": null,
+      "evidence": "1079 Ko — convertir en WebP/AVIF, redimensionner"
+    },
+    {
+      "axis": "green",
+      "rule": "heavy-image",
+      "severity": "majeure",
+      "file": "public/img/avatars/membre-3.png",
+      "line": null,
+      "evidence": "840 Ko — convertir en WebP/AVIF, redimensionner"
+    },
+    {
+      "axis": "green",
+      "rule": "heavy-image",
+      "severity": "critique",
+      "file": "public/img/avatars/membre-2.png",
+      "line": null,
+      "evidence": "1249 Ko — convertir en WebP/AVIF, redimensionner"
+    },
+    {
+      "axis": "a11y",
+      "rule": "outline-none",
+      "severity": "majeure",
+      "file": "public/css/style.css",
+      "line": 76,
+      "evidence": "outline: 0;"
+    },
+    {
+      "axis": "a11y",
+      "rule": "low-contrast",
+      "severity": "majeure",
+      "file": "public/css/style.css",
+      "line": 44,
+      "evidence": ".details : #a8a8a8 sur #ffffff (fond hérité) = 2.38:1 (min 4.5:1)"
+    },
+    {
+      "axis": "a11y",
+      "rule": "low-contrast",
+      "severity": "majeure",
+      "file": "public/css/style.css",
+      "line": 65,
+      "evidence": ".bouton : #fff sur #8bc34a = 2.10:1 (min 4.5:1)"
+    },
+    {
+      "axis": "green",
+      "rule": "polling",
+      "severity": "majeure",
+      "file": "public/js/carte.js",
+      "line": 7,
+      "evidence": "setInterval(function () {"
+    },
+    {
+      "axis": "securite",
+      "rule": "weak-crypto",
+      "severity": "majeure",
+      "file": "routes/compte.js",
+      "line": 8,
+      "evidence": "return crypto.createHash(\"sha1\").update(mdp).digest(\"hex\");"
+    },
+    {
+      "axis": "green",
+      "rule": "select-star",
+      "severity": "mineure",
+      "file": "routes/compte.js",
+      "line": 12,
+      "evidence": "db.get(\"SELECT * FROM membres WHERE email = ? AND mot_de_passe = ?\", [req.body.email, hacher(req.body.mdp)],"
+    },
+    {
+      "axis": "securite",
+      "rule": "eval",
+      "severity": "majeure",
+      "file": "routes/trajets.js",
+      "line": 23,
+      "evidence": "liste = lignes.filter(function (trajet) { return eval(req.query.filtre); });"
+    },
+    {
+      "axis": "securite",
+      "rule": "sql-concat",
+      "severity": "critique",
+      "file": "routes/trajets.js",
+      "line": 17,
+      "evidence": "const sql = \"SELECT t.*, m.prenom, m.telephone, m.email, m.avatar FROM trajets t JOIN membres m ON m.id = t.conducteur_id \" +"
+    },
+    {
+      "axis": "green",
+      "rule": "select-star",
+      "severity": "mineure",
+      "file": "routes/trajets.js",
+      "line": 38,
+      "evidence": "db.all(\"SELECT * FROM commentaires WHERE trajet_id = ?\", [trajet.id], function (err2, commentaires) {"
+    },
+    {
+      "axis": "green",
+      "rule": "full-lib-import",
+      "severity": "mineure",
+      "file": "routes/trajets.js",
+      "line": 3,
+      "evidence": "const moment = require(\"moment\");"
+    },
+    {
+      "axis": "securite",
+      "rule": "no-lockfile",
+      "severity": "mineure",
+      "file": "package.json",
+      "line": null,
+      "evidence": "pas de lockfile : builds non reproductibles"
+    }
+  ]
+}

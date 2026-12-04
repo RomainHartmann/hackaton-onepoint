@@ -1,0 +1,33 @@
+{
+  "axis": "green",
+  "summary": "Dépôt très sobre : 15 Ko au total, 8 dépendances utiles, compression gzip, cache HTTP (7 j statique, 30-60 s API), pagination SQL, requêtes préparées sans N+1, polices système, SVG de quelques centaines d'octets, aucun script tiers. Le seul point réel est un polling de l'affluence toutes les 60 s qui continue même onglet masqué ; le reste est marginal.",
+  "score": 92,
+  "findings": [
+    {
+      "id": "GREEN-01",
+      "title": "Polling de l'affluence toutes les 60 s, y compris onglet en arrière-plan",
+      "severity": "majeure",
+      "locations": [{"file": "public/js/app.js", "line": 58}],
+      "evidence": "setInterval(chargerAffluence, 60 * 1000);",
+      "impact": "Le scanner annonçait 60 ms, mais l'intervalle est bien de 60 s (60 * 1000) : le cas n'est donc pas critique. Il reste un polling à 60 s sans condition : un onglet laissé ouvert ou masqué émet ~60 requêtes/heure (≈1 440/jour) vers le serveur pour une donnée dont l'utilisateur ne voit rien. Le serveur met la réponse en cache 30 s (creneaux.js:22), ce qui limite le coût côté back mais pas le réseau ni le réveil radio des mobiles.",
+      "fix": "Suspendre le polling quand la page n'est pas visible et allonger l'intervalle :\nlet minuteur;\nfunction demarrer() { chargerAffluence(); minuteur = setInterval(chargerAffluence, 120 * 1000); }\ndocument.addEventListener('visibilitychange', function () {\n  clearInterval(minuteur);\n  if (!document.hidden) demarrer();\n});\nif (!document.hidden) demarrer();\nGain estimé : ~100 % des requêtes onglet masqué, ~50 % en onglet actif avec 120 s.",
+      "reference": "RGESN 6.2 / GreenIT.fr BP 31 (limiter les requêtes)"
+    },
+    {
+      "id": "GREEN-02",
+      "title": "Image sous la ligne de flottaison sans loading=\"lazy\"",
+      "severity": "mineure",
+      "locations": [{"file": "public/index.html", "line": 68}, {"file": "public/index.html", "line": 43}],
+      "evidence": "<img src=\"img/plan.svg\" width=\"480\" height=\"300\">",
+      "impact": "plan.svg (551 o) et vague.svg (198 o) sont chargés immédiatement alors qu'ils sont hors écran au premier affichage. Gain réel très faible (2 requêtes différées, <1 Ko), mais bonne pratique.",
+      "fix": "<img src=\"img/plan.svg\" width=\"480\" height=\"300\" loading=\"lazy\" alt=\"...\"> (idem pour vague.svg). Ne pas l'ajouter au logo, qui est au-dessus de la ligne de flottaison.",
+      "reference": "GreenIT.fr BP 28 / RGESN 4.x"
+    }
+  ],
+  "discarded": [
+    {"rule": "polling (sévérité critique)", "file": "public/js/app.js", "reason": "Intervalle réel = 60 * 1000 ms = 60 s et non 60 ms ; requalifié en majeure (polling 10-60 s), voir GREEN-01."},
+    {"rule": "console-log", "file": "src/server.js", "reason": "Message unique au démarrage du serveur, légitime et non verbeux."},
+    {"rule": "console-log", "file": "scripts/initialiser.js", "reason": "Script CLI d'initialisation exécuté une fois ; sortie console attendue."},
+    {"rule": "img-no-lazy", "file": "public/index.html", "reason": "Ligne 14 : logo SVG de 283 o dans l'en-tête, au-dessus de la ligne de flottaison ; le lazy-loading y serait contre-productif (LCP)."}
+  ]
+}

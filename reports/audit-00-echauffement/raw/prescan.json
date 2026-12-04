@@ -1,0 +1,205 @@
+{
+  "inventory": {
+    "files": 9,
+    "by_ext": {
+      ".html": 1,
+      ".json": 1,
+      ".gitattributes": 1,
+      ".js": 1,
+      ".md": 1,
+      ".css": 1,
+      ".svg": 1,
+      ".png": 2
+    },
+    "total_bytes": 4813247,
+    "heaviest": [
+      {
+        "file": "img/devanture.png",
+        "kb": 3920
+      },
+      {
+        "file": "img/logo.png",
+        "kb": 775
+      },
+      {
+        "file": "index.html",
+        "kb": 2
+      },
+      {
+        "file": "script.js",
+        "kb": 2
+      },
+      {
+        "file": "style.css",
+        "kb": 1
+      },
+      {
+        "file": "README.md",
+        "kb": 0
+      },
+      {
+        "file": "img/separateur.svg",
+        "kb": 0
+      },
+      {
+        "file": ".gitattributes",
+        "kb": 0
+      },
+      {
+        "file": "horaires.json",
+        "kb": 0
+      }
+    ],
+    "languages": [
+      "html",
+      "javascript"
+    ],
+    "stack": []
+  },
+  "findings": [
+    {
+      "axis": "a11y",
+      "rule": "click-on-non-interactive",
+      "severity": "critique",
+      "file": "index.html",
+      "line": 40,
+      "evidence": "<div class=\"bouton\" onclick=\"ouvrirCommande()\">Commander</div>"
+    },
+    {
+      "axis": "a11y",
+      "rule": "img-no-alt",
+      "severity": "majeure",
+      "file": "index.html",
+      "line": 13,
+      "evidence": "<img src=\"img/logo.png\" class=\"logo\">"
+    },
+    {
+      "axis": "a11y",
+      "rule": "form-field-no-label",
+      "severity": "majeure",
+      "file": "index.html",
+      "line": 49,
+      "evidence": "<input type=\"email\" name=\"email\" placeholder=\"Votre e-mail\">"
+    },
+    {
+      "axis": "a11y",
+      "rule": "html-no-lang",
+      "severity": "majeure",
+      "file": "index.html",
+      "line": 1,
+      "evidence": "<html> sans attribut lang"
+    },
+    {
+      "axis": "a11y",
+      "rule": "heading-skip",
+      "severity": "mineure",
+      "file": "index.html",
+      "line": 24,
+      "evidence": "h1 → h4"
+    },
+    {
+      "axis": "green",
+      "rule": "unminified-cdn-script",
+      "severity": "majeure",
+      "file": "index.html",
+      "line": 9,
+      "evidence": "https://code.jquery.com/jquery-3.7.1.js : version non minifiée chargée en production"
+    },
+    {
+      "axis": "securite",
+      "rule": "no-sri",
+      "severity": "mineure",
+      "file": "index.html",
+      "line": 9,
+      "evidence": "https://code.jquery.com/jquery-3.7.1.js chargé sans attribut integrity (SRI)"
+    },
+    {
+      "axis": "green",
+      "rule": "too-many-fonts",
+      "severity": "mineure",
+      "file": "index.html",
+      "line": 7,
+      "evidence": "fonts.googleapis.com/css2?family=Playfair+Display:wght@100..900&family=Lobster&family=Roboto:wght@100;300;400;500;700;90"
+    },
+    {
+      "axis": "green",
+      "rule": "img-no-lazy",
+      "severity": "mineure",
+      "file": "index.html",
+      "line": 13,
+      "evidence": "<img src=\"img/logo.png\" class=\"logo\">"
+    },
+    {
+      "axis": "securite",
+      "rule": "secret:google-api-key",
+      "severity": "critique",
+      "file": "script.js",
+      "line": 1,
+      "evidence": "AIzaSyD4f8Kq…(masqué)"
+    },
+    {
+      "axis": "securite",
+      "rule": "secret:hardcoded-credential",
+      "severity": "critique",
+      "file": "script.js",
+      "line": 1,
+      "evidence": "API_KEY = \"A…(masqué)"
+    },
+    {
+      "axis": "securite",
+      "rule": "xss-innerhtml",
+      "severity": "critique",
+      "file": "script.js",
+      "line": 13,
+      "evidence": "document.getElementById(\"message-accueil\").innerHTML ="
+    },
+    {
+      "axis": "green",
+      "rule": "polling",
+      "severity": "critique",
+      "file": "script.js",
+      "line": 59,
+      "evidence": "rafraichirStatut() fait une requête réseau toutes les 1000 ms"
+    },
+    {
+      "axis": "a11y",
+      "rule": "outline-none",
+      "severity": "majeure",
+      "file": "style.css",
+      "line": 64,
+      "evidence": "outline: none;"
+    },
+    {
+      "axis": "a11y",
+      "rule": "low-contrast",
+      "severity": "critique",
+      "file": "style.css",
+      "line": 27,
+      "evidence": ".slogan : #c9bfb3 sur #fffaf2 (fond hérité) = 1.74:1 (min 4.5:1)"
+    },
+    {
+      "axis": "a11y",
+      "rule": "low-contrast",
+      "severity": "critique",
+      "file": "style.css",
+      "line": 77,
+      "evidence": ".mentions : #d8d0c6 sur #fffaf2 (fond hérité) = 1.47:1 (min 4.5:1)"
+    },
+    {
+      "axis": "green",
+      "rule": "heavy-image",
+      "severity": "critique",
+      "file": "img/devanture.png",
+      "line": null,
+      "evidence": "3920 Ko — convertir en WebP/AVIF, redimensionner"
+    },
+    {
+      "axis": "green",
+      "rule": "heavy-image",
+      "severity": "majeure",
+      "file": "img/logo.png",
+      "line": null,
+      "evidence": "775 Ko — convertir en WebP/AVIF, redimensionner"
+    }
+  ]
+}

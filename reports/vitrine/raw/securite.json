@@ -1,0 +1,131 @@
+{
+  "axis": "securite",
+  "summary": "Site statique avec des défauts de sécurité graves : secrets serveur (clé Brevo, mot de passe bénévoles) commités et servis au navigateur, contrôle d'accès de l'espace bénévoles uniquement côté client donnant accès à des données de santé, et XSS DOM via l'URL. Les données personnelles et médicales transitent en HTTP clair, et la config nginx et les dépendances sont durcies insuffisamment.",
+  "score": 0,
+  "findings": [
+    {
+      "id": "SEC-01",
+      "title": "Clé API privée Brevo et mot de passe bénévoles en dur dans un JS public",
+      "severity": "critique",
+      "locations": [{"file": "js/config.js", "line": 5}, {"file": "js/config.js", "line": 8}, {"file": "admin.html", "line": 24}, {"file": "index.html", "line": 96}],
+      "evidence": "brevoApiKey: \"xkeysib-4f1c…(masqué)\",\n  motDePasseBenevoles: \"Tilleuls…(masqué)\"",
+      "impact": "N'importe quel visiteur ouvre js/config.js, récupère la clé Brevo (envoi d'e-mails/contacts au nom du club, lecture de la base de contacts) et le mot de passe bénévoles ; ils sont aussi dans l'historique git.",
+      "fix": "Révoquer immédiatement la clé Brevo et changer le mot de passe ; ne jamais exposer de clé privée côté navigateur : appeler Brevo depuis le backend (variables d'environnement) et purger l'historique git (git filter-repo). Retirer ces champs de config.js.",
+      "reference": "OWASP A02/A05 / CWE-798 / CWE-200"
+    },
+    {
+      "id": "SEC-02",
+      "title": "Authentification de l'espace bénévoles uniquement côté client",
+      "severity": "critique",
+      "locations": [{"file": "js/admin.js", "line": 6}, {"file": "js/admin.js", "line": 14}, {"file": "admin.html", "line": 19}],
+      "evidence": "if (saisie === CONFIG.motDePasseBenevoles) { localStorage.setItem(\"benevole\", \"oui\"); … }\nif (localStorage.getItem(\"benevole\") === \"oui\") { tableau-bord.hidden = false }",
+      "impact": "Le mot de passe est lisible dans config.js, et il suffit d'exécuter localStorage.setItem('benevole','oui') (ou de lire le HTML) pour obtenir les liens de téléchargement du fichier des adhérents et des certificats médicaux (données de santé), sans authentification serveur apparente sur ces URL.",
+      "fix": "Authentifier côté serveur (session/JWT avec cookie HttpOnly, Secure, SameSite) et protéger les endpoints /export/* par contrôle d'accès serveur ; ne pas mettre les liens dans le HTML servi publiquement.",
+      "reference": "OWASP A01/A07 / CWE-603 / CWE-306"
+    },
+    {
+      "id": "SEC-03",
+      "title": "XSS DOM via le paramètre ?q= (innerHTML)",
+      "severity": "critique",
+      "locations": [{"file": "js/main.js", "line": 27}],
+      "evidence": "var q = new URLSearchParams(location.search).get(\"q\");\n… .innerHTML = trouvees.length + \" résultat(s) pour <strong>\" + q + \"</strong>\";",
+      "impact": "Un attaquant envoie le lien index.html?q=<img src=x onerror=…> ; le script s'exécute dans le site du club (vol du localStorage, redirection, hameçonnage).",
+      "fix": "Utiliser textContent : const el = document.getElementById('resultat-recherche'); el.textContent = ''; el.append(trouvees.length + ' résultat(s) pour '); const s = document.createElement('strong'); s.textContent = q; el.append(s);",
+      "reference": "OWASP A03 / CWE-79"
+    },
+    {
+      "id": "SEC-04",
+      "title": "XSS stockée potentielle dans le carrousel (jQuery .html avec données API)",
+      "severity": "critique",
+      "locations": [{"file": "js/main.js", "line": 71}],
+      "evidence": "$(\"#carrousel-contenu\").html('<img src=\"' + a.image + '\" alt=\"\">' + \"<p>\" + a.titre + …)",
+      "impact": "Un titre ou une URL d'image d'actualité contenant du HTML/JS (saisie via le back-office ou API compromise ; l'API est jointe en HTTP donc modifiable par un attaquant réseau) s'exécute chez tous les visiteurs de l'accueil.",
+      "fix": "Construire les nœuds avec createElement/textContent (comme afficherActualites) et valider que a.image est une URL http(s) ou chemin relatif.",
+      "reference": "OWASP A03 / CWE-79"
+    },
+    {
+      "id": "SEC-05",
+      "title": "Données personnelles et médicales envoyées en HTTP clair",
+      "severity": "majeure",
+      "locations": [{"file": "js/config.js", "line": 3}, {"file": "contact.html", "line": 37}, {"file": "js/inscription.js", "line": 22}, {"file": "nginx.conf", "line": 2}],
+      "evidence": "apiUrl: \"http://api.club-tilleuls.example\"; <form action=\"http://api.club-tilleuls.example/contact\">; nginx: listen 80 uniquement",
+      "impact": "L'inscription (nom, naissance, adresse, allergies, certificat médical) et les messages de contact sont interceptables/modifiables par tout attaquant sur le réseau ; absence de HTTPS et HSTS sur le site lui-même.",
+      "fix": "Passer en https:// partout (apiUrl, action du formulaire), configurer nginx avec listen 443 ssl, redirection 301 depuis le port 80 et Strict-Transport-Security.",
+      "reference": "OWASP A02 / CWE-319"
+    },
+    {
+      "id": "SEC-06",
+      "title": "Dépendances front obsolètes avec CVE connues",
+      "severity": "majeure",
+      "locations": [{"file": "package.json", "line": 8}, {"file": "index.html", "line": 9}, {"file": "inscription.html", "line": 8}],
+      "evidence": "bootstrap 3.3.7 (abandonné, XSS CVE-2018-14040/14041/14042, CVE-2019-8331) ; jquery 3.4.1 (CVE-2020-11022/11023) ; lodash 4.17.15 (CVE-2020-8203, CVE-2021-23337) ; moment 2.29.1 (CVE-2022-24785 path traversal, CVE-2022-31129 ReDoS)",
+      "impact": "Les failles XSS de jQuery/Bootstrap et les prototype pollution/ReDoS de lodash/moment sont exploitables avec des données contrôlées par un attaquant (le site passe du HTML via .html()).",
+      "fix": "Mettre à jour : jquery >=3.5.0 (idéalement 3.7.x), lodash >=4.17.21, moment >=2.30.1 (ou date-fns/Intl), migrer vers bootstrap 5.3.x.",
+      "reference": "OWASP A06 / CWE-1104"
+    },
+    {
+      "id": "SEC-07",
+      "title": "Configuration nginx permissive : autoindex, CORS *, version exposée, pas d'en-têtes de sécurité",
+      "severity": "majeure",
+      "locations": [{"file": "nginx.conf", "line": 8}, {"file": "nginx.conf", "line": 9}, {"file": "nginx.conf", "line": 13}],
+      "evidence": "server_tokens on;\nautoindex on;\nadd_header Access-Control-Allow-Origin *;",
+      "impact": "autoindex expose le listing des répertoires (js/config.js, .git si présent dans la racine, fichiers oubliés) ; la version nginx facilite le ciblage ; aucun CSP, X-Content-Type-Options, X-Frame-Options ni HSTS n'atténue les XSS ci-dessus.",
+      "fix": "server_tokens off; autoindex off; supprimer l'en-tête CORS * (ou lister les origines nécessaires) ; ajouter add_header Content-Security-Policy \"default-src 'self'; …\" always; X-Content-Type-Options nosniff; X-Frame-Options DENY; Referrer-Policy; bloquer location ~ /\\.git { deny all; }.",
+      "reference": "OWASP A05 / CWE-548 / CWE-16"
+    },
+    {
+      "id": "SEC-08",
+      "title": "Données personnelles du formulaire d'inscription journalisées dans la console",
+      "severity": "mineure",
+      "locations": [{"file": "js/inscription.js", "line": 20}],
+      "evidence": "console.log(\"Inscription :\", Object.fromEntries(donnees));",
+      "impact": "Nom, naissance, adresse et allergies de mineurs potentiels apparaissent dans la console (extensions, support à distance, captures).",
+      "fix": "Supprimer ce console.log.",
+      "reference": "OWASP A09 / CWE-532"
+    },
+    {
+      "id": "SEC-09",
+      "title": "Clé Google Maps non restreinte visible dans le code",
+      "severity": "mineure",
+      "locations": [{"file": "contact.html", "line": 33}, {"file": "js/config.js", "line": 4}],
+      "evidence": "src=\"https://www.google.com/maps/embed/v1/place?key=AIzaSyB7c2Wq…(masqué)&q=Montreuil\"",
+      "impact": "Une clé publique non restreinte par référent HTTP peut être réutilisée par un tiers sur son site et générer de la facturation sur le compte du club.",
+      "fix": "Restreindre la clé dans la console Google Cloud (référents HTTP www.club-tilleuls… et API Maps Embed uniquement), plafonner le quota ; supprimer la copie inutilisée de config.js.",
+      "reference": "OWASP A05 / CWE-798"
+    },
+    {
+      "id": "SEC-10",
+      "title": "Ressources CDN chargées sans SRI",
+      "severity": "mineure",
+      "locations": [{"file": "index.html", "line": 9}, {"file": "index.html", "line": 11}, {"file": "index.html", "line": 12}, {"file": "index.html", "line": 13}, {"file": "index.html", "line": 14}, {"file": "inscription.html", "line": 8}, {"file": "inscription.html", "line": 10}, {"file": "inscription.html", "line": 11}],
+      "evidence": "<script src=\"https://cdnjs.cloudflare.com/ajax/libs/jquery/3.4.1/jquery.js\"></script>",
+      "impact": "Si le CDN est compromis, un script malveillant s'exécute sur toutes les pages, y compris le formulaire d'inscription.",
+      "fix": "Ajouter integrity=\"sha384-…\" crossorigin=\"anonymous\" ou, mieux, héberger les bibliothèques localement via npm.",
+      "reference": "OWASP A08 / CWE-353"
+    },
+    {
+      "id": "SEC-11",
+      "title": "Liens target=\"_blank\" sans rel=\"noopener\"",
+      "severity": "mineure",
+      "locations": [{"file": "galerie.html", "line": 38}],
+      "evidence": "<a href=\"https://www.facebook.com/\" target=\"_blank\">",
+      "impact": "Faible : les navigateurs récents appliquent noopener par défaut, mais les anciens permettent window.opener.location (tabnabbing).",
+      "fix": "Ajouter rel=\"noopener noreferrer\".",
+      "reference": "CWE-1022"
+    },
+    {
+      "id": "SEC-12",
+      "title": "Pas de lockfile et iframe/scripts sans politique",
+      "severity": "mineure",
+      "locations": [{"file": "package.json"}, {"file": "contact.html", "line": 32}],
+      "evidence": "package.json sans package-lock.json ; dépendances de dev http-server avec ^ ; iframe Google Maps sans sandbox/referrerpolicy",
+      "impact": "Installations non reproductibles (une version compromise ou cassée peut être tirée) ; l'iframe reçoit le referrer complet.",
+      "fix": "Commiter package-lock.json (npm ci en CI) ; ajouter referrerpolicy=\"no-referrer-when-downgrade\" et loading=\"lazy\" à l'iframe.",
+      "reference": "OWASP A08 / CWE-1357"
+    }
+  ],
+  "discarded": [
+    {"rule": "xss-innerhtml", "file": "js/ancien-carrousel.js", "reason": "innerHTML = \"\" vide seulement le conteneur, aucune donnée utilisateur injectée."},
+    {"rule": "secret:google-api-key", "file": "js/config.js", "reason": "Fusionné avec la clé Google Maps du constat SEC-09 (clé publique navigateur, mineure) ; le secret critique est la clé Brevo (SEC-01)."}
+  ]
+}

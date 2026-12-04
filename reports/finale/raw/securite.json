@@ -1,0 +1,152 @@
+{
+  "axis": "securite",
+  "summary": "Le dépôt présente plusieurs failles critiques exploitables sans authentification : exécution de code à distance via eval sur un paramètre d'URL, injection SQL, XSS stocké, et exposition HTTP de tout le dépôt (.env, base SQLite, code) via express.static(__dirname). Les secrets (clé d'API, secret de session) sont commités et la gestion des comptes est faible (SHA1 sans sel, IDOR, cookies non durcis, pas de CSRF, dépendances obsolètes avec CVE).",
+  "score": 3,
+  "findings": [
+    {
+      "id": "SEC-01",
+      "title": "Exécution de code à distance via eval() sur le paramètre ?filtre",
+      "severity": "critique",
+      "locations": [{"file": "routes/trajets.js", "line": 23}, {"file": "views/index.ejs", "line": 10}],
+      "evidence": "liste = lignes.filter(function (trajet) { return eval(req.query.filtre); });",
+      "impact": "Un attaquant anonyme envoie GET /?filtre=require('child_process').execSync('...') (ou process.mainModule.require) et exécute des commandes arbitraires sur le serveur, lit .env et la base.",
+      "fix": "Supprimer eval ; mapper des filtres nommés côté serveur : const FILTRES = { 'prix3': t => t.prix <= 3, 'places2': t => t.places >= 2 }; const f = FILTRES[req.query.filtre]; if (f) liste = lignes.filter(f); et mettre ces clés dans les <option value> du formulaire.",
+      "reference": "OWASP A03 / CWE-95"
+    },
+    {
+      "id": "SEC-02",
+      "title": "Injection SQL par concaténation du paramètre ?ville",
+      "severity": "critique",
+      "locations": [{"file": "routes/trajets.js", "line": 17}],
+      "evidence": "\"WHERE t.depart LIKE '%\" + ville + \"%' ORDER BY t.date\"  (ville = req.query.ville)",
+      "impact": "GET /?ville=' UNION SELECT id,email,mot_de_passe,jeton_reinit,... FROM membres-- permet d'extraire les hachés de mots de passe, jetons de réinitialisation et toutes les données de la base, sans authentification.",
+      "fix": "db.all(\"SELECT t.*, m.prenom, m.telephone, m.avatar FROM trajets t JOIN membres m ON m.id = t.conducteur_id WHERE t.depart LIKE ? ORDER BY t.date\", ['%' + ville + '%'], cb);",
+      "reference": "OWASP A03 / CWE-89"
+    },
+    {
+      "id": "SEC-03",
+      "title": "Tout le dépôt servi statiquement (.env, covoit.db, code source)",
+      "severity": "critique",
+      "locations": [{"file": "server.js", "line": 12}],
+      "evidence": "app.use(express.static(__dirname));",
+      "impact": "Un visiteur télécharge http://hote:8080/.env (clé d'API, secret de session), /covoit.db (tous les membres et hachés) et /server.js sans prérequis ; le secret de session permet ensuite de forger des cookies.",
+      "fix": "Ne servir que le dossier public : app.use('/public', express.static(path.join(__dirname, 'public'))); et déplacer covoit.db hors de la racine web.",
+      "reference": "OWASP A05 / CWE-538, CWE-552"
+    },
+    {
+      "id": "SEC-04",
+      "title": "XSS stocké dans les commentaires (sortie EJS non échappée)",
+      "severity": "critique",
+      "locations": [{"file": "views/trajet.ejs", "line": 22}, {"file": "routes/trajets.js", "line": 44}],
+      "evidence": "<p><%- c.texte %></p>  (texte issu de req.body.texte, inséré sans filtrage, sans authentification)",
+      "impact": "Un attaquant poste <script>…</script> en commentaire ; il s'exécute chez tous les visiteurs du trajet et, les cookies de session n'étant pas HttpOnly, vole leur session.",
+      "fix": "Utiliser l'échappement : <p><%= c.texte %></p> ; limiter la longueur et exiger une session pour poster.",
+      "reference": "OWASP A03 / CWE-79"
+    },
+    {
+      "id": "SEC-05",
+      "title": "Secrets commités : .env versionné, clé d'API et secret de session en dur",
+      "severity": "critique",
+      "locations": [{"file": ".env", "line": 3}, {"file": ".env", "line": 2}, {"file": "server.js", "line": 14}, {"file": ".gitignore", "line": 1}],
+      "evidence": "GEOCODAGE_CLE=gk_live_7Hq2…(masqué) ; SESSION_SECRET=covoit-b…(masqué), repris en valeur par défaut dans server.js ; .gitignore ne contient que node_modules/",
+      "impact": "Toute personne ayant accès au dépôt (ou à l'historique git) réutilise la clé de géocodage live et forge des cookies de session signés pour usurper n'importe quel membre.",
+      "fix": "Révoquer/régénérer la clé et le secret, ajouter .env au .gitignore, retirer le fichier de l'historique (git filter-repo), fournir un .env.example, et faire échouer le démarrage si SESSION_SECRET est absent (supprimer le fallback).",
+      "reference": "OWASP A02 / CWE-798, CWE-540"
+    },
+    {
+      "id": "SEC-06",
+      "title": "IDOR : modification du profil de n'importe quel membre",
+      "severity": "majeure",
+      "locations": [{"file": "routes/compte.js", "line": 27}],
+      "evidence": "if (!req.session.membre) return res.redirect(\"/\"); db.run(\"UPDATE membres SET prenom = ?, telephone = ? WHERE id = ?\", [..., req.params.id])",
+      "impact": "Un membre connecté POST /compte/<autre id>/profil et modifie nom et téléphone d'un autre utilisateur (usurpation, harcèlement).",
+      "fix": "Ignorer req.params.id et utiliser req.session.membre.id dans la clause WHERE.",
+      "reference": "OWASP A01 / CWE-639"
+    },
+    {
+      "id": "SEC-07",
+      "title": "Mots de passe hachés en SHA-1 sans sel",
+      "severity": "majeure",
+      "locations": [{"file": "routes/compte.js", "line": 8}],
+      "evidence": "return crypto.createHash(\"sha1\").update(mdp).digest(\"hex\");",
+      "impact": "Combiné à SEC-02/SEC-03, les hachés fuités sont cassés en quelques secondes par rainbow tables ou GPU, exposant les comptes (et mots de passe réutilisés).",
+      "fix": "Utiliser bcrypt/argon2 : const hash = await bcrypt.hash(mdp, 12); bcrypt.compare(mdp, hash). Migrer les hachés existants à la prochaine connexion.",
+      "reference": "OWASP A02 / CWE-916, CWE-328"
+    },
+    {
+      "id": "SEC-08",
+      "title": "Session faible : cookie sans HttpOnly/Secure/SameSite, objet membre complet stocké",
+      "severity": "majeure",
+      "locations": [{"file": "server.js", "line": 13}, {"file": "routes/compte.js", "line": 16}],
+      "evidence": "cookie: { secure: false, httpOnly: false }, saveUninitialized: true ; req.session.membre = membre (ligne SELECT * incluant mot_de_passe et jeton_reinit)",
+      "impact": "Le cookie est lisible par un script (exploitation du XSS SEC-04) et transmis en clair ; la session contient le haché du mot de passe et le jeton de réinitialisation ; pas de régénération d'ID à la connexion (fixation de session).",
+      "fix": "cookie: { httpOnly: true, secure: true, sameSite: 'lax' }, saveUninitialized: false, resave: false ; req.session.regenerate(...) puis ne stocker que { id, prenom } ; activer app.set('trust proxy', 1) derrière un proxy.",
+      "reference": "OWASP A07 / CWE-1004, CWE-614, CWE-384"
+    },
+    {
+      "id": "SEC-09",
+      "title": "Dépendances obsolètes avec vulnérabilités connues",
+      "severity": "majeure",
+      "locations": [{"file": "package.json", "line": 10}],
+      "evidence": "axios 0.27.2, ejs 3.1.6, express 4.17.1, express-session 1.17.0, moment 2.29.3, sqlite3 5.0.2, dotenv 16.0.0",
+      "impact": "ejs 3.1.6 : CVE-2022-29078 (injection de template/RCE via options), moment 2.29.3 : CVE-2022-31129 (ReDoS), axios 0.27.2 : CVE-2023-45857 (fuite XSRF), express 4.17.1 et express-session anciens (CVE de dépendances transitives type qs/body-parser/cookie) ; npm audit à confirmer.",
+      "fix": "Mettre à jour (ejs ≥3.1.10, axios ≥1.7, express 4.21+, moment ≥2.30.1, express-session ≥1.18, sqlite3 récent), commiter le lockfile et lancer npm audit en CI.",
+      "reference": "OWASP A06 / CWE-1104"
+    },
+    {
+      "id": "SEC-10",
+      "title": "Aucune protection CSRF sur les actions POST",
+      "severity": "majeure",
+      "locations": [{"file": "routes/compte.js", "line": 27}, {"file": "routes/trajets.js", "line": 44}, {"file": "server.js", "line": 13}],
+      "evidence": "Routes POST (profil, commentaire, mot-de-passe-oublie) sans jeton CSRF et cookie sans SameSite",
+      "impact": "Un site tiers fait soumettre au navigateur d'un membre connecté un formulaire modifiant son profil ou postant des commentaires malveillants.",
+      "fix": "Cookie SameSite=Lax/Strict au minimum, et jeton CSRF (csrf-csrf ou équivalent) dans chaque formulaire.",
+      "reference": "OWASP A01 / CWE-352"
+    },
+    {
+      "id": "SEC-11",
+      "title": "Données personnelles (téléphone) exposées aux anonymes et e-mail sélectionné",
+      "severity": "majeure",
+      "locations": [{"file": "views/index.ejs", "line": 28}, {"file": "routes/trajets.js", "line": 17}],
+      "evidence": "<%= t.prenom %> · <%= t.telephone %> ; SELECT ... m.telephone, m.email ...",
+      "impact": "N'importe quel visiteur non connecté moissonne les numéros de téléphone des conducteurs (scraping, démarchage, harcèlement) ; RGPD non respecté.",
+      "fix": "N'afficher le téléphone qu'aux membres connectés (ou sur demande de réservation) et ne pas sélectionner l'e-mail inutilement.",
+      "reference": "OWASP A01 / CWE-359 / RGPD art. 5"
+    },
+    {
+      "id": "SEC-12",
+      "title": "Réinitialisation de mot de passe avec jeton prévisible, sans limitation de débit",
+      "severity": "mineure",
+      "locations": [{"file": "routes/compte.js", "line": 22}, {"file": "routes/compte.js", "line": 11}],
+      "evidence": "const jeton = Math.random().toString(36).slice(2, 10);",
+      "impact": "Jeton de 8 caractères issu d'un PRNG non cryptographique, sans expiration ; si le flux est complété, il est devinable. Login et reset sans rate limiting : force brute possible.",
+      "fix": "crypto.randomBytes(32).toString('hex'), stocker son haché avec une date d'expiration, ajouter express-rate-limit sur /compte/connexion et /mot-de-passe-oublie.",
+      "reference": "OWASP A07 / CWE-338, CWE-307"
+    },
+    {
+      "id": "SEC-13",
+      "title": "En-têtes de sécurité absents et ressources CDN sans SRI",
+      "severity": "mineure",
+      "locations": [{"file": "server.js", "line": 8}, {"file": "views/partials/entete.ejs", "line": 7}, {"file": "views/partials/entete.ejs", "line": 8}, {"file": "views/partials/entete.ejs", "line": 10}],
+      "evidence": "Pas de helmet/CSP/HSTS ; <script src=\"https://unpkg.com/leaflet@1.9.4/dist/leaflet.js\"> sans integrity ; iframe OSM sans sandbox",
+      "impact": "Sans CSP, un XSS s'exécute sans frein ; un CDN compromis injecte du script sans détection ; X-Powered-By expose Express.",
+      "fix": "app.use(helmet()) avec CSP adaptée ; ajouter integrity=\"sha384-…\" crossorigin sur leaflet/font-awesome ; app.disable('x-powered-by').",
+      "reference": "OWASP A05 / CWE-693, CWE-829"
+    },
+    {
+      "id": "SEC-14",
+      "title": "Pas de lockfile",
+      "severity": "mineure",
+      "locations": [{"file": "package.json", "line": null}],
+      "evidence": "Aucun package-lock.json dans le dépôt",
+      "impact": "Les dépendances transitives ne sont pas figées : build non reproductible et risque d'installer une version compromise.",
+      "fix": "Commiter package-lock.json et utiliser npm ci en déploiement.",
+      "reference": "OWASP A06 / CWE-1104"
+    }
+  ],
+  "discarded": [
+    {"rule": "ssrf (axios.get process.env.GEOCODAGE_URL)", "file": "routes/trajets.js", "reason": "URL issue de la configuration serveur, le paramètre utilisateur ne va que dans les params de requête vers un hôte fixe."},
+    {"rule": "xss (<%= %> dans index.ejs / trajet.ejs)", "file": "views/index.ejs", "reason": "Les sorties <%= %> sont échappées par EJS ; seul <%- c.texte %> est vulnérable (SEC-04)."},
+    {"rule": "sql-injection (requêtes avec ?)", "file": "routes/compte.js", "reason": "Requêtes paramétrées ; seule la concaténation de trajets.js:17 est vulnérable."}
+  ]
+}

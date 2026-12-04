@@ -1,0 +1,353 @@
+{
+  "inventory": {
+    "files": 24,
+    "by_ext": {
+      ".html": 1,
+      "Dockerfile": 1,
+      ".json": 1,
+      ".js": 3,
+      ".gitignore": 1,
+      ".gitattributes": 1,
+      ".md": 1,
+      ".jsx": 9,
+      ".css": 1,
+      ".png": 3,
+      ".svg": 1,
+      ".yml": 1
+    },
+    "total_bytes": 11298181,
+    "heaviest": [
+      {
+        "file": "public/img/bandeau-2.png",
+        "kb": 3929
+      },
+      {
+        "file": "public/img/bandeau-3.png",
+        "kb": 3897
+      },
+      {
+        "file": "public/img/bandeau-1.png",
+        "kb": 3191
+      },
+      {
+        "file": "src/App.jsx",
+        "kb": 2
+      },
+      {
+        "file": "src/styles/app.css",
+        "kb": 2
+      },
+      {
+        "file": "src/components/ListeEvenements.jsx",
+        "kb": 1
+      },
+      {
+        "file": "src/components/Connexion.jsx",
+        "kb": 1
+      },
+      {
+        "file": "src/components/Graphique.jsx",
+        "kb": 1
+      },
+      {
+        "file": "src/components/Administration.jsx",
+        "kb": 1
+      },
+      {
+        "file": "src/components/Bandeau.jsx",
+        "kb": 1
+      }
+    ],
+    "npm_dependencies": 12,
+    "stack": [
+      "node (react)"
+    ],
+    "languages": [
+      "html",
+      "javascript",
+      "react"
+    ]
+  },
+  "findings": [
+    {
+      "axis": "a11y",
+      "rule": "html-no-lang",
+      "severity": "majeure",
+      "file": "index.html",
+      "line": 1,
+      "evidence": "<html> sans attribut lang"
+    },
+    {
+      "axis": "a11y",
+      "rule": "no-main-landmark",
+      "severity": "mineure",
+      "file": "index.html",
+      "line": null,
+      "evidence": "pas de <main> / landmark principal"
+    },
+    {
+      "axis": "green",
+      "rule": "unminified-cdn-script",
+      "severity": "majeure",
+      "file": "index.html",
+      "line": 10,
+      "evidence": "https://connect.facebook.net/fr_FR/fbevents.js : version non minifiée chargée en production"
+    },
+    {
+      "axis": "securite",
+      "rule": "no-sri",
+      "severity": "mineure",
+      "file": "index.html",
+      "line": 8,
+      "evidence": "https://www.googletagmanager.com/gtag/js?id=G-4KD82LQZ1M chargé sans attribut integrity (SRI)"
+    },
+    {
+      "axis": "securite",
+      "rule": "no-sri",
+      "severity": "mineure",
+      "file": "index.html",
+      "line": 9,
+      "evidence": "https://static.hotjar.example/c/hotjar-3812044.js?sv=6 chargé sans attribut integrity (SRI)"
+    },
+    {
+      "axis": "securite",
+      "rule": "no-sri",
+      "severity": "mineure",
+      "file": "index.html",
+      "line": 10,
+      "evidence": "https://connect.facebook.net/fr_FR/fbevents.js chargé sans attribut integrity (SRI)"
+    },
+    {
+      "axis": "securite",
+      "rule": "docker-root",
+      "severity": "majeure",
+      "file": "Dockerfile",
+      "line": null,
+      "evidence": "conteneur exécuté en root"
+    },
+    {
+      "axis": "securite",
+      "rule": "docker-latest-tag",
+      "severity": "mineure",
+      "file": "Dockerfile",
+      "line": null,
+      "evidence": "image de base non épinglée"
+    },
+    {
+      "axis": "green",
+      "rule": "heavy-dependency",
+      "severity": "mineure",
+      "file": "package.json",
+      "line": null,
+      "evidence": "@fortawesome/fontawesome-free@6.5.1 → SVG inline"
+    },
+    {
+      "axis": "green",
+      "rule": "console-log",
+      "severity": "mineure",
+      "file": "src/api.js",
+      "line": 13,
+      "evidence": "console.log(\"API\", reponse.config.url, reponse.data);"
+    },
+    {
+      "axis": "green",
+      "rule": "full-lib-import",
+      "severity": "mineure",
+      "file": "src/App.jsx",
+      "line": 3,
+      "evidence": "import moment from \"moment\";"
+    },
+    {
+      "axis": "a11y",
+      "rule": "img-no-alt",
+      "severity": "majeure",
+      "file": "src/App.jsx",
+      "line": 26,
+      "evidence": "<img src=\"/img/logo.svg\" className=\"logo\" />"
+    },
+    {
+      "axis": "green",
+      "rule": "img-no-lazy",
+      "severity": "mineure",
+      "file": "src/App.jsx",
+      "line": 26,
+      "evidence": "<img src=\"/img/logo.svg\" className=\"logo\" />"
+    },
+    {
+      "axis": "securite",
+      "rule": "secret:jwt",
+      "severity": "critique",
+      "file": "src/config.js",
+      "line": 4,
+      "evidence": "eyJhbGciOiJI…(masqué)"
+    },
+    {
+      "axis": "securite",
+      "rule": "secret:hardcoded-credential",
+      "severity": "critique",
+      "file": "src/config.js",
+      "line": 4,
+      "evidence": "TOKEN = \"eyJ…(masqué)"
+    },
+    {
+      "axis": "securite",
+      "rule": "insecure-http",
+      "severity": "mineure",
+      "file": "src/config.js",
+      "line": 1,
+      "evidence": "export const API_URL = \"http://api.maison-assos.example/v1\";"
+    },
+    {
+      "axis": "a11y",
+      "rule": "outline-none",
+      "severity": "majeure",
+      "file": "src/styles/app.css",
+      "line": 15,
+      "evidence": "outline: none !important;"
+    },
+    {
+      "axis": "a11y",
+      "rule": "low-contrast",
+      "severity": "majeure",
+      "file": "src/styles/app.css",
+      "line": 89,
+      "evidence": ".date,\n.lieu : #9aa5b1 sur #ffffff (fond hérité) = 2.50:1 (min 4.5:1)"
+    },
+    {
+      "axis": "a11y",
+      "rule": "low-contrast",
+      "severity": "critique",
+      "file": "src/styles/app.css",
+      "line": 127,
+      "evidence": ".pied : #b0b8c1 sur #f4f6f8 = 1.85:1 (min 4.5:1)"
+    },
+    {
+      "axis": "a11y",
+      "rule": "form-field-no-label",
+      "severity": "majeure",
+      "file": "src/components/Graphique.jsx",
+      "line": 35,
+      "evidence": "<select id=\"periode\" value={periode} onChange={(e) =>"
+    },
+    {
+      "axis": "a11y",
+      "rule": "form-field-no-label",
+      "severity": "majeure",
+      "file": "src/components/Connexion.jsx",
+      "line": 37,
+      "evidence": "<input\n        type=\"email\"\n        placeholder=\"E-mail\"\n        value={email}\n        onChange={(e) =>"
+    },
+    {
+      "axis": "a11y",
+      "rule": "form-field-no-label",
+      "severity": "majeure",
+      "file": "src/components/Connexion.jsx",
+      "line": 44,
+      "evidence": "<input\n        type=\"password\"\n        placeholder=\"Mot de passe\"\n        value={motDePasse}\n        onChange={(e) =>"
+    },
+    {
+      "axis": "a11y",
+      "rule": "button-no-name",
+      "severity": "majeure",
+      "file": "src/components/BoutonIcone.jsx",
+      "line": 3,
+      "evidence": "<button type=\"button\" className=\"bouton-icone\" onClick={onClick}>\n      <i className={\"fa \" + icone}></i>\n    </button>"
+    },
+    {
+      "axis": "a11y",
+      "rule": "img-no-alt",
+      "severity": "majeure",
+      "file": "src/components/Bandeau.jsx",
+      "line": 20,
+      "evidence": "<img key={image.src} src={image.src} className={i === courant ? \"visible\" : \"cachee\"} />"
+    },
+    {
+      "axis": "green",
+      "rule": "img-no-lazy",
+      "severity": "mineure",
+      "file": "src/components/Bandeau.jsx",
+      "line": 20,
+      "evidence": "<img key={image.src} src={image.src} className={i === courant ? \"visible\" : \"cachee\"} />"
+    },
+    {
+      "axis": "securite",
+      "rule": "sql-concat",
+      "severity": "critique",
+      "file": "src/components/Administration.jsx",
+      "line": 12,
+      "evidence": "adminApi.delete(\"/inscriptions/\" + id).then(() => setInscrits(inscrits.filter((i) => i.id !== id)));"
+    },
+    {
+      "axis": "securite",
+      "rule": "xss-innerhtml",
+      "severity": "critique",
+      "file": "src/components/ListeEvenements.jsx",
+      "line": 34,
+      "evidence": "<div className=\"description\" dangerouslySetInnerHTML={{ __html: evenement.description }} />"
+    },
+    {
+      "axis": "green",
+      "rule": "full-lib-import",
+      "severity": "mineure",
+      "file": "src/components/ListeEvenements.jsx",
+      "line": 2,
+      "evidence": "import _ from \"lodash\";"
+    },
+    {
+      "axis": "green",
+      "rule": "full-lib-import",
+      "severity": "mineure",
+      "file": "src/components/ListeEvenements.jsx",
+      "line": 3,
+      "evidence": "import moment from \"moment\";"
+    },
+    {
+      "axis": "a11y",
+      "rule": "img-no-alt",
+      "severity": "majeure",
+      "file": "src/components/ListeEvenements.jsx",
+      "line": 29,
+      "evidence": "<img src={evenement.affiche} className=\"affiche\" />"
+    },
+    {
+      "axis": "green",
+      "rule": "img-no-lazy",
+      "severity": "mineure",
+      "file": "src/components/ListeEvenements.jsx",
+      "line": 29,
+      "evidence": "<img src={evenement.affiche} className=\"affiche\" />"
+    },
+    {
+      "axis": "green",
+      "rule": "heavy-image",
+      "severity": "critique",
+      "file": "public/img/bandeau-3.png",
+      "line": null,
+      "evidence": "3897 Ko — convertir en WebP/AVIF, redimensionner"
+    },
+    {
+      "axis": "green",
+      "rule": "heavy-image",
+      "severity": "critique",
+      "file": "public/img/bandeau-1.png",
+      "line": null,
+      "evidence": "3191 Ko — convertir en WebP/AVIF, redimensionner"
+    },
+    {
+      "axis": "green",
+      "rule": "heavy-image",
+      "severity": "critique",
+      "file": "public/img/bandeau-2.png",
+      "line": null,
+      "evidence": "3929 Ko — convertir en WebP/AVIF, redimensionner"
+    },
+    {
+      "axis": "securite",
+      "rule": "no-lockfile",
+      "severity": "mineure",
+      "file": "package.json",
+      "line": null,
+      "evidence": "pas de lockfile : builds non reproductibles"
+    }
+  ]
+}

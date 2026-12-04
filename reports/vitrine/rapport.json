@@ -1,0 +1,1071 @@
+{
+  "repo": "vitrine",
+  "run": {
+    "model": "sonnet",
+    "commit": "a56095f",
+    "source": "https://github.com/RoxaneGall/audit-01-vitrine",
+    "seconds": 62
+  },
+  "global_score": 3,
+  "grade": "E",
+  "inventory": {
+    "files": 21,
+    "by_ext": {
+      ".html": 5,
+      ".json": 1,
+      ".gitattributes": 1,
+      ".conf": 1,
+      ".md": 1,
+      ".png": 5,
+      ".svg": 1,
+      ".css": 1,
+      ".js": 5
+    },
+    "total_bytes": 11481361,
+    "heaviest": [
+      {
+        "file": "img/galerie-2.png",
+        "kb": 2847
+      },
+      {
+        "file": "img/galerie-3.png",
+        "kb": 2845
+      },
+      {
+        "file": "img/galerie-4.png",
+        "kb": 2485
+      },
+      {
+        "file": "img/galerie-1.png",
+        "kb": 2156
+      },
+      {
+        "file": "img/logo.png",
+        "kb": 858
+      },
+      {
+        "file": "index.html",
+        "kb": 4
+      },
+      {
+        "file": "js/main.js",
+        "kb": 3
+      },
+      {
+        "file": "css/style.css",
+        "kb": 3
+      },
+      {
+        "file": "inscription.html",
+        "kb": 3
+      },
+      {
+        "file": "contact.html",
+        "kb": 2
+      }
+    ],
+    "npm_dependencies": 5,
+    "stack": [
+      "node"
+    ],
+    "languages": [
+      "html",
+      "javascript"
+    ]
+  },
+  "axes": {
+    "a11y": {
+      "axis": "a11y",
+      "summary": "Accessibilité très insuffisante : le menu mobile et le carrousel reposent sur des <div onclick> inutilisables au clavier, le focus est supprimé globalement, et le formulaire d'inscription n'a aucun label. S'ajoutent des images sans alt, un zoom bloqué, des langues erronées/absentes, plusieurs contrastes très faibles, une vidéo autoplay sans contrôle et une carte sans titre.",
+      "score": 10,
+      "findings": [
+        {
+          "id": "A11Y-01",
+          "title": "Burger et flèches du carrousel : <div onclick> inaccessibles au clavier",
+          "severity": "critique",
+          "locations": [
+            {
+              "file": "index.html",
+              "line": 19
+            },
+            {
+              "file": "index.html",
+              "line": 50
+            },
+            {
+              "file": "index.html",
+              "line": 52
+            }
+          ],
+          "evidence": "<div class=\"burger\" onclick=\"basculerMenu()\">☰</div> ; <div class=\"fleche gauche\" onclick=\"carrouselPrecedent()\">‹</div>",
+          "impact": "Sans role, tabindex ni gestion clavier, ces contrôles ne sont ni focusables ni annoncés. Sous 700px le menu est masqué (display:none) et seul le burger l'ouvre : au clavier / lecteur d'écran, la navigation mobile est inaccessible. Le carrousel est inutilisable. Le burger n'existe que sur index.html : les autres pages n'ont pas de menu mobile du tout (nav masquée par le CSS partagé, sans burger).",
+          "fix": "Utiliser des <button type=\"button\"> : <button class=\"burger\" aria-label=\"Menu\" aria-expanded=\"false\" aria-controls=\"menu\">☰</button> (mettre à jour aria-expanded dans basculerMenu) ; <button type=\"button\" class=\"fleche gauche\" aria-label=\"Actualité précédente\">‹</button>. Ajouter le burger sur toutes les pages.",
+          "reference": "WCAG 2.1.1, 4.1.2 / RGAA 7.1, 12.x"
+        },
+        {
+          "id": "A11Y-02",
+          "title": "Indicateur de focus supprimé sur tout le site",
+          "severity": "critique",
+          "locations": [
+            {
+              "file": "css/style.css",
+              "line": 15
+            }
+          ],
+          "evidence": "*:focus { outline: none; }",
+          "impact": "Aucun élément (liens, boutons, champs) n'a de focus visible : un utilisateur clavier ne sait pas où il se trouve.",
+          "fix": "Supprimer la règle, ou : *:focus-visible { outline: 3px solid #1f6f43; outline-offset: 2px; } (et blanc/orange sur fond vert de l'en-tête).",
+          "reference": "WCAG 2.4.7, 2.4.11 / RGAA 10.7"
+        },
+        {
+          "id": "A11Y-03",
+          "title": "Formulaire d'inscription : 6 champs sans <label> (placeholder seul)",
+          "severity": "majeure",
+          "locations": [
+            {
+              "file": "inscription.html",
+              "line": 33
+            },
+            {
+              "file": "inscription.html",
+              "line": 34
+            },
+            {
+              "file": "inscription.html",
+              "line": 35
+            },
+            {
+              "file": "inscription.html",
+              "line": 47
+            },
+            {
+              "file": "inscription.html",
+              "line": 48
+            },
+            {
+              "file": "inscription.html",
+              "line": 49
+            }
+          ],
+          "evidence": "<input type=\"text\" name=\"nom\" placeholder=\"Nom\" class=\"obligatoire\">",
+          "impact": "Le placeholder disparaît à la saisie, n'est pas un nom accessible fiable, et son contraste est trop faible. Pas d'id ni autocomplete non plus. Le formulaire essentiel d'inscription est difficilement utilisable au lecteur d'écran.",
+          "fix": "<label for=\"nom\">Nom</label><input type=\"text\" id=\"nom\" name=\"nom\" autocomplete=\"family-name\" required> ; idem prénom (given-name), naissance, email (email), tel (tel), adresse (street-address).",
+          "reference": "WCAG 1.3.1, 3.3.2, 4.1.2, 1.3.5 / RGAA 11.1"
+        },
+        {
+          "id": "A11Y-04",
+          "title": "Champs obligatoires signalés uniquement par la couleur ; erreurs non annoncées",
+          "severity": "majeure",
+          "locations": [
+            {
+              "file": "inscription.html",
+              "line": 28
+            },
+            {
+              "file": "css/style.css",
+              "line": 189
+            },
+            {
+              "file": "js/inscription.js",
+              "line": 17
+            },
+            {
+              "file": "js/inscription.js",
+              "line": 32
+            },
+            {
+              "file": "inscription.html",
+              "line": 59
+            }
+          ],
+          "evidence": "<p>Les champs en <span class=\"rouge\">rouge</span> sont obligatoires.</p> ; $(\".obligatoire\").css(\"border-color\", \"#d0021b\"); return;",
+          "impact": "L'obligation n'est portée que par une bordure rouge (aucun required/aria-required/astérisque). En cas de champ manquant, le seul retour est un changement de couleur : aucun message, aucun focus déplacé. Le message de succès/erreur (#message-formulaire) n'est pas dans une zone live et n'est donc pas annoncé.",
+          "fix": "Ajouter required et un « * » dans le label + « * champs obligatoires ». Afficher un message texte par champ (aria-describedby, aria-invalid=\"true\"), déplacer le focus sur le premier champ en erreur et utiliser <p id=\"message-formulaire\" role=\"status\" aria-live=\"polite\"> (role=\"alert\" pour l'erreur).",
+          "reference": "WCAG 1.4.1, 3.3.1, 3.3.3, 4.1.3 / RGAA 3.1, 11.10, 11.11"
+        },
+        {
+          "id": "A11Y-05",
+          "title": "Images porteuses de sens sans attribut alt (galerie et logo accueil)",
+          "severity": "majeure",
+          "locations": [
+            {
+              "file": "galerie.html",
+              "line": 28
+            },
+            {
+              "file": "galerie.html",
+              "line": 29
+            },
+            {
+              "file": "galerie.html",
+              "line": 30
+            },
+            {
+              "file": "galerie.html",
+              "line": 31
+            },
+            {
+              "file": "index.html",
+              "line": 18
+            }
+          ],
+          "evidence": "<img src=\"img/galerie-1.png\"> ; <a href=\"index.html\"><img src=\"img/logo.png\" class=\"logo\"></a>",
+          "impact": "Les photos de la galerie sont lues par leur nom de fichier ; le logo seul dans un lien rend ce lien sans nom accessible (les autres pages ont bien l'alt).",
+          "fix": "alt descriptif par photo (ex. alt=\"Équipe de basket U15 célébrant sa victoire\") ; logo : alt=\"Club Omnisport des Tilleuls, accueil\" comme sur les autres pages.",
+          "reference": "WCAG 1.1.1, 2.4.4 / RGAA 1.1"
+        },
+        {
+          "id": "A11Y-06",
+          "title": "Contrastes de texte insuffisants",
+          "severity": "majeure",
+          "locations": [
+            {
+              "file": "css/style.css",
+              "line": 97
+            },
+            {
+              "file": "css/style.css",
+              "line": 141
+            },
+            {
+              "file": "css/style.css",
+              "line": 180
+            },
+            {
+              "file": "css/style.css",
+              "line": 225
+            },
+            {
+              "file": "css/style.css",
+              "line": 230
+            }
+          ],
+          "evidence": ".btn-secondaire #fff/#f5a623 ≈ 2,0:1 ; .scores #aaa/#fff ≈ 2,3:1 ; input::placeholder #ccc/#fff ≈ 1,6:1 ; .mentions #555/#333 ≈ 1,7:1 ; .mentions a #666/#333 ≈ 2,2:1",
+          "impact": "Texte illisible pour les personnes à basse vision : bouton d'inscription (CTA principal), scores en direct, placeholders, mentions et lien « Espace bénévoles » du pied de page. Les cartes .section-carte passent aussi à opacity:0.3 au défilement (js/main.js:~100), ce qui dégrade encore leur contraste. Le texte blanc du hero sur la vidéo n'a pas de fond garanti.",
+          "fix": ".btn-secondaire { color: #222 } (ou fond #b36b00 avec texte blanc) ; .scores { color: #595959 } ; ::placeholder { color: #767676 } ; .mentions { color: #ddd } .mentions a { color: #fff } ; retirer l'effet d'opacité ; ajouter un voile sombre sous .hero-texte.",
+          "reference": "WCAG 1.4.3 / RGAA 3.2"
+        },
+        {
+          "id": "A11Y-07",
+          "title": "Langue de page absente (index) ou erronée (inscription)",
+          "severity": "majeure",
+          "locations": [
+            {
+              "file": "index.html",
+              "line": 2
+            },
+            {
+              "file": "inscription.html",
+              "line": 2
+            }
+          ],
+          "evidence": "<html> ; <html lang=\"en\">",
+          "impact": "Le lecteur d'écran prononce le contenu français avec la mauvaise voix (anglaise ou par défaut), le rendant incompréhensible.",
+          "fix": "<html lang=\"fr\"> sur ces deux pages.",
+          "reference": "WCAG 3.1.1 / RGAA 8.3"
+        },
+        {
+          "id": "A11Y-08",
+          "title": "Zoom bloqué par la balise viewport",
+          "severity": "majeure",
+          "locations": [
+            {
+              "file": "index.html",
+              "line": 5
+            }
+          ],
+          "evidence": "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no\">",
+          "impact": "Les malvoyants ne peuvent pas agrandir la page sur mobile.",
+          "fix": "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">",
+          "reference": "WCAG 1.4.4 / RGAA 10.4"
+        },
+        {
+          "id": "A11Y-09",
+          "title": "Iframe Google Maps sans titre",
+          "severity": "majeure",
+          "locations": [
+            {
+              "file": "contact.html",
+              "line": 32
+            }
+          ],
+          "evidence": "<iframe class=\"carte\" src=\"https://www.google.com/maps/embed/...\" width=\"600\" height=\"400\"></iframe>",
+          "impact": "Le cadre est annoncé sans intitulé, l'utilisateur ne sait pas ce qu'il contient ni s'il doit l'explorer.",
+          "fix": "<iframe title=\"Carte : emplacement du club à Montreuil\" ...> et garder l'adresse en texte (déjà dans le pied de page).",
+          "reference": "WCAG 4.1.2, 2.4.1 / RGAA 2.1"
+        },
+        {
+          "id": "A11Y-10",
+          "title": "Vidéo d'arrière-plan en lecture automatique sans contrôle ni alternative",
+          "severity": "majeure",
+          "locations": [
+            {
+              "file": "index.html",
+              "line": 31
+            }
+          ],
+          "evidence": "<video src=\".../presentation-saison-4k.mp4\" autoplay loop muted playsinline></video>",
+          "impact": "Mouvement en boucle de plus de 5 s impossible à mettre en pause (gêne, troubles de l'attention/vestibulaires), pas de bouton, pas de prefers-reduced-motion, pas de piste de description si la vidéo porte du sens.",
+          "fix": "Ajouter un bouton Pause/Lecture accessible, ne pas autoplay si @media (prefers-reduced-motion: reduce) (poster fixe), ajouter aria-hidden=\"true\" si purement décorative.",
+          "reference": "WCAG 2.2.2, 2.3.3 / RGAA 4.10, 13.8"
+        },
+        {
+          "id": "A11Y-11",
+          "title": "Hiérarchie des titres : deux h1 et sauts de niveau",
+          "severity": "mineure",
+          "locations": [
+            {
+              "file": "index.html",
+              "line": 33
+            },
+            {
+              "file": "index.html",
+              "line": 40
+            },
+            {
+              "file": "index.html",
+              "line": 57
+            },
+            {
+              "file": "index.html",
+              "line": 71
+            },
+            {
+              "file": "index.html",
+              "line": 74
+            }
+          ],
+          "evidence": "<h1>Bougez avec le COT</h1> … <h1>Actualités du club</h1> … <h3>Prochains matchs</h3> … <h5>Basket</h5> ; js/main.js crée aussi des <h4> sous un h1",
+          "impact": "Navigation par titres brouillée (2 h1, h1→h3, h3→h5, h4 injectés sans h2/h3 parent). Le h5 est utilisé pour son style (Bebas Neue).",
+          "fix": "Un seul h1 (hero), « Actualités du club » en h2, « Prochains matchs » et « Nos sections » en h2, cartes en h3, articles injectés en h3 ; styler via CSS (.section-carte h3).",
+          "reference": "WCAG 1.3.1, 2.4.6 / RGAA 9.1"
+        },
+        {
+          "id": "A11Y-12",
+          "title": "Pas de lien d'évitement, animations sans prefers-reduced-motion, lien externe sans prévenir",
+          "severity": "mineure",
+          "locations": [
+            {
+              "file": "index.html",
+              "line": 17
+            },
+            {
+              "file": "css/style.css",
+              "line": 128
+            },
+            {
+              "file": "galerie.html",
+              "line": 37
+            },
+            {
+              "file": "js/admin.js",
+              "line": 10
+            }
+          ],
+          "evidence": "transition: transform 0.2s; .section-carte:hover { transform: translateY(-4px) } ; <a href=\"https://www.facebook.com/\" target=\"_blank\"> ; alert(\"Mot de passe incorrect\")",
+          "impact": "Aucun lien « Aller au contenu » avant la navigation répétée ; animations non désactivables ; ouverture dans un nouvel onglet non annoncée ; alert() bloquant pour l'erreur de connexion admin (préférer un message role=\"alert\"). Le lien actif utilise aria-current mais pas de repère visuel dédié.",
+          "fix": "Ajouter <a class=\"sr-only sr-only-focusable\" href=\"#contenu\">Aller au contenu</a> et id=\"contenu\" sur <main> ; @media (prefers-reduced-motion: reduce) { * { transition: none; animation: none } } ; ajouter « (nouvel onglet) » au lien ; remplacer alert par un message inline.",
+          "reference": "WCAG 2.4.1, 2.3.3, 3.2.5 / RGAA 12.7, 13.2"
+        },
+        {
+          "id": "A11Y-13",
+          "title": "Carrousel et résultats dynamiques non annoncés",
+          "severity": "mineure",
+          "locations": [
+            {
+              "file": "index.html",
+              "line": 41
+            },
+            {
+              "file": "index.html",
+              "line": 49
+            },
+            {
+              "file": "js/main.js",
+              "line": 63
+            }
+          ],
+          "evidence": "<p id=\"resultat-recherche\"></p> ; $(\"#carrousel-contenu\").html('<img src=\"...\" alt=\"\">' + ...)",
+          "impact": "Le nombre de résultats de recherche et le changement de slide ne sont pas annoncés ; le carrousel n'a ni nom (role=\"region\" aria-roledescription=\"carrousel\") ni aria-live. Le contenu injecté via .html() avec des données d'API est aussi un risque XSS (traité dans l'axe sécurité).",
+          "fix": "<p id=\"resultat-recherche\" role=\"status\"></p> ; <div class=\"carrousel\" role=\"region\" aria-label=\"Actualités à la une\"> avec <div id=\"carrousel-contenu\" aria-live=\"polite\">.",
+          "reference": "WCAG 4.1.3 / RGAA 7.1"
+        },
+        {
+          "id": "A11Y-14",
+          "title": "Intitulés de liens génériques « En savoir plus »",
+          "severity": "mineure",
+          "locations": [
+            {
+              "file": "index.html",
+              "line": 76
+            },
+            {
+              "file": "index.html",
+              "line": 81
+            },
+            {
+              "file": "index.html",
+              "line": 86
+            }
+          ],
+          "evidence": "<a href=\"contact.html\">En savoir plus</a>",
+          "impact": "Trois liens identiques vers la même page, indistinguables hors contexte (liste de liens). Ils pointent de plus vers la page contact, pas vers une page de section.",
+          "fix": "<a href=\"contact.html\">En savoir plus<span class=\"sr-only\"> sur la section Basket</span></a> (ou aria-label).",
+          "reference": "WCAG 2.4.4 / RGAA 6.1"
+        },
+        {
+          "id": "A11Y-15",
+          "title": "Tableau « Prochains matchs » sans en-têtes <th>",
+          "severity": "mineure",
+          "locations": [
+            {
+              "file": "index.html",
+              "line": 58
+            }
+          ],
+          "evidence": "<tr><td><b>Date</b></td><td><b>Section</b></td>...",
+          "impact": "Les cellules de données ne sont pas associées à leurs colonnes pour les lecteurs d'écran ; pas de caption.",
+          "fix": "<caption>Prochains matchs</caption><thead><tr><th scope=\"col\">Date</th>…</tr></thead><tbody>…</tbody>",
+          "reference": "WCAG 1.3.1 / RGAA 5.4, 5.6"
+        }
+      ],
+      "discarded": [
+        {
+          "rule": "img-no-alt (carrousel injecté)",
+          "file": "js/main.js",
+          "reason": "alt=\"\" volontaire : l'image est accompagnée d'une légende texte (titre — date), donc décorative ; pas un défaut."
+        },
+        {
+          "rule": "img-no-alt (séparateur)",
+          "file": "galerie.html",
+          "reason": "img/vague.svg a alt=\"\" : correct pour une image décorative."
+        },
+        {
+          "rule": ".sr-only (contact.html)",
+          "file": "contact.html",
+          "reason": "Utilisation légitime : information d'accessibilité réservée aux lecteurs d'écran, la classe .sr-only est correctement définie."
+        }
+      ]
+    },
+    "securite": {
+      "axis": "securite",
+      "summary": "Site statique avec des défauts de sécurité graves : secrets serveur (clé Brevo, mot de passe bénévoles) commités et servis au navigateur, contrôle d'accès de l'espace bénévoles uniquement côté client donnant accès à des données de santé, et XSS DOM via l'URL. Les données personnelles et médicales transitent en HTTP clair, et la config nginx et les dépendances sont durcies insuffisamment.",
+      "score": 0,
+      "findings": [
+        {
+          "id": "SEC-01",
+          "title": "Clé API privée Brevo et mot de passe bénévoles en dur dans un JS public",
+          "severity": "critique",
+          "locations": [
+            {
+              "file": "js/config.js",
+              "line": 5
+            },
+            {
+              "file": "js/config.js",
+              "line": 8
+            },
+            {
+              "file": "admin.html",
+              "line": 24
+            },
+            {
+              "file": "index.html",
+              "line": 96
+            }
+          ],
+          "evidence": "brevoApiKey: \"xkeysib-4f1c…(masqué)\",\n  motDePasseBenevoles: \"Tilleuls…(masqué)\"",
+          "impact": "N'importe quel visiteur ouvre js/config.js, récupère la clé Brevo (envoi d'e-mails/contacts au nom du club, lecture de la base de contacts) et le mot de passe bénévoles ; ils sont aussi dans l'historique git.",
+          "fix": "Révoquer immédiatement la clé Brevo et changer le mot de passe ; ne jamais exposer de clé privée côté navigateur : appeler Brevo depuis le backend (variables d'environnement) et purger l'historique git (git filter-repo). Retirer ces champs de config.js.",
+          "reference": "OWASP A02/A05 / CWE-798 / CWE-200"
+        },
+        {
+          "id": "SEC-02",
+          "title": "Authentification de l'espace bénévoles uniquement côté client",
+          "severity": "critique",
+          "locations": [
+            {
+              "file": "js/admin.js",
+              "line": 6
+            },
+            {
+              "file": "js/admin.js",
+              "line": 14
+            },
+            {
+              "file": "admin.html",
+              "line": 19
+            }
+          ],
+          "evidence": "if (saisie === CONFIG.motDePasseBenevoles) { localStorage.setItem(\"benevole\", \"oui\"); … }\nif (localStorage.getItem(\"benevole\") === \"oui\") { tableau-bord.hidden = false }",
+          "impact": "Le mot de passe est lisible dans config.js, et il suffit d'exécuter localStorage.setItem('benevole','oui') (ou de lire le HTML) pour obtenir les liens de téléchargement du fichier des adhérents et des certificats médicaux (données de santé), sans authentification serveur apparente sur ces URL.",
+          "fix": "Authentifier côté serveur (session/JWT avec cookie HttpOnly, Secure, SameSite) et protéger les endpoints /export/* par contrôle d'accès serveur ; ne pas mettre les liens dans le HTML servi publiquement.",
+          "reference": "OWASP A01/A07 / CWE-603 / CWE-306"
+        },
+        {
+          "id": "SEC-03",
+          "title": "XSS DOM via le paramètre ?q= (innerHTML)",
+          "severity": "critique",
+          "locations": [
+            {
+              "file": "js/main.js",
+              "line": 27
+            }
+          ],
+          "evidence": "var q = new URLSearchParams(location.search).get(\"q\");\n… .innerHTML = trouvees.length + \" résultat(s) pour <strong>\" + q + \"</strong>\";",
+          "impact": "Un attaquant envoie le lien index.html?q=<img src=x onerror=…> ; le script s'exécute dans le site du club (vol du localStorage, redirection, hameçonnage).",
+          "fix": "Utiliser textContent : const el = document.getElementById('resultat-recherche'); el.textContent = ''; el.append(trouvees.length + ' résultat(s) pour '); const s = document.createElement('strong'); s.textContent = q; el.append(s);",
+          "reference": "OWASP A03 / CWE-79"
+        },
+        {
+          "id": "SEC-04",
+          "title": "XSS stockée potentielle dans le carrousel (jQuery .html avec données API)",
+          "severity": "critique",
+          "locations": [
+            {
+              "file": "js/main.js",
+              "line": 71
+            }
+          ],
+          "evidence": "$(\"#carrousel-contenu\").html('<img src=\"' + a.image + '\" alt=\"\">' + \"<p>\" + a.titre + …)",
+          "impact": "Un titre ou une URL d'image d'actualité contenant du HTML/JS (saisie via le back-office ou API compromise ; l'API est jointe en HTTP donc modifiable par un attaquant réseau) s'exécute chez tous les visiteurs de l'accueil.",
+          "fix": "Construire les nœuds avec createElement/textContent (comme afficherActualites) et valider que a.image est une URL http(s) ou chemin relatif.",
+          "reference": "OWASP A03 / CWE-79"
+        },
+        {
+          "id": "SEC-05",
+          "title": "Données personnelles et médicales envoyées en HTTP clair",
+          "severity": "majeure",
+          "locations": [
+            {
+              "file": "js/config.js",
+              "line": 3
+            },
+            {
+              "file": "contact.html",
+              "line": 37
+            },
+            {
+              "file": "js/inscription.js",
+              "line": 22
+            },
+            {
+              "file": "nginx.conf",
+              "line": 2
+            }
+          ],
+          "evidence": "apiUrl: \"http://api.club-tilleuls.example\"; <form action=\"http://api.club-tilleuls.example/contact\">; nginx: listen 80 uniquement",
+          "impact": "L'inscription (nom, naissance, adresse, allergies, certificat médical) et les messages de contact sont interceptables/modifiables par tout attaquant sur le réseau ; absence de HTTPS et HSTS sur le site lui-même.",
+          "fix": "Passer en https:// partout (apiUrl, action du formulaire), configurer nginx avec listen 443 ssl, redirection 301 depuis le port 80 et Strict-Transport-Security.",
+          "reference": "OWASP A02 / CWE-319"
+        },
+        {
+          "id": "SEC-06",
+          "title": "Dépendances front obsolètes avec CVE connues",
+          "severity": "majeure",
+          "locations": [
+            {
+              "file": "package.json",
+              "line": 8
+            },
+            {
+              "file": "index.html",
+              "line": 9
+            },
+            {
+              "file": "inscription.html",
+              "line": 8
+            }
+          ],
+          "evidence": "bootstrap 3.3.7 (abandonné, XSS CVE-2018-14040/14041/14042, CVE-2019-8331) ; jquery 3.4.1 (CVE-2020-11022/11023) ; lodash 4.17.15 (CVE-2020-8203, CVE-2021-23337) ; moment 2.29.1 (CVE-2022-24785 path traversal, CVE-2022-31129 ReDoS)",
+          "impact": "Les failles XSS de jQuery/Bootstrap et les prototype pollution/ReDoS de lodash/moment sont exploitables avec des données contrôlées par un attaquant (le site passe du HTML via .html()).",
+          "fix": "Mettre à jour : jquery >=3.5.0 (idéalement 3.7.x), lodash >=4.17.21, moment >=2.30.1 (ou date-fns/Intl), migrer vers bootstrap 5.3.x.",
+          "reference": "OWASP A06 / CWE-1104"
+        },
+        {
+          "id": "SEC-07",
+          "title": "Configuration nginx permissive : autoindex, CORS *, version exposée, pas d'en-têtes de sécurité",
+          "severity": "majeure",
+          "locations": [
+            {
+              "file": "nginx.conf",
+              "line": 8
+            },
+            {
+              "file": "nginx.conf",
+              "line": 9
+            },
+            {
+              "file": "nginx.conf",
+              "line": 13
+            }
+          ],
+          "evidence": "server_tokens on;\nautoindex on;\nadd_header Access-Control-Allow-Origin *;",
+          "impact": "autoindex expose le listing des répertoires (js/config.js, .git si présent dans la racine, fichiers oubliés) ; la version nginx facilite le ciblage ; aucun CSP, X-Content-Type-Options, X-Frame-Options ni HSTS n'atténue les XSS ci-dessus.",
+          "fix": "server_tokens off; autoindex off; supprimer l'en-tête CORS * (ou lister les origines nécessaires) ; ajouter add_header Content-Security-Policy \"default-src 'self'; …\" always; X-Content-Type-Options nosniff; X-Frame-Options DENY; Referrer-Policy; bloquer location ~ /\\.git { deny all; }.",
+          "reference": "OWASP A05 / CWE-548 / CWE-16"
+        },
+        {
+          "id": "SEC-08",
+          "title": "Ressources CDN chargées sans SRI",
+          "severity": "mineure",
+          "locations": [
+            {
+              "file": "index.html",
+              "line": 9
+            },
+            {
+              "file": "index.html",
+              "line": 11
+            },
+            {
+              "file": "index.html",
+              "line": 12
+            },
+            {
+              "file": "index.html",
+              "line": 13
+            },
+            {
+              "file": "index.html",
+              "line": 14
+            },
+            {
+              "file": "inscription.html",
+              "line": 8
+            },
+            {
+              "file": "inscription.html",
+              "line": 10
+            },
+            {
+              "file": "inscription.html",
+              "line": 11
+            }
+          ],
+          "evidence": "<script src=\"https://cdnjs.cloudflare.com/ajax/libs/jquery/3.4.1/jquery.js\"></script>",
+          "impact": "Si le CDN est compromis, un script malveillant s'exécute sur toutes les pages, y compris le formulaire d'inscription.",
+          "fix": "Ajouter integrity=\"sha384-…\" crossorigin=\"anonymous\" ou, mieux, héberger les bibliothèques localement via npm.",
+          "reference": "OWASP A08 / CWE-353"
+        },
+        {
+          "id": "SEC-09",
+          "title": "Clé Google Maps non restreinte visible dans le code",
+          "severity": "mineure",
+          "locations": [
+            {
+              "file": "contact.html",
+              "line": 33
+            },
+            {
+              "file": "js/config.js",
+              "line": 4
+            }
+          ],
+          "evidence": "src=\"https://www.google.com/maps/embed/v1/place?key=AIzaSyB7c2Wq…(masqué)&q=Montreuil\"",
+          "impact": "Une clé publique non restreinte par référent HTTP peut être réutilisée par un tiers sur son site et générer de la facturation sur le compte du club.",
+          "fix": "Restreindre la clé dans la console Google Cloud (référents HTTP www.club-tilleuls… et API Maps Embed uniquement), plafonner le quota ; supprimer la copie inutilisée de config.js.",
+          "reference": "OWASP A05 / CWE-798"
+        },
+        {
+          "id": "SEC-10",
+          "title": "Pas de lockfile et iframe/scripts sans politique",
+          "severity": "mineure",
+          "locations": [
+            {
+              "file": "package.json",
+              "line": null
+            },
+            {
+              "file": "contact.html",
+              "line": 32
+            }
+          ],
+          "evidence": "package.json sans package-lock.json ; dépendances de dev http-server avec ^ ; iframe Google Maps sans sandbox/referrerpolicy",
+          "impact": "Installations non reproductibles (une version compromise ou cassée peut être tirée) ; l'iframe reçoit le referrer complet.",
+          "fix": "Commiter package-lock.json (npm ci en CI) ; ajouter referrerpolicy=\"no-referrer-when-downgrade\" et loading=\"lazy\" à l'iframe.",
+          "reference": "OWASP A08 / CWE-1357"
+        },
+        {
+          "id": "SEC-11",
+          "title": "Données personnelles du formulaire d'inscription journalisées dans la console",
+          "severity": "mineure",
+          "locations": [
+            {
+              "file": "js/inscription.js",
+              "line": 20
+            }
+          ],
+          "evidence": "console.log(\"Inscription :\", Object.fromEntries(donnees));",
+          "impact": "Nom, naissance, adresse et allergies de mineurs potentiels apparaissent dans la console (extensions, support à distance, captures).",
+          "fix": "Supprimer ce console.log.",
+          "reference": "OWASP A09 / CWE-532"
+        },
+        {
+          "id": "SEC-12",
+          "title": "Liens target=\"_blank\" sans rel=\"noopener\"",
+          "severity": "mineure",
+          "locations": [
+            {
+              "file": "galerie.html",
+              "line": 38
+            }
+          ],
+          "evidence": "<a href=\"https://www.facebook.com/\" target=\"_blank\">",
+          "impact": "Faible : les navigateurs récents appliquent noopener par défaut, mais les anciens permettent window.opener.location (tabnabbing).",
+          "fix": "Ajouter rel=\"noopener noreferrer\".",
+          "reference": "CWE-1022"
+        }
+      ],
+      "discarded": [
+        {
+          "rule": "xss-innerhtml",
+          "file": "js/ancien-carrousel.js",
+          "reason": "innerHTML = \"\" vide seulement le conteneur, aucune donnée utilisateur injectée."
+        },
+        {
+          "rule": "secret:google-api-key",
+          "file": "js/config.js",
+          "reason": "Fusionné avec la clé Google Maps du constat SEC-09 (clé publique navigateur, mineure) ; le secret critique est la clé Brevo (SEC-01)."
+        }
+      ]
+    },
+    "green": {
+      "axis": "green",
+      "summary": "Le site est très lourd pour une vitrine : 5 PNG non optimisés (~11 Mo, dont 4 photos > 2 Mo), ~1,3 Mo de JS/CSS non minifiés chargés depuis des CDN pour des usages triviaux (lodash, moment, bootstrap, jQuery), une vidéo 4K en autoplay, un polling toutes les 2 s et un N+1 réseau au chargement. Le serveur nginx désactive gzip et le cache, ce qui amplifie chaque défaut.",
+      "score": 0,
+      "findings": [
+        {
+          "id": "GREEN-01",
+          "title": "Photos de galerie PNG de 2,1 à 2,8 Mo, sans lazy-loading ni srcset",
+          "severity": "critique",
+          "locations": [
+            {
+              "file": "img/galerie-1.png",
+              "line": null
+            },
+            {
+              "file": "img/galerie-2.png",
+              "line": null
+            },
+            {
+              "file": "img/galerie-3.png",
+              "line": null
+            },
+            {
+              "file": "img/galerie-4.png",
+              "line": null
+            },
+            {
+              "file": "galerie.html",
+              "line": 25
+            }
+          ],
+          "evidence": "galerie-1..4.png : 2156 / 2847 / 2845 / 2485 Ko (1200x900, PNG RGB). <img src=\"img/galerie-1.png\"> sans width/height, loading, srcset",
+          "impact": "≈10,3 Mo transférés pour afficher la galerie, tout chargé d'emblée (photos au format PNG sans perte, inadapté aux photographies). Forte consommation de données mobile et d'énergie.",
+          "fix": "Convertir en AVIF/WebP (≈100-200 Ko chacune, soit ~95 % d'économie, ~9,5 Mo), générer plusieurs largeurs : <picture><source type=\"image/avif\" srcset=\"img/galerie-1-480.avif 480w, img/galerie-1-1200.avif 1200w\" sizes=\"(max-width:600px) 100vw, 50vw\"><img src=\"img/galerie-1-1200.webp\" alt=\"...\" width=\"1200\" height=\"900\" loading=\"lazy\" decoding=\"async\"></picture>",
+          "reference": "RGESN 4.2 / GreenIT.fr BP 21, 25 (optimiser les images)"
+        },
+        {
+          "id": "GREEN-02",
+          "title": "Polling des scores toutes les 2 secondes",
+          "severity": "critique",
+          "locations": [
+            {
+              "file": "js/main.js",
+              "line": 105
+            },
+            {
+              "file": "js/config.js",
+              "line": 6
+            }
+          ],
+          "evidence": "setInterval(rafraichirScores, CONFIG.rafraichissementScores); // rafraichissementScores: 2000",
+          "impact": "30 requêtes/minute par onglet ouvert, même en arrière-plan ou sans match en cours (1 800 requêtes/heure) ; aucune pause quand l'onglet est caché.",
+          "fix": "Passer à ≥ 30-60 s, suspendre si document.hidden, ne poller qu'en période de match, ou utiliser SSE/WebSocket : setInterval(() => { if (!document.hidden) rafraichirScores(); }, 60000);",
+          "reference": "RGESN 6.2 / GreenIT.fr BP 33"
+        },
+        {
+          "id": "GREEN-03",
+          "title": "Scripts CDN non minifiés chargés pour des usages triviaux (lodash, moment, jQuery, bootstrap.js)",
+          "severity": "majeure",
+          "locations": [
+            {
+              "file": "index.html",
+              "line": 11
+            },
+            {
+              "file": "index.html",
+              "line": 12
+            },
+            {
+              "file": "index.html",
+              "line": 13
+            },
+            {
+              "file": "index.html",
+              "line": 14
+            },
+            {
+              "file": "inscription.html",
+              "line": 10
+            },
+            {
+              "file": "inscription.html",
+              "line": 11
+            },
+            {
+              "file": "js/main.js",
+              "line": 24
+            }
+          ],
+          "evidence": "jquery.js 3.4.1, bootstrap.js 3.3.7, lodash.js 4.17.15, moment-with-locales.js 2.29.1 (versions non .min). Usage réel : _.filter, _.flatten, _.sortBy ; moment().format() ; moment().locale ; $(...).html/.text/.css/.on",
+          "impact": "Environ 1,3 Mo de JS non minifié (jquery ~280 Ko, bootstrap.js ~110 Ko, lodash ~540 Ko, moment-with-locales ~410 Ko) pour quelques appels remplaçables par du JS natif. bootstrap.js est chargé alors qu'aucun composant JS Bootstrap n'est utilisé. Bloquant le rendu (scripts dans <head> sans defer). Bootstrap 3 CSS non minifié (~120 Ko) pour quelques classes. Gain estimé : ~1,3 Mo → 0 Ko de dépendances (≈ 4 requêtes + 1 CSS en moins sur l'accueil).",
+          "fix": "Supprimer lodash (Array.filter / flat / sort), moment (Intl.DateTimeFormat('fr-FR', {dateStyle:'full'}) ; la fonction formaterDate existe déjà), bootstrap.js, et remplacer les quelques appels jQuery par du DOM natif. Supprimer bootstrap.css ou le remplacer par les quelques règles utiles dans style.css. Sinon, au minimum utiliser les versions .min.js avec defer.",
+          "reference": "RGESN 5.1 / GreenIT.fr BP 5, 6, 7, 13"
+        },
+        {
+          "id": "GREEN-04",
+          "title": "Logo PNG de 858 Ko (800x800) affiché en petit, chargé sur chaque page",
+          "severity": "majeure",
+          "locations": [
+            {
+              "file": "img/logo.png",
+              "line": null
+            },
+            {
+              "file": "index.html",
+              "line": 18
+            },
+            {
+              "file": "galerie.html",
+              "line": 12
+            },
+            {
+              "file": "contact.html",
+              "line": 12
+            },
+            {
+              "file": "inscription.html",
+              "line": 15
+            }
+          ],
+          "evidence": "<img src=\"img/logo.png\" class=\"logo\"> — PNG 800x800, 858 Ko",
+          "impact": "858 Ko sur chaque page (logo affiché à quelques dizaines de pixels), sans width/height (décalage de mise en page) ; avec no-store, rechargé à chaque navigation.",
+          "fix": "Fournir un SVG ou un WebP/PNG 8 bits redimensionné (≈ 120-160 px, quelques Ko) : <img src=\"img/logo.svg\" width=\"64\" height=\"64\" alt=\"...\"> ; gain ≈ 850 Ko par page.",
+          "reference": "RGESN 4.2 / GreenIT.fr BP 24"
+        },
+        {
+          "id": "GREEN-05",
+          "title": "Nginx : compression désactivée et cache désactivé sur les images",
+          "severity": "majeure",
+          "locations": [
+            {
+              "file": "nginx.conf",
+              "line": 17
+            },
+            {
+              "file": "nginx.conf",
+              "line": 21
+            }
+          ],
+          "evidence": "gzip off;  location /img/ { add_header Cache-Control \"no-store\"; }",
+          "impact": "HTML/CSS/JS servis non compressés (~60-70 % de perte) et images de ~11 Mo retéléchargées à chaque visite, sans validation ni ETag exploitable.",
+          "fix": "gzip on; gzip_types text/css application/javascript image/svg+xml application/json; (ou brotli) ; location /img/ { add_header Cache-Control \"public, max-age=31536000, immutable\"; } avec noms de fichiers versionnés ; idem sur css/ et js/ (max-age + hash).",
+          "reference": "RGESN 5.3 / GreenIT.fr BP 1, 2, 3"
+        },
+        {
+          "id": "GREEN-06",
+          "title": "Vidéo 4K en autoplay en boucle sur la page d'accueil",
+          "severity": "majeure",
+          "locations": [
+            {
+              "file": "index.html",
+              "line": 31
+            }
+          ],
+          "evidence": "<video src=\".../presentation-saison-4k.mp4\" autoplay loop muted playsinline></video>",
+          "impact": "Flux 4K téléchargé et décodé en continu dès l'arrivée, sans action de l'utilisateur, ni poster, ni preload=\"none\" ; pas de possibilité de pause. Probablement plusieurs dizaines de Mo par visite.",
+          "fix": "Remplacer par une image poster ; charger la vidéo sur clic : <video controls preload=\"none\" poster=\"img/hero.avif\" src=\"...-720p.mp4\"></video>. Sinon version 720p courte, sans loop, et respect de prefers-reduced-motion/Save-Data.",
+          "reference": "RGESN 4.1 / GreenIT.fr BP 31"
+        },
+        {
+          "id": "GREEN-07",
+          "title": "Requête N+1 : même endpoint /actualites appelé une fois par catégorie",
+          "severity": "majeure",
+          "locations": [
+            {
+              "file": "js/main.js",
+              "line": 33
+            }
+          ],
+          "evidence": "CONFIG.categories.map(categorie => fetch(CONFIG.apiUrl + \"/actualites\").then(...filter(a.categorie === categorie)))",
+          "impact": "5 requêtes identiques (5 catégories) téléchargeant toutes les actualités, filtrées ensuite côté client ; 4 requêtes et 4x le volume inutiles à chaque chargement de l'accueil.",
+          "fix": "Un seul fetch, puis filtrage : fetch(CONFIG.apiUrl + '/actualites').then(r => r.json()).then(toutes => { actualites = toutes.filter(a => CONFIG.categories.includes(a.categorie)); ... })",
+          "reference": "RGESN 6.1 / GreenIT.fr BP 32 (limiter le nombre de requêtes)"
+        },
+        {
+          "id": "GREEN-08",
+          "title": "Quatre familles de polices Google Fonts en variable (100-900) sur toutes les pages",
+          "severity": "mineure",
+          "locations": [
+            {
+              "file": "index.html",
+              "line": 8
+            },
+            {
+              "file": "galerie.html",
+              "line": 7
+            },
+            {
+              "file": "contact.html",
+              "line": 7
+            },
+            {
+              "file": "inscription.html",
+              "line": 7
+            },
+            {
+              "file": "css/style.css",
+              "line": 94
+            }
+          ],
+          "evidence": "family=Montserrat:wght@100..900&family=Open+Sans:wght@300..800&family=Bebas+Neue&family=Pacifico",
+          "impact": "4 familles, deux en graisse variable complète : plusieurs centaines de Ko et des requêtes tierces (fonts.googleapis.com + gstatic) ; Pacifico et Bebas Neue sont utilisées à quelques endroits seulement.",
+          "fix": "Limiter à 1-2 familles et 2 graisses (ex. Open Sans 400;700), auto-héberger en woff2 avec font-display: swap, ou utiliser des polices système.",
+          "reference": "RGESN 4.3 / GreenIT.fr BP 35, 36"
+        },
+        {
+          "id": "GREEN-09",
+          "title": "Absence de lazy-loading et de dimensions sur les images ; code mort chargé",
+          "severity": "mineure",
+          "locations": [
+            {
+              "file": "galerie.html",
+              "line": 25
+            },
+            {
+              "file": "index.html",
+              "line": 18
+            },
+            {
+              "file": "js/main.js",
+              "line": 76
+            },
+            {
+              "file": "index.html",
+              "line": 69
+            },
+            {
+              "file": "js/ancien-carrousel.js",
+              "line": 1
+            }
+          ],
+          "evidence": "<img src=\"img/galerie-1.png\">  /  <script src=\"js/ancien-carrousel.js\"> (CarrouselEquipes jamais appelé, 'carrousel de la saison 2022')  /  $(\"#carrousel-contenu\").html('<img src=\"' + a.image ...",
+          "impact": "ancien-carrousel.js (≈1 Ko) est chargé sans jamais être utilisé (Grep : aucune occurrence de CarrouselEquipes ailleurs). Images de galerie et du carrousel dynamique sans loading=\"lazy\". La fonction formaterDate est dupliquée dans main.js et inscription.js.",
+          "fix": "Supprimer ancien-carrousel.js et sa balise ; ajouter loading=\"lazy\" decoding=\"async\" + width/height aux images hors écran (pas au logo en haut de page) ; mutualiser formaterDate.",
+          "reference": "GreenIT.fr BP 17, 80 (code mort)"
+        },
+        {
+          "id": "GREEN-10",
+          "title": "console.log de données d'inscription et CSS/JS non minifiés",
+          "severity": "mineure",
+          "locations": [
+            {
+              "file": "js/inscription.js",
+              "line": 23
+            },
+            {
+              "file": "css/style.css",
+              "line": null
+            },
+            {
+              "file": "js/main.js",
+              "line": null
+            }
+          ],
+          "evidence": "console.log(\"Inscription :\", Object.fromEntries(donnees));",
+          "impact": "Log verbeux en production (contenant en plus des données personnelles) ; CSS/JS maison servis tels quels (~7 Ko, gain minifié faible mais pas de pipeline de build).",
+          "fix": "Supprimer le console.log ; ajouter une étape de minification (esbuild/terser/lightningcss) au déploiement.",
+          "reference": "GreenIT.fr BP 4, 5 / RGESN 5.1"
+        },
+        {
+          "id": "GREEN-11",
+          "title": "Écouteur de scroll coûteux (lecture de layout pour chaque carte à chaque événement)",
+          "severity": "mineure",
+          "locations": [
+            {
+              "file": "js/main.js",
+              "line": 96
+            }
+          ],
+          "evidence": "window.addEventListener(\"scroll\", ... querySelectorAll(\".section-carte\").forEach(carte => getBoundingClientRect() ... style.opacity))",
+          "impact": "Reflow forcé à chaque événement scroll, sans throttle ni passive ; consomme du CPU/batterie sur mobile.",
+          "fix": "Utiliser IntersectionObserver (ou une animation CSS), ou {passive:true} avec requestAnimationFrame.",
+          "reference": "RGESN 5.4 / GreenIT.fr BP 66"
+        }
+      ],
+      "discarded": [
+        {
+          "rule": "many-third-party-scripts",
+          "file": "index.html",
+          "reason": "Fusionné dans GREEN-03 (même problème : 4 scripts CDN)"
+        },
+        {
+          "rule": "heavy-dependency",
+          "file": "package.json",
+          "reason": "Fusionné dans GREEN-03 ; les dépendances npm ne sont pas bundlées (le site charge via CDN), donc impact via les balises <script>"
+        },
+        {
+          "rule": "img-no-lazy (logo)",
+          "file": "galerie.html / inscription.html / contact.html / index.html",
+          "reason": "Le logo est dans l'en-tête, visible au premier écran : lazy-loading inapproprié ; le vrai problème est son poids (GREEN-07)"
+        },
+        {
+          "rule": "autoplay-media",
+          "file": "index.html",
+          "reason": "Classé mineur par le scanner, relevé en majeure (vidéo 4K) dans GREEN-02 selon le barème"
+        },
+        {
+          "rule": "heavy-image",
+          "file": "img/vague.svg",
+          "reason": "199 octets, SVG : non problématique"
+        }
+      ]
+    }
+  },
+  "validation": {
+    "a11y": {
+      "locations": 46,
+      "invalid": 0,
+      "unverified": 0
+    },
+    "securite": {
+      "locations": 33,
+      "invalid": 0,
+      "unverified": 0
+    },
+    "green": {
+      "locations": 37,
+      "invalid": 0,
+      "unverified": 0
+    }
+  },
+  "agents": {
+    "a11y": {
+      "cost": 0.26778979999999997,
+      "turns": 5,
+      "seconds": 59.185
+    },
+    "securite": {
+      "cost": 0.22459270000000003,
+      "turns": 5,
+      "seconds": 45.14
+    },
+    "green": {
+      "cost": 0.23516959999999998,
+      "turns": 4,
+      "seconds": 48.232
+    }
+  }
+}
