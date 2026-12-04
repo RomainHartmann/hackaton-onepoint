@@ -110,6 +110,14 @@ python3 tests/test_agent.py                                     # tests hors lig
 
 En mode `ollama`, les relecteurs ont besoin d'outils d'exploration : ils sont sautés (l'erreur est explicite), et l'audit vérifié et consolidé reste produit. `npm audit` est utilisé s'il est installé. Ce mode n'a pas été retesté sur la version actuelle : à vérifier avant de s'en servir.
 
+### CI/CD (GitHub Actions)
+
+- **CI** (`.github/workflows/ci.yml`) : à chaque push sur `main` et chaque pull request, compilation et tests hors ligne (`tests/test_agent.py`), sans appel au modèle.
+- **Audit** (`.github/workflows/audit.yml`) : onglet *Actions* > *Audit* > *Run workflow*. Entrées : dépôts cibles (par défaut `audit-05-piscine audit-finale`), propriétaire GitHub, plafond de rounds, mode de publication. Le job clone les cibles dans `targets/`, lance `agent/improve.py`, met le tableau des notes dans le résumé du run, dépose `reports/` en artefact, puis pousse une branche `audit/run-<id>` et ouvre une pull request vers `main`.
+  - Secret requis : `CLAUDE_CODE_OAUTH_TOKEN` (obtenu par `claude setup-token`) ou `ANTHROPIC_API_KEY`.
+  - Pour la pull request automatique : Settings > Actions > General > *Allow GitHub Actions to create and approve pull requests*. Sans ce réglage, la branche est poussée quand même.
+  - Variable facultative `SECURITY_MODEL` (Settings > Variables), sinon Mythos 5.2 avec repli sur `opus`.
+
 ## Extras
 
 - [`dashboard/`](dashboard/README.md) : dashboard global en 3D. Il liste les dépôts git du poste, lance l'agent sur celui choisi et affiche le rapport.

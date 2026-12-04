@@ -1,0 +1,35 @@
+# CI : tests hors ligne de l'agent (aucun appel LLM) à chaque push et pull request.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+
+      - name: Compilation des modules
+        run: python3 -m py_compile agent/*.py tests/*.py
+
+      - name: Assets lourds du dépôt piégé
+        run: bash tests/make_fixture_assets.sh
+
+      - name: Tests hors ligne (prompts golden, scanners, fusion)
+        run: python3 tests/test_agent.py
