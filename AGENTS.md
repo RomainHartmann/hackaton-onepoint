@@ -42,6 +42,8 @@ audit-05 est volontairement assez propre : la précision compte plus que le volu
 - `python3 agent/improve.py targets/<dépôt…> --max-rounds 5 [--commit]` : audit → relecteurs par axe (lecture seule) en boucle, chaque axe tant qu'il apporte du nouveau → règles génériques dans `agent/rules/learned.md` → consolidation. Écrit `reports/<dépôt>/` et `reports/README.md`.
 - Pré-scan : `prescan.profile()` donne stack, conventions et référentiels du dépôt, **uniquement les sources du sujet** (docs/hackathon.md). Sécurité sur Mythos 5.2 (`SECURITY_MODEL=claude-mythos-5-2`).
 - Sévérités : un seul barème, section « Barème de sévérité » de chaque `agent/rules/*.md`, lu par tous les agents.
+- Prompts : `agent/prompts/{auditeur,relecteur,coherence,consolidation}.md`, rendus par `llm.prompt()` (placeholders `{{nom}}`, rendu strict). Changer un prompt = éditer le .md puis `python3 tests/test_agent.py --write-golden` et relire le diff de `tests/fixtures/prompts-golden.json`.
+- `/audit targets/<dépôt>` (`.claude/commands/audit.md`) : le même workflow orchestré 100 % par des sous-agents Claude Code ; les étapes déterministes passent par `agent/tools.py` ; sortie dans `runs/` (ignoré). Les rapports officiels restent ceux d'`improve.py`.
 - Extras, un dossier chacun : `dashboard/` (dashboard 3D qui lance l'agent), `docs/` (sujet, page explicative), `tests/` (`python3 tests/test_agent.py`, dépôt piégé `tests/fixtures/shop-piege`).
 - Les `claude -p` imbriqués tournent avec `--setting-sources "" --strict-mcp-config` (sinon les hooks utilisateur polluent la sortie). `--bare` perd la connexion, ne pas l'utiliser.
 - Les règles apprises doivent rester génériques : jamais de nom de fichier ou de détail propre à un dépôt.

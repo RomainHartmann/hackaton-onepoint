@@ -51,6 +51,50 @@ def render_all():
 
 
 class T(unittest.TestCase):
+    def test_agent_cli_runs_the_whole_pipeline_with_stub_subagents(self):
+        import tempfile
+        import tools
+        out, saved = tempfile.mkdtemp(), prescan.npm_audit
+        prescan.npm_audit = lambda *a, **k: None
+        dump = lambda path, obj: tools._write(path, json.dumps(obj))
+        try:
+            tools.prepare(FIX, out)
+            st = json.load(open(os.path.join(out, "state.json")))
+            jobs = {(j["file"], j["axis"]): j for j in st["jobs"]}
+            self.assertTrue(all(os.path.isfile(j["prompt"]) for j in st["jobs"]))
+            ok = {"rule_id": "SEC-05", "severity": "critique", "line": 1, "snippet": "exec('ping -c 1 ' + req.query.host",
+                  "description": "injection de commande", "fix": "execFile"}
+            dump(jobs[("server/app.js", "security")]["answer"], {"findings": [ok, dict(ok, snippet="nowhere(in.this.file)")]})
+            for k, j in jobs.items():
+                if k not in {("server/app.js", "security"), ("public/app.js", "green")}:  # one answer missing on purpose
+                    dump(j["answer"], {"findings": []})
+            if st["coherence"]:
+                dump(st["coherence"]["answer"], {"findings": []})
+            tools.collect(out)
+            st = json.load(open(os.path.join(out, "state.json")))
+            self.assertEqual(st["stats"]["dropped_unverified"], 1)  # the invented snippet is rejected
+            self.assertTrue(any(f.get("rule_id") == "SEC-05" and f["line"] == 14 for f in st["findings"]))  # line snapped
+            miss = {"rule_id": "SEC-04", "severity": "critique", "file": "server/app.js", "line": 11,
+                    "snippet": "SELECT * FROM users WHERE id = '\" + req.query.id", "description": "injection SQL", "fix": "requête paramétrée"}
+            for rnd in (1, 2):
+                tools.review(out)
+                st = json.load(open(os.path.join(out, "state.json")))
+                for r in st["reviews"]:
+                    dump(r["answer"], {"misses": [miss] if rnd == 1 and r["axis"] == "security" else [], "false_positives": [],
+                                       "new_rules": [], "score": 7})
+                tools.merge(out)
+            st = json.load(open(os.path.join(out, "state.json")))
+            self.assertEqual((st["round"], st["added"], st["active"]), (2, 1, []))  # round 2 brought nothing: dry
+            tools.consolidate(out)
+            dump(os.path.join(out, "answers", "consolidation.json"), {"groups": [], "severity_changes": [], "not_findings": []})
+            tools.finish(out)
+            report = open(os.path.join(out, "report.md"), encoding="utf-8").read()
+            self.assertIn("2 round(s), arrêt : plus aucune information nouvelle", report)
+            self.assertIn("dont 1 en échec", report)  # the missing answer is counted, not hidden
+            self.assertNotIn("hunter2pass", report)  # fixture secret masked by value
+        finally:
+            prescan.npm_audit = saved
+
     def test_prompt_renderer_is_strict_and_verbatim(self):
         with self.assertRaises(ValueError):
             llm.prompt("coherence", urls="a", routes="b")  # {{arborescence}} left without a value

@@ -36,18 +36,21 @@ agent/            l'agent d'audit
   improve.py      point d'entrée : audit, relecteurs en boucle jusqu'à épuisement, règles apprises, index des rapports
   prescan.py      profil du dépôt (stack, conventions, référentiels du sujet), faits mesurés, pistes regex, npm audit
   scan.py         scanners déterministes et masquage des secrets
-  llm.py          appel au modèle (claude -p ou Ollama) et traces des prompts
+  llm.py          appel au modèle (claude -p ou Ollama), rendu des prompts et traces
+  tools.py        étapes déterministes en ligne de commande, pour l'orchestrateur 100 % agent (/audit)
+  prompts/        les 4 prompts, en markdown : auditeur, relecteur (une section par axe), coherence, consolidation
   rules/          checklists par axe (avec le barème de sévérité) et règles apprises
 reports/          les rapports sur les dépôts cibles, plus reports/README.md (tableau des notes)
 dashboard/        extra : dashboard 3D qui liste les projets du poste et lance l'agent
 docs/             extra : résumé du sujet (hackathon.md) et page explicative du workflow (workflow.html)
 tests/            extra : tests hors ligne et dépôt piégé de test
-targets/          dépôts cibles clonés (ignoré par git)
+.claude/commands/audit.md   commande /audit de Claude Code : le même workflow orchestré par des sous-agents
+targets/          dépôts cibles clonés (ignoré par git) · runs/ : sorties de /audit (ignoré par git)
 ```
 
 ## Le workflow
 
-Page explicative : [docs/workflow.html](docs/workflow.html).
+Page explicative : [docs/workflow.html](docs/workflow.html). Les prompts donnés aux modèles sont lisibles tels quels dans [`agent/prompts/`](agent/prompts/) : le code ne fait que remplir leurs `{{placeholders}}`, et un test vérifie au caractère près qu'ils produisent le texte attendu.
 
 ```
 inventaire ─► scanners + pré-scan ─► auditeur LLM (1 fichier × 1 axe, pistes regex à confirmer) ─► preuves vérifiées
@@ -90,6 +93,7 @@ Prérequis : Python 3 (stdlib uniquement), le CLI `claude` connecté, ou Ollama.
 git clone https://github.com/RoxaneGall/audit-finale targets/audit-finale
 python3 agent/audit.py targets/audit-finale                      # audit simple
 python3 agent/improve.py targets/audit-finale --max-rounds 5     # audit + critiques en boucle jusqu'à épuisement + consolidation
+# dans Claude Code : /audit targets/audit-finale                 # même workflow, chaque appel au modèle est un sous-agent ; sortie dans runs/
 tests/make_fixture_assets.sh && python3 agent/audit.py tests/fixtures/shop-piege --out /tmp/shop   # dépôt piégé de test
 python3 tests/test_agent.py                                     # tests hors ligne, sans appel au modèle
 ```
