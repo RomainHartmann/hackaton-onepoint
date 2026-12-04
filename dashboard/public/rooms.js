@@ -46,6 +46,9 @@ export function createRoom(axis, findings, mats) {
   if (axis === 'green') greenRoom();
   else if (axis === 'security') socRoom();
   else openSpace();
+  // Sol prolongé vers la caméra : elle recule de quelques mètres pour voir toute la salle sans voir le vide.
+  const floorMesh = scene.children[0];
+  const front = floorMesh.clone(); front.position.z = D / 2; scene.add(front);
 
   // ---- Postes : un constat par poste, développeur assis devant son écran.
   const stations = [];
