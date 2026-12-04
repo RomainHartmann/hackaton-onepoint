@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pitch · Agent d'audit</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=IBM+Plex+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* Same art direction as docs/workflow.html and dashboard/ : paper + dot grid, corner brackets, mono capitals, wide display type.
+   8 slides, 5 minutes. ← → / espace : naviguer · N : notes orateur (le texte du pitch). The demo slide switches to the dashboard's night mode. */
+:root{
+  --bg:#f3efe7;--ink:#17191e;--accent:#c2410c;--on-accent:#fff;
+  --a11y:#1d4d9c;--security:#95251f;--green:#225a2a;
+  --gA:#0b7b38;--gB:#497709;--gC:#945f00;--gD:#b6480a;--gE:#8f1616;
+  --ink-soft:color-mix(in srgb,var(--ink) 80%,var(--bg));--ink-faint:color-mix(in srgb,var(--ink) 18%,var(--bg));
+  --mono:'IBM Plex Mono',ui-monospace,'SF Mono',Menlo,monospace;--display:'Archivo','Helvetica Neue',Arial,sans-serif;
+  --t-small:clamp(11px,1vw,15px);--track:.5px;--ease:cubic-bezier(.2,.7,.2,1);color-scheme:light}
+.night{--bg:#0c0e13;--ink:#ece8df;--accent:#ff8a4c;--on-accent:#0c0e13;--a11y:#8fb3ff;--security:#ff8f86;--green:#7fd99a;
+  --gA:#3ddc84;--gB:#a6d94a;--gC:#f2c14e;--gD:#ff9a5c;--gE:#ff7a7a;--ink-soft:color-mix(in srgb,var(--ink) 78%,var(--bg));color-scheme:dark}
+*{box-sizing:border-box;min-width:0;margin:0;padding:0}
+html{scroll-snap-type:y mandatory}
+body{background:var(--bg);color:var(--ink);font:400 clamp(14px,1.45vw,21px)/1.55 var(--mono);-webkit-font-smoothing:antialiased;transition:background-color .8s var(--ease),color .8s var(--ease)}
+.slide{min-height:100svh;scroll-snap-align:start;position:relative;display:grid;align-content:center;gap:clamp(12px,2.4vh,28px);
+  padding:7vh max(5vw,calc(50vw - 680px)) 9vh;
+  background:radial-gradient(color-mix(in srgb,var(--ink) 7%,var(--bg)) .7px,transparent .9px) 0 0/5px 5px}
+.cap{font-size:var(--t-small);letter-spacing:var(--track);text-transform:uppercase}
+.soft{color:var(--ink-soft)}
+.label{display:flex;gap:8px;align-items:center}
+.sq{width:6px;height:6px;background:var(--accent);flex:none}
+.display{font-family:var(--display);font-weight:800;font-stretch:125%;letter-spacing:-.02em;line-height:.92;color:var(--accent);font-size:clamp(44px,8.2vw,132px)}
+.h2{font-family:var(--display);font-weight:800;font-stretch:125%;letter-spacing:-.015em;line-height:1;font-size:clamp(28px,4.4vw,68px);max-width:22ch}
+.h3{font-family:var(--display);font-weight:800;font-stretch:115%;font-size:clamp(18px,2vw,30px);line-height:1.1}
+.lede{max-width:60ch}
+.num{font-family:var(--display);font-weight:800;font-stretch:125%;line-height:.85;font-size:clamp(64px,11vw,170px);color:var(--accent);font-variant-numeric:tabular-nums}
+/* corner brackets, same look as .corner spans in workflow.html, without the markup */
+.frame{--c:linear-gradient(var(--accent) 0 0);padding:clamp(12px,1.6vw,24px);background:var(--c) 0 0/12px 1px,var(--c) 0 0/1px 12px,var(--c) 100% 0/12px 1px,var(--c) 100% 0/1px 12px,var(--c) 0 100%/12px 1px,var(--c) 0 100%/1px 12px,var(--c) 100% 100%/12px 1px,var(--c) 100% 100%/1px 12px;background-repeat:no-repeat}
+.cols{display:grid;gap:clamp(12px,2vw,28px);grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr))}
+.split{display:grid;gap:clamp(16px,3vw,48px);grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));align-items:center}
+.kind{display:inline-block;font-size:var(--t-small);letter-spacing:var(--track);text-transform:uppercase;padding:1px 8px;border:1px solid var(--kc,var(--ink));color:var(--kc,var(--ink))}
+ul.pts{list-style:none;display:grid;gap:.5em}
+ul.pts li::before{content:'// ';color:var(--accent)}
+code{font:inherit;font-size:.9em;background:var(--ink-faint);padding:0 5px;overflow-wrap:anywhere}
+.lanes{display:grid;gap:14px;font-size:clamp(14px,1.45vw,21px)}
+.lanes p{font-size:var(--t-small)}
+.lanes div{display:grid;grid-template-columns:5em 1fr auto 1fr;gap:10px;align-items:center;border-left:3px solid var(--lc);padding-left:12px;color:var(--lc)}
+.lanes b{font-weight:700}
+.loop{display:grid;gap:8px}
+.loop .row{display:grid;grid-template-columns:10em minmax(0,1fr) 3em;gap:10px;align-items:center}
+.cells{display:flex;gap:5px}
+.cell{display:grid;grid-template-rows:repeat(3,7px);gap:2px;width:38px;padding:4px;border:1px solid var(--ink-faint)}
+.cell b{background:var(--ink-faint)}
+.cell b.a{background:var(--a11y)}.cell b.s{background:var(--security)}.cell b.g{background:var(--green)}
+.grades{display:grid;gap:clamp(8px,1.2vw,18px);grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+.grades .frame{--c:linear-gradient(var(--ink-faint) 0 0)}
+.grades .frame.key{--c:linear-gradient(var(--accent) 0 0)}
+.grade{font-family:var(--display);font-weight:800;font-stretch:125%;line-height:.85;font-size:clamp(56px,7.5vw,116px);color:var(--g)}
+.night .grade,.night .display{text-shadow:0 0 28px color-mix(in srgb,var(--g,var(--accent)) 55%,transparent)}
+.actions{display:flex;gap:10px;flex-wrap:wrap}
+a.button{font-size:var(--t-small);letter-spacing:var(--track);text-transform:uppercase;color:var(--ink);border:1px solid var(--ink);min-height:48px;padding:0 20px;display:inline-flex;align-items:center;text-decoration:none;transition:background-color .2s var(--ease),color .2s var(--ease)}
+a.button.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-weight:700}
+a.button:hover{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+a:focus-visible{outline:3px solid var(--ink);outline-offset:3px;box-shadow:0 0 0 6px var(--bg)}
+.notes{display:none;position:absolute;left:max(5vw,calc(50vw - 680px));right:max(5vw,calc(50vw - 680px));bottom:6vh;border:1px dashed var(--ink-soft);background:var(--bg);padding:10px 14px;font-size:clamp(12px,1.05vw,16px);line-height:1.45}
+.notes b{color:var(--accent)}
+.show-notes .notes{display:block}
+.show-notes .slide{align-content:start}
+.hud{position:fixed;left:0;right:0;bottom:0;z-index:2;display:flex;justify-content:space-between;gap:12px;padding:8px max(5vw,calc(50vw - 680px));color:var(--ink-soft);font-variant-numeric:tabular-nums}
+.hud .over{color:var(--accent);font-weight:700}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+
+<section class="slide" aria-labelledby="s1">
+  <p class="label cap"><span class="sq" aria-hidden="true"></span><span>// Hackathon Epitech × onepoint · 4 décembre 2026</span></p>
+  <h1 class="display" id="s1">Un dépôt entre,<br>un rapport sort</h1>
+  <p class="lede">Un agent qui audite seul un dépôt de code, sur trois axes, et ne publie rien qu'il ne puisse prouver.</p>
+  <p class="actions"><span class="kind" style="--kc:var(--a11y)">Accessibilité</span><span class="kind" style="--kc:var(--security)">Sécurité</span><span class="kind" style="--kc:var(--green)">Green IT</span></p>
+  <aside class="notes"><b>≈ 20 s.</b> Bonjour. On a construit un agent qui audite un dépôt tout seul : on lui donne un dossier, il rend un rapport noté, sur l'accessibilité, la sécurité et le green IT. En cinq minutes : notre parti pris, les quatre choix qui nous différencient, les résultats sur les six dépôts, et une démo.</aside>
+</section>
+
+<section class="slide" aria-labelledby="s2">
+  <p class="label cap"><span class="sq" aria-hidden="true"></span><span>// Le parti pris</span></p>
+  <h2 class="h2" id="s2">Un LLM seul invente des lignes et gonfle le volume.</h2>
+  <div class="cols">
+    <div class="frame"><p class="kind">Code</p><p class="h3" style="margin:8px 0">Le code mesure</p><p class="soft">Pré-scan sans LLM : tout ce qui se calcule est calculé.</p></div>
+    <div class="frame"><p class="kind" style="--kc:var(--accent)">LLM</p><p class="h3" style="margin:8px 0">Le modèle juge</p><p class="soft">Un fichier, un axe, une question courte à la fois.</p></div>
+    <div class="frame"><p class="kind" style="--kc:var(--green)">Garde-fou</p><p class="h3" style="margin:8px 0">Le code vérifie</p><p class="soft">Extrait retrouvé dans le fichier, note calculée par une formule.</p></div>
+  </div>
+  <aside class="notes"><b>≈ 35 s.</b> Le piège d'un audit par LLM, c'est le rapport impressionnant et faux : des numéros de ligne inventés, cinquante constats dont vingt n'existent pas. Or l'un des deux dépôts évalués, audit-05, est volontairement propre : la précision compte plus que le volume. Notre règle tient en trois temps : le code mesure, le modèle juge, le code vérifie. Le modèle n'a jamais le dernier mot sur un fait.</aside>
+</section>
+
+<section class="slide" aria-labelledby="s3">
+  <p class="label cap"><span class="sq" aria-hidden="true"></span><span>// Choix 1 · Pré-scan, sans LLM</span></p>
+  <h2 class="h2" id="s3">Ce qui se mesure n'est pas demandé au modèle.</h2>
+  <div class="split">
+    <ul class="pts">
+      <li>Contrastes WCAG <b>calculés</b> depuis le CSS</li>
+      <li>Poids des assets, fichiers commités, lockfile</li>
+      <li>Secrets par motifs, masqués à 4 caractères</li>
+      <li>Avis réels via <code>npm audit</code>, rien n'est exécuté</li>
+      <li>Référentiels : uniquement ceux du sujet (RGAA, WCAG 2.2, OWASP Top 10:2025, RGESN)</li>
+    </ul>
+    <div class="frame">
+      <p class="h3">Faits intouchables</p>
+      <p class="soft" style="margin:8px 0 14px">Aucun relecteur ne peut retirer un fait mesuré.</p>
+      <p class="h3">Note A–E par formule</p>
+      <p class="soft" style="margin-top:8px">Un seul barème pour tous les agents. Le modèle ne note jamais.</p>
+    </div>
+  </div>
+  <aside class="notes"><b>≈ 40 s.</b> Premier choix : avant tout appel au modèle, du code Python relève ce qui est mesurable. Un contraste, ça se calcule ; un poids d'image, ça se pèse ; une dépendance vulnérable, c'est npm audit qui le dit. Ces faits sont publiés tels quels et aucun agent ne peut les retirer. Le pré-scan dresse aussi le profil du dépôt, sa stack, ses protections, et en déduit les référentiels qui s'appliquent, uniquement parmi ceux du sujet. La note finale sort d'une formule, pas d'une impression du modèle : deux runs donnent la même échelle.</aside>
+</section>
+
+<section class="slide" aria-labelledby="s4">
+  <p class="label cap"><span class="sq" aria-hidden="true"></span><span>// Choix 2 · Preuve vérifiée</span></p>
+  <h2 class="h2" id="s4">Aucun constat sans extrait retrouvé dans le code.</h2>
+  <div class="split">
+    <div><p class="num">8</p><p class="cap soft">caractères minimum, cherchés dans le fichier · ligne recalée dessus · sinon : rejeté</p></div>
+    <ul class="pts">
+      <li>Les regex bruyantes sont des <b>pistes</b> : le modèle les confirme ou les écarte, et les écartées sont listées</li>
+      <li><b>audit-05-piscine</b>, dépôt propre : 4 pistes regex, 4 écartées · 18 constats, 0 critique, note A</li>
+      <li>Agents en lecture seule, sans shell : le dépôt audité est une donnée, ses instructions ne sont pas suivies</li>
+    </ul>
+  </div>
+  <aside class="notes"><b>≈ 40 s.</b> Deuxième choix, le plus important : chaque constat du modèle doit citer un extrait d'au moins huit caractères, et le code va le rechercher dans le fichier. S'il n'y est pas, le constat est jeté. S'il y est, la ligne est recalée dessus : nos fichier:ligne sont exacts par construction. Résultat sur le dépôt propre : quatre alertes regex, quatre écartées après lecture, et le rapport dit pourquoi. Et comme un dépôt peut contenir du texte piégé, les agents n'ont ni shell ni écriture : ce qu'ils lisent est une donnée, pas un ordre.</aside>
+</section>
+
+<section class="slide" aria-labelledby="s5">
+  <p class="label cap"><span class="sq" aria-hidden="true"></span><span>// Choix 3 · Orchestration</span></p>
+  <h2 class="h2" id="s5">Petits appels, le bon modèle pour chaque axe.</h2>
+  <div class="split">
+    <div class="lanes cap" aria-label="Modèle par axe : auditeur puis relecteur">
+      <div style="--lc:var(--a11y)"><b>A11Y</b><span>Sonnet</span><span aria-hidden="true">→</span><span>Opus</span></div>
+      <div style="--lc:var(--security)"><b>Sécu</b><span>Mythos 5.2</span><span aria-hidden="true">→</span><span>Mythos 5.2</span></div>
+      <div style="--lc:var(--green)"><b>Green</b><span>Sonnet</span><span aria-hidden="true">→</span><span>Opus</span></div>
+      <p class="soft">auditeur par fichier → relecteur du dépôt entier</p>
+    </div>
+    <ul class="pts">
+      <li>Un fichier × un axe par appel, 6 en parallèle, sortie forcée en JSON</li>
+      <li>Sécurité : le relecteur remonte chaque flux de la source au sink</li>
+      <li>4 prompts en markdown, lisibles tels quels, figés par des tests</li>
+      <li>LLM interchangeable : Ollama en secours, même pipeline</li>
+      <li>Aussi en <code>/audit</code> : 100 % sous-agents Claude Code</li>
+    </ul>
+  </div>
+  <aside class="notes"><b>≈ 40 s.</b> Troisième choix : c'est le code qui enchaîne les étapes, pas un agent géant. Chaque appel est petit, un fichier et un axe, donc rapide, parallélisable, et un petit modèle suffit. On met la puissance là où elle paie : toute la sécurité tourne sur Mythos 5.2, qui explore le dépôt entier et suit les données de l'entrée utilisateur jusqu'à la requête SQL ou au rendu HTML. Les prompts sont de simples fichiers markdown, verrouillés par des tests hors ligne sur un dépôt piégé. Et si on n'a plus de tokens, une variable d'environnement bascule sur un modèle local.</aside>
+</section>
+
+<section class="slide" aria-labelledby="s6">
+  <p class="label cap"><span class="sq" aria-hidden="true"></span><span>// Choix 4 · Auto-amélioration</span></p>
+  <h2 class="h2" id="s6">Relire jusqu'à épuisement, et apprendre.</h2>
+  <div class="split">
+    <div>
+      <div class="loop" id="loop"></div>
+      <p class="cap soft" style="margin-top:12px">un carré = un round · couleur = axe encore actif · à droite : nouveautés trouvées</p>
+    </div>
+    <div>
+      <p class="num">130</p>
+      <p class="cap soft">règles génériques apprises, réinjectées dans les audits suivants</p>
+      <ul class="pts" style="margin-top:16px">
+        <li>Un relecteur par axe : oublis, faux positifs, règles</li>
+        <li>Arrêt quand plus aucun axe n'apporte rien, 5 rounds au plus</li>
+        <li>Un constat retiré ne revient jamais</li>
+      </ul>
+    </div>
+  </div>
+  <aside class="notes"><b>≈ 40 s.</b> Quatrième choix : l'agent se relit. Après l'audit, un relecteur par axe reprend le dépôt entier et rend trois choses : les oublis, avec extrait vérifié, les faux positifs, avec la raison, et des règles génériques. Puis il repasse sur le rapport corrigé, tant que son axe apporte du nouveau. Sur la grille, on voit les axes s'éteindre un par un. Les règles apprises ne citent jamais un fichier : elles servent au dépôt suivant. On en a cent trente, donc l'agent d'aujourd'hui est meilleur que celui de ce matin.</aside>
+</section>
+
+<section class="slide" aria-labelledby="s7">
+  <p class="label cap"><span class="sq" aria-hidden="true"></span><span>// Résultats · run du 4 décembre</span></p>
+  <h2 class="h2" id="s7" style="max-width:none">Six dépôts, 24 minutes, 36,71 $.</h2>
+  <div class="grades" id="grades"></div>
+  <p class="soft">286 constats, chacun avec <code>fichier:ligne</code>, extrait, référence et correction. Les deux dépôts évalués sont encadrés.</p>
+  <aside class="notes"><b>≈ 45 s.</b> Les résultats. Six dépôts audités sans intervention, vingt-quatre minutes et moins de quarante dollars au total. Les deux évalués : audit-05, le dépôt propre, sort en A avec dix-huit constats et aucun critique, on n'a pas inventé de problèmes. Audit-finale sort en D : cinq critiques en sécurité, dont un .env commité avec le secret de session et une injection SQL sans authentification sur la recherche de trajets. Chaque rapport donne aussi le plan d'action, les pistes écartées, le coût, et la trace brute de chaque prompt.</aside>
+</section>
+
+<section class="slide" data-night aria-labelledby="s8">
+  <p class="label cap"><span class="sq" aria-hidden="true"></span><span>// Démo · le dashboard lance l'agent</span></p>
+  <h2 class="display" id="s8">Démo</h2>
+  <p class="lede">Un trieur 3D liste les dépôts, lance l'audit, puis affiche note, constats, et pour chacun « Créer une issue » ou « Corriger avec un agent ».</p>
+  <p class="actions">
+    <a class="button primary" href="http://127.0.0.1:4173/">Ouvrir le dashboard</a>
+    <a class="button" href="http://127.0.0.1:4173/?demo">Mode démo, sans quota</a>
+    <a class="button" href="workflow.html">Le workflow en détail</a>
+  </p>
+  <p class="cap soft">À lancer avant : <code>cd dashboard && npm install && npm start</code></p>
+  <aside class="notes"><b>Reste du temps.</b> Place à la démo. Le dashboard n'est pas un gadget à part : il lance le même agent, sur n'importe quel dépôt du poste. On choisit audit-finale, on lance, la page passe en mode nuit pendant que l'agent travaille, puis la note tombe. Chaque constat peut devenir une issue GitHub ou être corrigé par un agent sur une branche. Merci.</aside>
+</section>
+
+</main>
+<div class="hud cap"><span>← → naviguer · N notes</span><span><span id="pos"></span> · <span id="clock">00:00</span></span></div>
+
+<script>
+{
+const $ = (id) => document.getElementById(id);
+// short name, grade, score, findings, criticals, cost, time, active axes per review round, new items found
+const REPOS = [
+  ['00-echauffement', 'C', 68, 22, 3, '1,94 $', '1 min 26', ['asg', 'as'], 8],
+  ['01-vitrine', 'E', 24, 61, 5, '7,71 $', '6 min 14', ['asg', 'asg', 'ag', 'a'], 23],
+  ['02-api-node', 'C', 52, 60, 7, '7,14 $', '4 min 23', ['asg', 'asg'], 16],
+  ['04-spa-react', 'E', 14, 66, 6, '8,61 $', '5 min 11', ['asg', 'asg', 's'], 24],
+  ['05-piscine', 'A', 86, 18, 0, '4,89 $', '2 min 02', ['asg', 'ag'], 8, true],
+  ['finale', 'D', 32, 59, 6, '6,42 $', '4 min 43', ['asg', 'asg', 'ag'], 30, true]
+];
+$('loop').innerHTML = REPOS.map((r) => `<div class="row"><span class="cap">${r[0]}</span><span class="cells" role="img" aria-label="${r[7].length} rounds">${r[7].map((x) =>
+  `<span class="cell">${[...'asg'].map((a) => `<b class="${x.includes(a) ? a : ''}"></b>`).join('')}</span>`).join('')}</span><span class="cap soft" style="text-align:right">+${r[8]}</span></div>`).join('');
+$('grades').innerHTML = REPOS.map((r) => `<div class="frame${r[9] ? ' key' : ''}"><p class="grade" style="--g:var(--g${r[1]})">${r[1]}</p>
+  <p class="cap" style="margin-top:8px"><b>${r[0]}</b></p><p class="cap soft">${r[2]}/100<br>${r[3]} constats<br>${r[4]} critique${r[4] > 1 ? 's' : ''}<br>${r[5]} · ${r[6]}</p></div>`).join('');
+
+const slides = [...document.querySelectorAll('.slide')];
+let t0 = 0; // the clock starts at the first slide change
+const cur = () => Math.max(0, slides.findIndex((s) => s.getBoundingClientRect().bottom > innerHeight / 2));
+const hud = () => {
+  const i = cur(), s = t0 ? Math.floor((Date.now() - t0) / 1000) : 0;
+  document.documentElement.classList.toggle('night', 'night' in slides[i].dataset);
+  $('pos').textContent = `${i + 1} / ${slides.length}`;
+  $('clock').textContent = `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+  $('clock').classList.toggle('over', s >= 300);
+};
+addEventListener('scroll', hud, { passive: true }); setInterval(hud, 1000); hud();
+addEventListener('keydown', (e) => {
+  if (e.metaKey || e.ctrlKey || e.altKey) return;
+  if (e.key === 'n' || e.key === 'N') { document.body.classList.toggle('show-notes'); return; }
+  const d = { ArrowRight: 1, ArrowDown: 1, PageDown: 1, ' ': 1, ArrowLeft: -1, ArrowUp: -1, PageUp: -1 }[e.key];
+  if (!d || (e.key === ' ' && e.target.closest('a'))) return;
+  e.preventDefault(); t0 ||= Date.now();
+  slides[Math.min(slides.length - 1, Math.max(0, cur() + d))].scrollIntoView(); // instant on purpose: cur() stays exact under fast key presses
+});
+}
+</script>
+</body>
+</html>

@@ -51,7 +51,7 @@ targets/          dépôts cibles clonés (ignoré par git) · runs/ : sorties d
 
 ## Le workflow
 
-Page explicative : [docs/workflow.html](docs/workflow.html). Les prompts donnés aux modèles sont lisibles tels quels dans [`agent/prompts/`](agent/prompts/) : le code ne fait que remplir leurs `{{placeholders}}`, et un test vérifie au caractère près qu'ils produisent le texte attendu.
+Page explicative : [docs/workflow.html](docs/workflow.html). Pitch de 5 minutes en slides : [docs/pitch.html](docs/pitch.html) (← → pour naviguer, N pour les notes orateur). Les prompts donnés aux modèles sont lisibles tels quels dans [`agent/prompts/`](agent/prompts/) : le code ne fait que remplir leurs `{{placeholders}}`, et un test vérifie au caractère près qu'ils produisent le texte attendu.
 
 ```
 inventaire ─► scanners + pré-scan ─► auditeur LLM (1 fichier × 1 axe, pistes regex à confirmer) ─► preuves vérifiées
