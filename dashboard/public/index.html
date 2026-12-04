@@ -54,6 +54,13 @@
       <div><dt>Dernier commit</dt><dd id="last">—</dd></div>
       <div><dt>Rapport</dt><dd id="report-state">—</dd></div>
     </dl>
+    <!-- Pendant l'audit : avancement par axe, temps restant estimé et constats graves dès qu'ils sont vérifiés. -->
+    <section id="live" class="live" hidden aria-label="Avancement de l'audit">
+      <ol id="live-axes" class="live-axes"></ol>
+      <p id="eta" class="eta"></p>
+      <p class="label live-title">Trouvés en direct <span id="live-count"></span></p>
+      <ol id="live-findings" class="live-findings"></ol>
+    </section>
     <ol class="log" id="log"></ol>
   </aside>
 
@@ -84,6 +91,7 @@
     <button id="next" class="ghost icon" disabled aria-label="Projet suivant">↓</button>
     <button id="run" class="primary" disabled>Lancer l'audit</button>
     <button id="open" class="ghost" disabled>Voir le rapport</button>
+    <button id="overview-open" class="ghost">Tableau de bord</button>
   </nav>
 
   <section id="report" class="report" hidden role="dialog" aria-modal="true" aria-labelledby="report-title">
@@ -117,6 +125,22 @@
       <h3 id="findings-title" class="label">Constats, du plus grave au plus léger</h3>
       <ol id="top-list"></ol>
     </section>
+  </section>
+
+  <!-- Tableau de bord : le dernier rapport de chaque projet, triable. Lecture seule, aucun appel LLM. -->
+  <section id="overview" class="results overview" hidden role="dialog" aria-modal="true" aria-labelledby="overview-title">
+    <div class="results-head">
+      <h2 class="label" id="overview-title"><span class="sq" aria-hidden="true"></span> Tableau de bord · tous les audits</h2>
+      <button id="overview-close" class="ghost" aria-keyshortcuts="Escape">Fermer <span aria-hidden="true">· Échap</span></button>
+    </div>
+    <p id="overview-summary" class="help overview-summary"></p>
+    <div class="overview-wrap">
+      <table class="overview-table">
+        <caption class="sr-only">Note et scores du dernier audit de chaque projet. Les en-têtes trient le tableau.</caption>
+        <thead><tr id="overview-head"></tr></thead>
+        <tbody id="overview-body"></tbody>
+      </table>
+    </div>
   </section>
 
   <p id="error" class="error" role="alert" hidden></p>

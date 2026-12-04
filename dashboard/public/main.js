@@ -287,14 +287,79 @@ async function loadProjects() {
   select(0, { silent: true });
 }
 
+// ---------- Avancement en direct ----------
+// Lu dans le journal de l'agent : « … J appels LLM (a11y A, security S, green G) », puis par appel
+// « fichier [axe] k/n vérifiés », précédé de « + sévérité [axe] fichier:ligne : description » pour chaque constat grave.
+const AXES = ['a11y', 'security', 'green'];
+const live = { total: {}, done: {}, found: {}, graves: 0, t0: 0, calls: 0, checked: 0 };
+function liveReset() {
+  for (const a of AXES) { live.total[a] = 0; live.done[a] = 0; live.found[a] = 0; }
+  Object.assign(live, { graves: 0, t0: 0, calls: 0, checked: 0 });
+  $('live-findings').replaceChildren();
+  $('live-count').textContent = '';
+  $('eta').textContent = '';
+  $('live-axes').replaceChildren(...AXES.map((a) => {
+    const li = document.createElement('li');
+    li.style.setProperty('--axis', `var(--axis-${a})`);
+    li.dataset.axis = a;
+    li.innerHTML = '<span class="l"></span><span class="n"></span><span class="bar"><span></span></span>';
+    li.querySelector('.l').textContent = AXIS_KEY[a];
+    return li;
+  }));
+  liveRender();
+  $('live').hidden = false;
+}
+function liveRender() {
+  for (const li of $('live-axes').children) {
+    const a = li.dataset.axis, t = live.total[a], d = live.done[a];
+    li.querySelector('.n').textContent = t ? `${d}/${t} · ${live.found[a]} constat${live.found[a] > 1 ? 's' : ''}` : '—';
+    li.querySelector('.bar span').style.setProperty('--w', `${t ? (d / t) * 100 : 0}%`);
+  }
+  // Temps restant : vitesse moyenne des appels déjà faits, plus ~15 % pour la cohérence et la consolidation.
+  if (live.calls && live.checked >= 2 && live.checked < live.calls) {
+    const per = (performance.now() - live.t0) / live.checked;
+    const left = Math.round((per * (live.calls - live.checked) * 1.15) / 1000);
+    $('eta').textContent = `≈ ${left >= 60 ? `${Math.floor(left / 60)} min ${pad(left % 60)} s` : `${left} s`} restantes`;
+  } else if (live.calls && live.checked >= live.calls) $('eta').textContent = 'Finalisation : cohérence et consolidation…';
+}
+// Renvoie true si la ligne a été consommée par le suivi en direct (elle n'est alors pas recopiée dans le journal).
+function liveLine(line) {
+  const start = line.match(/(\d+) appels LLM \(([^)]*)\)/);
+  if (start) {
+    live.calls = Number(start[1]); live.t0 = performance.now();
+    for (const [, a, n] of start[2].matchAll(/(a11y|security|green) (\d+)/g)) live.total[a] = Number(n);
+    liveRender();
+    return false;
+  }
+  const grave = line.match(/^\s*\+ (critique|majeure) \[(a11y|security|green)\] (\S+) : (.*)$/);
+  if (grave) {
+    const [, sev, a, where, desc] = grave;
+    const li = document.createElement('li');
+    li.style.setProperty('--axis', `var(--axis-${a})`);
+    const head = document.createElement('span'); head.className = 'where';
+    const tag = document.createElement('span'); tag.className = `sev ${sev}`; tag.textContent = sev;
+    head.append(tag, ` · ${AXIS_KEY[a]} · ${where}`);
+    li.append(head, desc);
+    $('live-findings').prepend(li);
+    live.graves++;
+    $('live-count').textContent = `(${live.graves})`;
+    if (sev === 'critique') announce(`Constat critique, ${AXIS_KEY[a]} : ${desc}`);
+    return true;
+  }
+  const call = line.match(/\[(a11y|security|green)\] (\d+)\/\d+ vérifiés$/);
+  if (call) { live.done[call[1]]++; live.found[call[1]] += Number(call[2]); live.checked++; liveRender(); }
+  return false;
+}
+
 // ---------- Audit ----------
 async function runAudit() {
   const p = projects[active];
   running = true;
-  ['run', 'prev', 'next', 'open', 'picker'].forEach((id) => { $(id).disabled = true; });
+  ['run', 'prev', 'next', 'open', 'picker', 'overview-open'].forEach((id) => { $(id).disabled = true; });
   $('run').textContent = 'Audit en cours…';
   $('hint').classList.add('is-off');
   $('log').replaceChildren();
+  liveReset();
   $('status').textContent = 'Audit en cours';
   document.body.classList.add('is-auditing');
   // Progression lue dans le journal de l'agent : « N fichiers, J appels LLM » puis une ligne par fichier × axe.
@@ -338,10 +403,11 @@ async function runAudit() {
       const ev = raw.match(/^event: (\w+)/)?.[1];
       const data = JSON.parse(raw.match(/^data: (.*)$/m)?.[1] ?? 'null');
       if (ev === 'log') {
+        if (liveLine(data)) continue;
         log(data);
         const total = data.match(/(\d+) appels LLM/);
         if (total) calls = Number(total[1]);
-        else if (/\[(a11y|security|green)\]/.test(data) && calls) {
+        else if (/\[(a11y|security|green)\] \d+\/\d+ vérifiés$/.test(data) && calls) {
           checked++;
           if (post?.on) post.shock();
           sound.blip(checked / calls);
@@ -379,8 +445,9 @@ function settle(ok, reason) {
   running = false;
   sound.stop();   // sécurité : la nappe ne doit jamais survivre à l'audit (animations coupées, erreur…)
   document.body.classList.remove('is-auditing');
+  $('live').hidden = true;
   $('timer').textContent = '';
-  ['run', 'prev', 'next', 'picker'].forEach((id) => { $(id).disabled = false; });
+  ['run', 'prev', 'next', 'picker', 'overview-open'].forEach((id) => { $(id).disabled = false; });
   $('run').textContent = "Lancer l'audit";
   $('hint').classList.remove('is-off');
   select(active, { silent: true });
@@ -511,6 +578,86 @@ function closeReport() {
   kick();
 }
 
+// ---------- Tableau de bord ----------
+// Dernier rapport de chaque projet (/api/overview), dans un tableau triable. Un clic sur un dépôt ouvre ses résultats.
+const OV_COLS = [
+  { key: 'name', label: 'Dépôt', get: (r) => r.name.toLowerCase() },
+  { key: 'grade', label: 'Note', get: (r) => r.grade },
+  { key: 'score', label: 'Score', get: (r) => r.score, num: true },
+  ...AXES.map((a) => ({ key: a, label: AXIS_KEY[a], axis: a, get: (r) => r.axes.find((x) => AXIS_VAR[x.label] === a)?.score ?? -1, num: true })),
+  { key: 'crit', label: 'Critiques', get: (r) => r.axes.reduce((n, x) => n + x.critique, 0), num: true },
+  { key: 'date', label: 'Audité le', get: (r) => r.date ?? '' },
+];
+let ovRows = [], ovSort = { key: 'score', dir: 1 }, ovOpener = null;
+async function openOverview() {
+  ovOpener = document.activeElement;
+  let rows = null;
+  try { const r = await fetch('/api/overview'); if (r.ok) rows = await r.json(); } catch { /* serveur injoignable */ }
+  if (!rows) {
+    // Cas typique : serveur lancé avant l'ajout de /api/overview. Message visible, pas seulement dans le statut.
+    const msg = 'Tableau de bord indisponible : relance le serveur (node dashboard/server.mjs).';
+    $('status').textContent = msg; announce(msg);
+    $('error').textContent = msg; $('error').hidden = false;
+    setTimeout(() => { $('error').hidden = true; }, 5000);
+    return;
+  }
+  ovRows = rows;
+  renderOverview();
+  $('overview').hidden = false;
+  for (const el of document.body.children) if (el !== $('overview') && el.tagName !== 'SCRIPT') el.inert = true;
+  $('overview-close').focus();
+}
+function renderOverview() {
+  const col = OV_COLS.find((c) => c.key === ovSort.key);
+  const rows = ovRows.slice().sort((a, b) => {
+    const x = col.get(a), y = col.get(b);
+    return (x < y ? -1 : x > y ? 1 : 0) * ovSort.dir || a.name.localeCompare(b.name);
+  });
+  const crit = ovRows.reduce((n, r) => n + r.axes.reduce((m, x) => m + x.critique, 0), 0);
+  const avg = ovRows.length ? Math.round(ovRows.reduce((n, r) => n + r.score, 0) / ovRows.length) : 0;
+  $('overview-summary').textContent = ovRows.length
+    ? `${ovRows.length} projet${ovRows.length > 1 ? 's' : ''} audité${ovRows.length > 1 ? 's' : ''} · score moyen ${avg}/100 · ${crit} constat${crit > 1 ? 's' : ''} critique${crit > 1 ? 's' : ''} au total.`
+    : 'Aucun rapport pour l\'instant : lance un audit.';
+  $('overview-head').replaceChildren(...OV_COLS.map((c) => {
+    const th = document.createElement('th'); th.scope = 'col';
+    if (c.num) th.className = 'num';
+    if (c.key === ovSort.key) th.setAttribute('aria-sort', ovSort.dir > 0 ? 'ascending' : 'descending');
+    const b = document.createElement('button'); b.type = 'button'; b.textContent = c.label;
+    b.onclick = () => { ovSort = { key: c.key, dir: ovSort.key === c.key ? -ovSort.dir : 1 }; renderOverview(); $('overview-head').querySelector(`[data-k="${c.key}"]`)?.focus(); };
+    b.dataset.k = c.key;
+    th.append(b);
+    return th;
+  }));
+  $('overview-body').replaceChildren(...rows.map((r, i) => {
+    const tr = document.createElement('tr'); tr.style.setProperty('--i', Math.min(i, 12));
+    const td = (cls, content) => { const c = document.createElement('td'); if (cls) c.className = cls; c.append(...[].concat(content)); tr.append(c); return c; };
+    const open = document.createElement('button'); open.type = 'button'; open.textContent = r.name;
+    open.setAttribute('aria-label', `Ouvrir les résultats de ${r.name}`);
+    open.onclick = () => { closeOverview(); const i = projects.findIndex((p) => p.id === r.id); if (i >= 0) { select(i, { silent: true }); showResults(); } };
+    const where = document.createElement('small'); where.textContent = r.hackathon ? 'Dépôt du hackathon' : 'Projet du poste';
+    td('name-cell', [open, where]);
+    td('grade-cell', r.grade).dataset.grade = r.grade;
+    td('num', `${r.score}`);
+    for (const a of AXES) {
+      const x = r.axes.find((y) => AXIS_VAR[y.label] === a);
+      const c = td('num axis-cell', x ? `${x.score}` : '—');
+      c.style.setProperty('--axis', `var(--axis-${a})`);
+      if (x) { const m = document.createElement('span'); m.className = 'mini'; m.setAttribute('aria-hidden', 'true');
+        const f = document.createElement('span'); f.style.setProperty('--w', `${x.score}%`); m.append(f); c.append(m); }
+    }
+    const n = r.axes.reduce((m, x) => m + x.critique, 0);
+    const cc = td('num', `${n}`); if (n) cc.classList.add('crit');
+    td('', r.date ? fmtDate(r.date) : '—');
+    return tr;
+  }));
+}
+function closeOverview() {
+  $('overview').hidden = true;
+  for (const el of document.body.children) el.inert = false;
+  (ovOpener instanceof HTMLElement && !ovOpener.disabled ? ovOpener : $('run')).focus();
+  kick();
+}
+
 // ---------- Interactions ----------
 $('prev').onclick = () => select(active - 1);
 $('next').onclick = () => select(active + 1);
@@ -532,12 +679,14 @@ $('motion').onclick = () => {
 };
 syncMotion();
 $('results-close').onclick = closeResults;
+$('overview-open').onclick = openOverview;
+$('overview-close').onclick = closeOverview;
 $('results-report').onclick = () => { closeResults(); openReport($('open')); };
 $('picker').onchange = (e) => select(Number(e.target.value), { silent: true });
 
 let wheelLock = 0;
 addEventListener('wheel', (e) => {
-  if (!$('report').hidden || !$('results').hidden || Math.abs(e.deltaY) < 8 || performance.now() < wheelLock) return;
+  if (!$('report').hidden || !$('results').hidden || !$('overview').hidden || Math.abs(e.deltaY) < 8 || performance.now() < wheelLock) return;
   wheelLock = performance.now() + 380;
   select(active + Math.sign(e.deltaY));
 }, { passive: true });
@@ -550,6 +699,10 @@ addEventListener('keydown', (e) => {
     if (e.key === 'Escape') closeResults();
     return;
   }
+  if (!$('overview').hidden) {
+    if (e.key === 'Escape') closeOverview();
+    return;
+  }
   // Les flèches gardent leur rôle natif dans le select et ne doivent pas changer de projet deux fois.
   if (e.target instanceof HTMLSelectElement || e.altKey || e.ctrlKey || e.metaKey) return;
   if (e.key === 'ArrowDown' || e.key === 'ArrowRight') select(active + 1);
@@ -558,7 +711,7 @@ addEventListener('keydown', (e) => {
 let touchY = null;
 addEventListener('touchstart', (e) => { touchY = e.touches[0].clientY; }, { passive: true });
 addEventListener('touchend', (e) => {
-  if (touchY === null || !$('report').hidden || !$('results').hidden) return;
+  if (touchY === null || !$('report').hidden || !$('results').hidden || !$('overview').hidden) return;
   const dy = touchY - e.changedTouches[0].clientY;
   if (Math.abs(dy) > 40) select(active + Math.sign(dy));
   touchY = null;

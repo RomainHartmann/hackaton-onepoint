@@ -78,6 +78,16 @@ async function loadFindings(reportFile) {
   } catch { return []; }
 }
 
+// Note globale et tableau des axes, tels que l'agent les écrit dans report.md. null si le format n'est pas reconnu.
+async function summarize(file) {
+  const md = await readFile(file, 'utf8');
+  const note = md.match(/Note globale : ([A-E])\*\* \((\d+)\/100\)/);
+  const axes = [...md.matchAll(/^\| (Accessibilité|Sécurité|Green IT) \| (\d+)\/100 \| (\d+) \| (\d+) \| (\d+) \| (\d+) \|$/gm)]
+    .map(([, label, score, critique, majeure, mineure, total]) =>
+      ({ label, score: +score, critique: +critique, majeure: +majeure, mineure: +mineure, total: +total }));
+  return note && axes.length ? { grade: note[1], score: +note[2], axes } : null;
+}
+
 // Environnement sans les variables d'un Claude Code parent (app desktop), qui détournent l'auth du CLI claude.
 const cleanEnv = () => Object.fromEntries(Object.entries(process.env)
   .filter(([k]) => !/^(CLAUDECODE|CLAUDE_CODE_|CLAUDE_AGENT_SDK_|ANTHROPIC_BASE_URL$)/.test(k)));
@@ -161,16 +171,26 @@ createServer(async (req, res) => {
     if (!proj) return send(res, 404, { error: 'Projet inconnu' });
     try {
       const file = reportFor(proj, url);
-      const md = await readFile(file, 'utf8');
-      const note = md.match(/Note globale : ([A-E])\*\* \((\d+)\/100\)/);
-      const axes = [...md.matchAll(/^\| (Accessibilité|Sécurité|Green IT) \| (\d+)\/100 \| (\d+) \| (\d+) \| (\d+) \| (\d+) \|$/gm)]
-        .map(([, label, score, critique, majeure, mineure, total]) =>
-          ({ label, score: +score, critique: +critique, majeure: +majeure, mineure: +mineure, total: +total }));
+      const sum = await summarize(file);
+      if (!sum) return send(res, 200, null);
       const findings = (await loadFindings(file))
         .map(({ id, severity, axis, file: f, line, description, fix }) => ({ id, severity, axis, file: f, line, description, fix }));
-      if (!note || !axes.length) return send(res, 200, null);
-      return send(res, 200, { grade: note[1], score: +note[2], axes, findings, demo: url.searchParams.has('demo') });
+      return send(res, 200, { ...sum, findings, demo: url.searchParams.has('demo') });
     } catch { return send(res, 404, { error: 'Rapport introuvable' }); }
+  }
+
+  // Tableau de bord : note et scores du dernier rapport de chaque projet qui en a un (lecture seule, sans LLM).
+  if (p === '/api/overview') {
+    if (!scanning) scanning = scan();
+    const list = await scanning;
+    const rows = await Promise.all(list.map(async (proj) => {
+      const file = latestReport(proj.name);
+      const sum = existsSync(file) ? await summarize(file).catch(() => null) : null;
+      if (!sum) return null;
+      const date = (await stat(file).catch(() => null))?.mtime ?? null;
+      return { id: proj.id, name: proj.name, hackathon: proj.hackathon, date, ...sum };
+    }));
+    return send(res, 200, rows.filter(Boolean));
   }
 
   // Démo (?demo dans l'URL de la page) : rejoue un audit factice pour montrer l'animation sans consommer de quota.
@@ -178,11 +198,21 @@ createServer(async (req, res) => {
   if (p === '/api/audit' && req.method === 'POST' && url.searchParams.has('demo')) {
     res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache', Connection: 'keep-alive' });
     const emit = (event, data) => res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
-    const files = ['index.html', 'style.css', 'script.js', 'horaires.json', 'img/devanture.png'];
-    const steps = [`demo: 9 fichiers, ${files.length * 2} appels LLM`,
-      ...files.flatMap((f) => [`  ${f} [a11y] 2/2 vérifiés`, `  ${f} [security] 1/1 vérifiés`]),
+    // Même journal que l'agent : un appel par fichier × axe, et les constats graves annoncés en direct
+    // (tirés du rapport de démo), pour exercer la progression par axe et la liste en direct.
+    const demoFindings = await loadFindings(DEMO_REPORT);
+    const files = ['index.html', 'style.css', 'script.js', 'horaires.json'];
+    const jobs = files.flatMap((f) => ['a11y', 'security', 'green'].map((a) => [f, a]));
+    const count = (a) => jobs.filter(([, x]) => x === a).length;
+    const steps = [`demo: 9 fichiers, ${jobs.length} appels LLM (a11y ${count('a11y')}, security ${count('security')}, green ${count('green')})`,
+      ...jobs.flatMap(([f, a]) => {
+        const mine = demoFindings.filter((x) => x.file === f && x.axis === a);
+        const grave = mine.filter((x) => x.severity !== 'mineure')
+          .map((x) => `  + ${x.severity} [${a}] ${x.line ? `${x.file}:${x.line}` : x.file} : ${x.description.slice(0, 140)}`);
+        return [...grave, `  ${f} [${a}] ${mine.length}/${mine.length} vérifiés`];
+      }),
       '  cohérence inter-fichiers : 0/0 vérifiés', '  consolidation : 3 regroupements, 1 sévérités recalibrées, 0 écartés',
-      '25 constats -> reports/demo/report.md'];
+      `${demoFindings.length} constats -> reports/demo/report.md`];
     const started = Date.now();
     let i = 0;
     const timer = setInterval(() => {
