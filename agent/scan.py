@@ -29,10 +29,38 @@ _PLACEHOLDER = re.compile(r"(?i)^(?:x+|\*+|\.+|test|null|none|undefined|true|fal
 KNOWN_SECRETS = set()  # exact values seen by scan(): masked wherever an LLM repeats them, whatever the wording
 
 
+_LABELLED = re.compile(r"(?i)\b(?:mot de passe|mdp|password|passwd|pwd|jeton|token|secret|cl[ée]|api[_-]?key)\s*[:=]\s*['\"`]?([^\s'\"`,;)]{6,})")
+
+
+def _mask_known(text):
+    """Each known value, or any 5+ char prefix of it (LLMs quote truncated keys such as `gk_live_`), becomes 4 chars + ***.
+    At each hit the longest match over all known values wins, so two keys sharing a prefix are both fully masked."""
+    heads = {}
+    for v in KNOWN_SECRETS:
+        heads.setdefault(v[:5], []).append(v)
+    if not heads:
+        return text
+    out, i = [], 0
+    for m in re.finditer("|".join(re.escape(h) for h in heads), text):
+        if m.start() < i:
+            continue
+        n = 5
+        for v in heads[m.group(0)]:
+            k = 5
+            while k < len(v) and m.start() + k < len(text) and text[m.start() + k] == v[k]:
+                k += 1
+            n = max(n, k)
+        out.append(text[i:m.start()] + m.group(0)[:4] + "***")
+        i = m.start() + n
+    return "".join(out) + text[i:]
+
+
 def redact(text):
     """Keep 4 chars of anything that looks like a secret (GitHub push protection + hygiene)."""
-    for v in sorted(KNOWN_SECRETS, key=len, reverse=True):
-        text = text.replace(v, v[:4] + "***")
+    text = _mask_known(text)
+    # a credential after a label in prose or comments ("mot de passe : demo-1234"): only values that look like secrets
+    text = _LABELLED.sub(lambda m: m.group(0) if _PLACEHOLDER.search(m.group(1)) or not re.search(r"[\d_!@#$%&*-]", m.group(1))
+                         else m.group(0).replace(m.group(1), m.group(1)[:4] + "***"), text)
     for _, rx in _SECRET_RES:
         def sub(m):
             s = m.group(1) if m.groups() else m.group(0)
@@ -140,15 +168,19 @@ def _bundle_secrets(root, rel):
 
 
 def _html_checks(rel, lines):
+    # template tags (<%= x %>, {{ x }}) contain '>' and would end a tag early: blank them, same length
+    raw = lines
+    lines = [re.sub(r"<%.*?%>|\{\{.*?\}\}|\{%.*?%\}", lambda m: "T" * len(m.group(0)), l) for l in lines]
     out, text = [], "\n".join(lines)
     for i, line in enumerate(lines, 1):
+        src = raw[i - 1]
         for tag in re.findall(r"<img\b[^>]*>", line, re.I):
             if not re.search(r"\balt\s*=", tag, re.I):
-                out.append(_f("A11Y-01", "a11y", "majeure", rel, i, tag, "Image sans attribut `alt`.",
+                out.append(_f("A11Y-01", "a11y", "majeure", rel, i, src, "Image sans attribut `alt`.",
                               "Ajouter un `alt` descriptif (ou `alt=\"\"` si décorative)."))
         for tag in re.findall(r"<script\b[^>]*\bsrc\s*=\s*['\"](?:https?:)?//[^>]*>", line, re.I):
             if "integrity" not in tag.lower():
-                out.append(_f("SEC-18", "security", "mineure", rel, i, tag, "Script tiers chargé depuis un CDN sans `integrity` (SRI).",
+                out.append(_f("SEC-18", "security", "mineure", rel, i, src, "Script tiers chargé depuis un CDN sans `integrity` (SRI).",
                               "Ajouter `integrity` + `crossorigin`, ou héberger le script localement."))
         if re.search(r"fonts\.googleapis\.com|fonts\.gstatic\.com", line):
             out.append(_f("GREEN-08", "green", "mineure", rel, i, line, "Police chargée depuis Google Fonts (requêtes tierces, RGPD).",
@@ -158,7 +190,7 @@ def _html_checks(rel, lines):
                           "Retirer `user-scalable=no` / `maximum-scale=1`."))
         for tag in re.findall(r"<iframe\b[^>]*>", line, re.I):
             if "title" not in tag.lower():
-                out.append(_f("A11Y-14", "a11y", "mineure", rel, i, tag, "`<iframe>` sans `title`.", "Ajouter un `title` explicite."))
+                out.append(_f("A11Y-14", "a11y", "mineure", rel, i, src, "`<iframe>` sans `title`.", "Ajouter un `title` explicite."))
     m = re.search(r"<html\b[^>]*>", text, re.I)
     if m and "lang" not in m.group(0).lower():
         n = text[:m.start()].count("\n") + 1

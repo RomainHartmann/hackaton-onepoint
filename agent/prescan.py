@@ -207,7 +207,7 @@ def git_history_secrets(root, add):
                     break
 
 
-def npm_audit(root, rel, add):
+def npm_audit(root, rel, findings):
     """Real advisories (npm audit) for the production deps of one package.json. The repo's lockfile is used if present,
     else one is resolved with --package-lock-only (metadata only: nothing is downloaded or executed)."""
     if not shutil.which("npm"):
@@ -238,19 +238,28 @@ def npm_audit(root, rel, add):
         for v in vulns[name]["via"]:
             out += advisories(v, seen) if isinstance(v, str) else [(v["severity"], v["title"], v["url"].rsplit("/", 1)[-1], name)]
         return out
+    hits = []
     for name, v in vulns.items():
         advs = [a for a in advisories(name, set()) if rank.get(a[0], 0) >= 1] if v.get("isDirect") else []
-        if not advs:
-            continue
-        advs.sort(key=lambda a: -rank[a[0]])
-        top = max(rank[a[0]] for a in advs)
-        fix = v.get("fixAvailable")
-        ln = next((i for i, l in enumerate(text, 1) if f'"{name}"' in l), None)
-        shown = "; ".join(f"{a[3]} : {a[1]} ({a[2]}, {a[0]})" for a in advs[:3])
-        add("SEC-16", "security", "majeure" if top >= 2 else "mineure", rel, ln, text[ln - 1] if ln else "",
-            f"`{name}` : {len(advs)} avis de sécurité connus via npm audit ({'lockfile du dépôt' if own_lock else 'versions résolues depuis package.json'}), "
-            f"dont {shown}.",
-            f"Mettre à jour vers {fix['name']}@{fix['version']}." if isinstance(fix, dict) else "Mettre à jour la dépendance (npm audit fix).")
+        if advs:
+            advs.sort(key=lambda a: -rank[a[0]])
+            ln = next((i for i, l in enumerate(text, 1) if f'"{name}"' in l), None)
+            hits.append((name, advs, v.get("fixAvailable"), ln))
+    if not hits:
+        return
+    # one finding per manifest (one root cause: outdated pinned deps), one verified location per dependency
+    hits.sort(key=lambda h: -rank[h[1][0][0]])
+    top = max(rank[h[1][0][0]] for h in hits)
+    desc = "; ".join(f"`{n}` ({len(a)} avis, dont {a[0][1]}, {a[0][2]}, {a[0][0]})" for n, a, _, _ in hits)
+    fixes = ", ".join(f"{f['name']}@{f['version']}" for _, _, f, _ in hits if isinstance(f, dict))
+    f = scan._f("SEC-16", "security", "majeure" if top >= 2 else "mineure", rel, hits[0][3],
+                text[hits[0][3] - 1] if hits[0][3] else "",
+                f"{len(hits)} dépendances avec des avis de sécurité connus (npm audit, "
+                f"{'lockfile du dépôt' if own_lock else 'versions résolues depuis package.json'}) : {desc}. "
+                "Vérifier pour chacune que le composant vulnérable est utilisé.",
+                f"Mettre à jour : {fixes}." if fixes else "Mettre à jour les dépendances (npm audit fix).")
+    f["locations"] = [{"file": rel, "line": ln, "snippet": text[ln - 1].strip() if ln else ""} for _, _, _, ln in hits]
+    findings.append(f)
 
 
 def prescan(root, files):
@@ -286,7 +295,7 @@ def prescan(root, files):
         if ext in CODE | {".html", ".htm"}:
             _polling(rel, text, hint)
         if name == "package.json":
-            npm_audit(root, rel, add)
+            npm_audit(root, rel, findings)
             try:
                 pkg = json.loads(text)
             except ValueError:

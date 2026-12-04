@@ -42,8 +42,8 @@ CRITIC_SCHEMA = {
 FOCUS = {
     "a11y": "Croise gabarits, CSS appliqué et JS : un élément masqué (display:none) n'a pas d'impact ; une zone mise à jour par JS "
             "doit être annoncée ; un re-rendu qui supprime l'élément focalisé perd le focus ; vérifie contrastes du focus (3:1), "
-            "noms accessibles, labels, titres de page, navigation clavier des composants JS/React. Un lien ou une action qui mène "
-            "à une page ou une route inexistante bloque le parcours et l'échec n'est pas signalé (WCAG 3.3.1, 4.1.3) : c'est dans l'axe.",
+            "noms accessibles, labels, titres de page, navigation clavier des composants JS/React. Chaque constat nomme le critère "
+            "WCAG A/AA en échec. Un lien ou une route inexistante n'est pas de l'a11y : un contrôle dédié le range à part.",
     "security": "EXPLORATION OBLIGATOIRE : cherche avec Grep les entrées (req.query|body|params|cookies, $_GET/$_POST, request.args) "
                 "et les sinks (requêtes SQL, exec/spawn, innerHTML/rendu non échappé, readFile/sendFile, eval, désérialisation), "
                 "puis remonte chaque flux source → sink. Vérifie aussi le contrôle d'accès de chaque route, les sessions/cookies, "
@@ -110,7 +110,7 @@ def learn(new_rules):
     os.makedirs(os.path.dirname(audit.LEARNED), exist_ok=True)
     text = open(audit.LEARNED, encoding="utf-8").read() if os.path.exists(audit.LEARNED) else (
         "# Règles apprises\n\nAjoutées automatiquement par `agent/improve.py` (agent critique). Injectées dans les prompts de l'auditeur.\n\n")
-    n = len(re.findall(r"^- LEARNED-\d+", text, re.M))
+    n = max([int(x) for x in re.findall(r"^- LEARNED-(\d+)", text, re.M)] or [0])  # max, not count: rules can be pruned
     known = {_key(l) for l in text.splitlines()}
     added = []
     for r in new_rules:

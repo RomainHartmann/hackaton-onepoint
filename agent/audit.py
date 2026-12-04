@@ -197,8 +197,9 @@ des préfixes de montage, des paramètres (`:id`), du dossier statique et des UR
 Ne signale que les cas certains ; en cas de doute (URL dynamique impossible à résoudre, route d'un service externe), ne signale rien.
 Pour chaque cas : `file` et `line` de la référence, `snippet` = copie exacte d'un extrait de cette ligne, `description` = ce qui
 manque et la conséquence pour l'utilisateur, `fix` = la correction. Axe : `a11y` si un parcours utilisateur est bloqué (page ou action
-impossible), `green` si c'est seulement une requête perdue, `security` si cela révèle un contrôle d'accès incohérent.
-Sévérité : critique si une fonctionnalité principale est inutilisable, majeure sinon.
+impossible), `green` si c'est seulement une requête perdue, `security` si cela révèle un contrôle d'accès incohérent
+(ces cas sont rangés à part dans le rapport, hors des axes). Sévérité : critique si une fonctionnalité principale est inutilisable, majeure sinon.
+N'en signale pas pour du code mort (fonction jamais appelée).
 
 URL appelées :
 {chr(10).join(refs[:200])}
@@ -254,10 +255,10 @@ def audit(root):
             dropped += d
             discarded += disc
             failed += err
-    findings += crossfile_findings(root, sources, tree)
+    functional = crossfile_findings(root, sources, tree)  # reported apart: a dead route blocks everyone, no WCAG criterion fails
     findings = dedupe(findings)
     stats = {"files": len(files), "llm_calls": len(jobs) + 1, "llm_failed": failed, "dropped_unverified": dropped,
-             "regex_hints": sum(len(v) for v in hints.values()), "discarded": discarded}
+             "regex_hints": sum(len(v) for v in hints.values()), "discarded": discarded, "functional": functional}
     return findings, stats
 
 
@@ -271,14 +272,16 @@ CONSOLIDATE_SCHEMA = {
                                   "description": {"type": "string"}, "fix": {"type": "string"}}}},
         "severity_changes": {"type": "array", "items": {"type": "object", "required": ["id", "severity", "reason"],
                              "properties": {"id": {"type": "string"}, "severity": {"type": "string", "enum": SEVERITIES},
-                                            "reason": {"type": "string"}}}}}}
+                                            "reason": {"type": "string"}}}},
+        "not_findings": {"type": "array", "items": {"type": "object", "required": ["id", "reason"],
+                         "properties": {"id": {"type": "string"}, "reason": {"type": "string"}}}}}}
 
 
 def consolidate(findings, model=None):
     """One finding per root cause (idea from Guillaume's grouped findings) + one severity scale.
     The LLM only groups ids and rewrites text: every location kept is one that was already verified in the code."""
     if len(findings) < 2:
-        return findings, {"groups": 0, "severity_changes": 0}
+        return findings, {"groups": 0, "severity_changes": 0, "dropped": []}
     byid = {f"C{i:03d}": f for i, f in enumerate(findings, 1)}
     listing = "\n".join(f"{k} [{f['axis']}/{f['severity']}] {loc(f)} {f['rule_id']} : {scan.redact(f['description'])}"
                         f" | extrait : {scan.redact(f.get('snippet', ''))[:100]}" for k, f in byid.items())
@@ -287,6 +290,7 @@ def consolidate(findings, model=None):
 
 1. `groups` : regroupe les constats qui ont la MÊME cause racine (même problème sur plusieurs lignes ou fichiers ; une dépendance signalée dans le manifeste et à son import ; un secret dans un fichier de config et dans le code qui le lit ; une même configuration signalée dans deux axes). Ne regroupe pas deux problèmes différents qui partagent seulement un fichier ou un thème. Pour chaque groupe (au moins 2 ids) : un seul axe (celui de l'impact principal), la sévérité selon le barème, une `description` d'une ou deux phrases qui couvre tous les emplacements, et une `fix` concrète.
 2. `severity_changes` : pour un constat NON regroupé dont la sévérité contredit le barème, donne la sévérité juste et la raison. N'en mets pas si la sévérité est défendable.
+3. `not_findings` : les constats que le barème exclut EXPLICITEMENT de leur axe (bonne pratique sans critère WCAG A/AA en échec, mise en cache présentée comme un gaspillage, erreur avalée sans impact de sécurité, corollaire d'un autre constat qui a la même correction). Sois strict : dans le doute, garde le constat.
 Ne crée aucun constat et n'invente aucun emplacement. Écris en français.
 
 Barème de sévérité :
@@ -298,7 +302,7 @@ Constats :
         res = llm.ask(prompt, CONSOLIDATE_SCHEMA, model=model or MODEL)
     except Exception as e:
         print(f"  ! consolidation: {e}", file=sys.stderr)
-        return findings, {"groups": 0, "severity_changes": 0}
+        return findings, {"groups": 0, "severity_changes": 0, "dropped": []}
     used, out, n_groups = set(), [], 0
     for g in res.get("groups", []):
         ids = [i for i in dict.fromkeys(g["ids"]) if i in byid and i not in used]
@@ -317,9 +321,16 @@ Constats :
         if c["id"] in byid and c["id"] not in used and byid[c["id"]]["severity"] != c["severity"]:
             byid[c["id"]]["severity"] = c["severity"]
             changes += 1
+    dropped = []
+    for x in res.get("not_findings", []):
+        f = byid.get(x["id"])
+        if f and x["id"] not in used and f["source"] != "scanner":  # measured facts stay
+            used.add(x["id"])
+            dropped.append({"file": f["file"], "line": f.get("line"), "rule_id": f["rule_id"], "description": f["description"],
+                            "reason": x["reason"]})
     out += [f for k, f in byid.items() if k not in used]
-    print(f"  consolidation : {n_groups} regroupements, {changes} sévérités recalibrées", file=sys.stderr)
-    return out, {"groups": n_groups, "severity_changes": changes}
+    print(f"  consolidation : {n_groups} regroupements, {changes} sévérités recalibrées, {len(dropped)} écartés", file=sys.stderr)
+    return out, {"groups": n_groups, "severity_changes": changes, "dropped": dropped}
 
 
 def _redact_all(obj):
@@ -388,6 +399,13 @@ def write_report(findings, stats, repo_name, out_dir, extra_md=""):
             md += [f"<details><summary>{len(disc)} pistes du pré-scan regex écartées après lecture du code</summary>", ""]
             md += [f"- `{d['file']}:{d['line']}` ({d.get('rule', '?')}) : {d['reason']}" for d in disc]
             md += ["", "</details>"]
+    if stats.get("functional"):
+        md += ["", "## Anomalies fonctionnelles (hors axes, hors score)", "",
+               "Trouvées par le contrôle de cohérence entre fichiers : une URL appelée par le front qui n'existe pas côté serveur. "
+               "Elles bloquent tous les utilisateurs ; elles ne relèvent d'aucun des trois axes mais sont à corriger en premier.", ""]
+        for f in stats["functional"]:
+            md += [f"- **{f['severity']}** · `{loc(f)}` : {f['description']}",
+                   f"  - Extrait : `{f.get('snippet', '').replace('`', 'ˋ')}`", f"  - Correction : {f['fix']}"]
     failed = f", dont {stats['llm_failed']} en échec" if stats.get("llm_failed") else ""
     md += ["", "## Méthode", "",
            f"- Inventaire : {stats['files']} fichiers. Scanners déterministes : poids des assets, secrets (y compris dans les bundles et "
@@ -398,9 +416,15 @@ def write_report(findings, stats, repo_name, out_dir, extra_md=""):
            f"({len(stats.get('discarded', []))} écartées, listées sous chaque axe).",
            f"- {stats['dropped_unverified']} constats LLM rejetés car l'extrait cité n'existait pas dans le fichier.",
            f"- Consolidation : {stats['consolidation']['groups']} regroupements par cause racine, "
-           f"{stats['consolidation']['severity_changes']} sévérités recalibrées sur le barème." if stats.get("consolidation") else "",
+           f"{stats['consolidation']['severity_changes']} sévérités recalibrées sur le barème, "
+           f"{len(stats['consolidation'].get('dropped', []))} constats écartés car exclus par le barème." if stats.get("consolidation") else "",
            f"- Coût LLM : {stats['cost_usd']:.2f} $, durée : {stats['seconds']:.0f} s." if stats.get("seconds") else "",
            "- Secrets masqués (4 premiers caractères + `***`).", extra_md]
+    dropped = (stats.get("consolidation") or {}).get("dropped")
+    if dropped:
+        md += ["", f"<details><summary>{len(dropped)} constats écartés par la consolidation (exclus par le barème)</summary>", ""]
+        md += [f"- `{loc(d)}` ({d['rule_id']}) {d['description']} — **raison** : {d['reason']}" for d in dropped]
+        md += ["", "</details>"]
     open(os.path.join(out_dir, "report.md"), "w", encoding="utf-8").write(scan.redact("\n".join(md)) + "\n")
 
 

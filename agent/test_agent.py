@@ -25,6 +25,10 @@ class T(unittest.TestCase):
         scan.KNOWN_SECRETS.add("gk_live_0123456789abcdef")
         self.assertEqual(scan.redact("clé gk_live_0123456789abcdef en clair"), "clé gk_l*** en clair")
         self.assertTrue(scan._PLACEHOLDER.search("remplacer-par-une-longue-chaine"))
+        scan.KNOWN_SECRETS.add("gk_live_ffffffffffffffffffff")  # same prefix: both keys and the bare prefix masked
+        self.assertEqual(scan.redact("a=gk_live_ffffffffffffffffffff b=gk_live_"), "a=gk_l*** b=gk_l***")
+        self.assertEqual(scan.redact("mot de passe : demo-1234, à changer"), "mot de passe : demo***, à changer")
+        self.assertEqual(scan.redact("mot de passe : haché en SHA1"), "mot de passe : haché en SHA1")
 
     def test_consolidate_groups_only_known_ids(self):
         fs = [F(file=".env", line=2, severity="critique"), F(file="server.js", line=14), F(axis="green", rule_id="GREEN-01")]
@@ -36,7 +40,7 @@ class T(unittest.TestCase):
             out, st = audit.consolidate(fs)
         finally:
             llm.ask = old
-        self.assertEqual(st, {"groups": 1, "severity_changes": 1})
+        self.assertEqual((st["groups"], st["severity_changes"]), (1, 1))
         self.assertEqual(len(out), 2)
         self.assertEqual(len(out[0]["locations"]), 2)
         self.assertEqual(out[1]["severity"], "mineure")
