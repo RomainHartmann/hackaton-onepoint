@@ -163,7 +163,7 @@ const REFS=[['RGAA 4.1','https://accessibilite.numerique.gouv.fr/'],['WCAG 2.2',
 document.getElementById('refs').innerHTML=REFS.map(r=>`<a href="${r[1]}">${esc(r[0])}</a>`).join('');
 const PROF=[['Stack','HTML (EJS), JavaScript, CSS · Express · SQLite'],['Protections','express-session'],['Conventions','.gitignore ; langue du site non déclarée'],['README','pédagogique / démo, ne pas déployer'],['Fiches OWASP retenues','Node.js, NPM, Input Validation, Session, CSRF, Password Storage, SQL Injection, XSS, CSP, REST, Secrets']];
 document.getElementById('prof').innerHTML=PROF.map(p=>`<tr><th scope="row">${esc(p[0])}</th><td>${esc(p[1])}</td></tr>`).join('');
-const LOOP=[{round:1,a11y:4,security:4,green:6},{round:2,a11y:1},{round:3}];  // test-fixtures/shop-piege, run of 4 Dec
+const LOOP=[{round:1,a11y:4,security:4,green:6},{round:2,a11y:1},{round:3}];  // tests/fixtures/shop-piege, run of 4 Dec
 const AX=[['a11y','Accessibilité','var(--llm)'],['security','Sécurité','var(--myth)'],['green','Green IT','var(--code)']];
 const max=Math.max(1,...LOOP.map(r=>AX.reduce((t,a)=>t+(r[a[0]]||0),0)));
 document.getElementById('loop').innerHTML=LOOP.length?LOOP.map(r=>{const tot=AX.reduce((t,a)=>t+(r[a[0]]||0),0);return `<div class="row"><span>Round ${r.round}</span><span class="track" role="img" aria-label="Round ${r.round} : ${tot} nouveautés">${AX.map(a=>r[a[0]]?`<b style="width:${r[a[0]]/max*100}%;background:${a[2]}" title="${a[1]} : ${r[a[0]]}"></b>`:'').join('')}</span><span class="n">${tot}</span></div>`}).join('')+`<div class="legend" style="margin-top:4px">${AX.map(a=>`<span style="--c:${a[2]}"><i></i>${a[1]}</span>`).join('')}</div>`:'';

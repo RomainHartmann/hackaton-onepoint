@@ -1,4 +1,4 @@
-"""Regex pre-scan, ported from Guillaume's tools/prescan.py. Two tiers:
+"""Regex pre-scan. Two tiers:
 
 - findings: deterministic facts with ~no false positives (computed contrast, lockfile, Docker USER,
   pinned versions, secrets in git history, heavy videos). Added to the report as-is.
@@ -429,7 +429,7 @@ def prescan(root, files):
 
 if __name__ == "__main__":  # self-check on the trap fixture
     import sys
-    root = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else "test-fixtures/shop-piege")
+    root = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else "tests/fixtures/shop-piege")
     print(json.dumps(profile(root, list(scan.inventory(root))), ensure_ascii=False, indent=1))
     fs, hs = prescan(root, list(scan.inventory(root)))
     for f in fs:

@@ -2,7 +2,7 @@
 
   audit (audit.py) -> then, until no axis brings new information (or --max-rounds):
       one critic per still-active axis explores the repo (read-only tools) and returns verified misses, false positives
-      and generic rules; rules go to harness/learned.md; an axis whose critic brought nothing new stops
+      and generic rules; rules go to agent/rules/learned.md; an axis whose critic brought nothing new stops
   -> consolidation -> final report.
 
 Repos are chained: rules learned on one repo carry over to the next.
@@ -40,7 +40,7 @@ CRITIC_SCHEMA = {
         "new_rules": {"type": "array", "items": {"type": "object", "required": ["severity", "rule"],
                       "properties": {"severity": {"type": "string", "enum": audit.SEVERITIES},
                                      "rule": {"type": "string"}}}}}}
-# Per-axis focus, from Guillaume's per-axis agents (prompts/*.md): what a single-file auditor cannot see.
+# Per-axis focus: what a single-file auditor cannot see.
 FOCUS = {
     "a11y": "Croise gabarits, CSS appliqué et JS : un élément masqué (display:none) n'a pas d'impact ; une zone mise à jour par JS "
             "doit être annoncée ; un re-rendu qui supprime l'élément focalisé perd le focus ; vérifie contrastes du focus (3:1), "
@@ -115,7 +115,7 @@ def critic(root, findings, axes=tuple(audit.AXIS_LABEL), rejected=(), rnd=1, pro
 
 
 def learn(new_rules):
-    """Append generic lessons to harness/learned.md, skipping near-duplicates. Returns the lines added."""
+    """Append generic lessons to agent/rules/learned.md, skipping near-duplicates. Returns the lines added."""
     os.makedirs(os.path.dirname(audit.LEARNED), exist_ok=True)
     text = open(audit.LEARNED, encoding="utf-8").read() if os.path.exists(audit.LEARNED) else (
         "# Règles apprises\n\nAjoutées automatiquement par `agent/improve.py` (agent critique). Injectées dans les prompts de l'auditeur.\n\n")
@@ -244,13 +244,13 @@ def run_repo(root, max_rounds, commit):
            "|---|---|---|---|---|---|---|", *loop["rows"], "", *loop["details"]]
     open(os.path.join(out, "improvement-log.md"), "w", encoding="utf-8").write(scan.redact("\n".join(log)) + "\n")
     if commit:
-        subprocess.run(["git", "-C", audit.ROOT, "add", "-A", "harness/learned.md", f"reports/{name}", "reports/README.md"], check=True)
+        subprocess.run(["git", "-C", audit.ROOT, "add", "-A", "agent/rules/learned.md", f"reports/{name}", "reports/README.md"], check=True)
         subprocess.run(["git", "-C", audit.ROOT, "commit", "-qm",
                         f"report({name}): audit + {loop['rounds']} round(s) de relecture jusqu'à épuisement"])
 
 
 def write_index():
-    """reports/README.md: one line per audited repo (Guillaume's tools/index.py)."""
+    """reports/README.md: one line per audited repo."""
     rows = []
     for name in sorted(os.listdir(os.path.join(audit.ROOT, "reports"))):
         p = os.path.join(audit.ROOT, "reports", name, "findings.json")

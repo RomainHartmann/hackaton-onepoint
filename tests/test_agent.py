@@ -1,9 +1,9 @@
-"""Offline self-checks (no LLM call): python3 agent/test_agent.py"""
+"""Offline self-checks (no LLM call): python3 tests/test_agent.py"""
 import os
 import sys
 import unittest
 
-sys.path.insert(0, os.path.dirname(__file__))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "agent"))
 import audit  # noqa: E402
 import improve  # noqa: E402
 import llm  # noqa: E402
@@ -66,7 +66,7 @@ class T(unittest.TestCase):
                 self.assertEqual(leaks, [], os.path.join(d, name))
 
     def test_profile_finds_stack_and_only_subject_sources(self):
-        root = os.path.join(audit.ROOT, "test-fixtures", "shop-piege")
+        root = os.path.join(audit.ROOT, "tests", "fixtures", "shop-piege")
         p = prescan.profile(root, list(scan.inventory(root)))
         self.assertIn("Express", p["frameworks"])
         self.assertIn("MySQL", p["données"])
@@ -77,7 +77,7 @@ class T(unittest.TestCase):
         self.assertIn("SQL Injection Prevention", prescan.profile_text(p, "security"))
 
     def test_review_loop_stops_when_dry(self):
-        root = os.path.join(audit.ROOT, "test-fixtures", "shop-piege")
+        root = os.path.join(audit.ROOT, "tests", "fixtures", "shop-piege")
         miss = F(file="server/app.js", line=14, snippet="exec('ping -c 1 ' + req.query.host", rule_id="SEC-05")
         calls = []
 

@@ -1,4 +1,4 @@
-// Serveur local du trieur : liste les projets git du poste et lance l'agent d'audit (../audit.sh).
+// Serveur local du dashboard : liste les projets git du poste et lance l'agent d'audit du dépôt (agent/audit.py).
 // Écoute uniquement sur 127.0.0.1 : il expose des chemins locaux et lance des commandes.
 import { createServer } from 'node:http';
 import { readdir, readFile, stat } from 'node:fs/promises';
@@ -11,11 +11,10 @@ import { promisify } from 'node:util';
 
 const run = promisify(execFile);
 const here = dirname(fileURLToPath(import.meta.url));
-const agentDir = join(here, '..');
-const repoRoot = join(agentDir, '..');
-// L'analyse utilise l'agent de l'équipe (agent/audit.py, branche main) ; rapports des projets du poste rangés à part.
+const repoRoot = join(here, '..');
+const reportsDir = join(here, 'rapports');  // audits des projets du poste, ignorés par git : reports/ ne garde que les dépôts cibles
 const AUDIT = join(repoRoot, 'agent', 'audit.py');
-const reportPath = (name) => join(agentDir, 'rapports', name, 'report.md');
+const reportPath = (name) => join(reportsDir, name, 'report.md');
 const PORT = Number(process.env.PORT ?? 4173);
 // Dossiers parcourus, surchargeables : PROJECT_ROOTS="~/code:~/TEK"
 const ROOTS = (process.env.PROJECT_ROOTS ?? '~/code:~/TEK')
@@ -115,7 +114,7 @@ createServer(async (req, res) => {
     // Variables d'un Claude Code parent (app desktop) : elles détournent l'auth du CLI claude lancé par l'agent.
     const env = Object.fromEntries(Object.entries(process.env)
       .filter(([k]) => !/^(CLAUDECODE|CLAUDE_CODE_|CLAUDE_AGENT_SDK_|ANTHROPIC_BASE_URL$)/.test(k)));
-    const child = spawn('python3', ['-u', AUDIT, proj.abs, '--out', join(agentDir, 'rapports', proj.name)],
+    const child = spawn('python3', ['-u', AUDIT, proj.abs, '--out', join(reportsDir, proj.name)],
       { cwd: repoRoot, env: { ...env, PYTHONUNBUFFERED: '1' } });
     job = { name: proj.name, child };
     const started = Date.now();

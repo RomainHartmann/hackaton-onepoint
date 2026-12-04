@@ -21,7 +21,8 @@ CHECKLISTS = {"a11y": "accessibilite.md", "security": "securite.md", "green": "g
 AXIS_LABEL = {"a11y": "Accessibilité", "security": "Sécurité", "green": "Green IT"}
 SEVERITIES = ["critique", "majeure", "mineure"]
 WEIGHT = {"critique": 15, "majeure": 5, "mineure": 1}
-LEARNED = os.path.join(ROOT, "harness", "learned.md")
+RULES = os.path.join(ROOT, "agent", "rules")  # checklists (one per axis, with the severity scale) and learned rules
+LEARNED = os.path.join(RULES, "learned.md")
 MODEL = os.environ.get("AUDIT_MODEL", "sonnet")
 SECURITY_MODEL = os.environ.get("SECURITY_MODEL", "claude-mythos-5-2")  # cyber research: auditor and critic of the security axis
 model_for = lambda axis, default=MODEL: SECURITY_MODEL if axis == "security" else default
@@ -61,7 +62,7 @@ def axes_for(rel):
 def load_rules(axis):
     """Checklist table rows + learned rules for one axis, as compact text for the prompt."""
     rows = []
-    for line in open(os.path.join(ROOT, "docs", "checklists", CHECKLISTS[axis]), encoding="utf-8"):
+    for line in open(os.path.join(RULES, CHECKLISTS[axis]), encoding="utf-8"):
         cells = [c.strip() for c in line.strip().strip("|").split("|")]
         if len(cells) >= 4 and re.match(r"^[A-Z0-9]+-\d+$", cells[0]):
             rows.append(f"- {cells[0]} ({cells[2]}): {cells[1]}")
@@ -77,7 +78,7 @@ def rule_refs():
     """ID -> referential criteria written in the checklist row ("[RGAA 1.1, WCAG 1.1.1]", "[A05]" = OWASP Top 10:2025)."""
     out = {}
     for axis, fn in CHECKLISTS.items():
-        for line in open(os.path.join(ROOT, "docs", "checklists", fn), encoding="utf-8"):
+        for line in open(os.path.join(RULES, fn), encoding="utf-8"):
             m = re.match(r"^\| ([A-Z0-9]+-\d+) \|.*\[([^\]]+)\][^|]*\|\s*$", line.strip())
             if m:
                 out[m.group(1)] = re.sub(r"\bA(\d{2})\b", r"OWASP A\1:2025", m.group(2))
@@ -86,7 +87,7 @@ def rule_refs():
 
 def bareme(axis):
     """The `## Barème de sévérité` bullets of the axis checklist: the single severity scale for every agent."""
-    text = open(os.path.join(ROOT, "docs", "checklists", CHECKLISTS[axis]), encoding="utf-8").read()
+    text = open(os.path.join(RULES, CHECKLISTS[axis]), encoding="utf-8").read()
     part = text.split("## Barème de sévérité", 1)[-1] if "## Barème de sévérité" in text else ""
     return "\n".join(l for l in part.splitlines() if l.startswith("- "))
 
@@ -193,7 +194,7 @@ CROSS_SCHEMA = {"type": "object", "required": ["findings"], "properties": {"find
 
 
 def crossfile_findings(root, sources, tree):
-    """Cross-file check (idea from Guillaume's comparison): does every front-end URL hit a declared route or a real file?
+    """Cross-file check: does every front-end URL hit a declared route or a real file?
     The per-file calls cannot see this; extraction is deterministic, the LLM only matches the two short lists."""
     refs, routes = [], []
     for rel in sources:
@@ -299,7 +300,7 @@ CONSOLIDATE_SCHEMA = {
 
 
 def consolidate(findings, model=None):
-    """One finding per root cause (idea from Guillaume's grouped findings) + one severity scale.
+    """One finding per root cause + one severity scale.
     The LLM only groups ids and rewrites text: every location kept is one that was already verified in the code."""
     if len(findings) < 2:
         return findings, {"groups": 0, "severity_changes": 0, "dropped": []}
@@ -365,7 +366,7 @@ def _redact_all(obj):
 
 
 def scores_for(findings):
-    """Reproducible score (Guillaume's render.py formula), never the LLM's own: per axis, global mean, grade A-E."""
+    """Reproducible score, never the LLM's own: per axis, global mean, grade A-E."""
     scores = {a: max(0, 100 - sum(WEIGHT[f["severity"]] for f in findings if f["axis"] == a)) for a in AXIS_LABEL}
     glob = round(sum(scores.values()) / len(scores))
     return scores, glob, next(g for t, g in [(85, "A"), (70, "B"), (50, "C"), (30, "D"), (0, "E")] if glob >= t)
