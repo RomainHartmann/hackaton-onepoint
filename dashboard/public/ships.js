@@ -1,12 +1,16 @@
-// Gros vaisseaux 3D générés en code (aucun modèle chargé) qui passent pendant l'audit, de côté :
-// chacun entre par un bord de l'écran et dérive lentement, puis saute en hyperespace vers l'autre bord
-// (accélération brutale, coque étirée, traînée lumineuse). Coque en coin type croiseur, tour de commandement,
-// détails de surface et des centaines de hublots lumineux : c'est ce qui donne l'échelle.
+// Trafic de vaisseaux 3D générés en code (aucun modèle chargé) pendant l'audit, comme une voie d'hyperespace :
+// petits vaisseaux de tailles variées, à des intervalles irréguliers (parfois en convoi), sur plusieurs couloirs
+// et dans les deux sens. Trois allures : croisière (vitesse constante), saut (dérive puis passage en hyperespace,
+// coque étirée et traînée lumineuse) et traversée déjà en hyperespace (trait de lumière rapide).
+// À la fin d'un audit réussi, le trou noir les capture : ils spiralent vers lui, s'étirent et disparaissent.
+// Coque en coin type croiseur, tour de commandement, détails de surface et hublots lumineux.
 import * as THREE from 'three';
 
-const POOL = 3;
-const LIFE = 3.4;          // durée d'un passage (s)
-const SPAWN_EVERY = 2.3;   // un vaisseau toutes les ~2,3 s
+const POOL = 14;
+const rand = (a, b) => a + Math.random() * (b - a);
+// Intervalle avant le prochain départ : loi exponentielle (trafic aléatoire), bornée ; parfois un convoi serré.
+const nextGap = () => (Math.random() < 0.18 ? rand(0.12, 0.35) : Math.min(2.6, 0.25 - Math.log(1 - Math.random()) * 0.75));
+const LANES = [-0.22, -0.08, 0.06, 0.2];   // couloirs (hauteur relative à la caméra)
 
 export function createShips({ scene, camera, center, palette }) {
   const group = new THREE.Group();
@@ -98,7 +102,7 @@ export function createShips({ scene, camera, center, palette }) {
       return m;
     });
     ship.add(hull, belly, ...steps, tower, neck, ...domes, ...greebles, win, ...engines, ...streaks);
-    ship.userData = { t: -1, from: new THREE.Vector3(), to: new THREE.Vector3(), engines, streaks, life: LIFE, size: 1 };
+    ship.userData = { t: -1, from: new THREE.Vector3(), to: new THREE.Vector3(), engines, streaks, life: 3, size: 1, mode: 'jump', drift: 0.55 };
     ship.visible = false;
     group.add(ship);
     return ship;
@@ -106,22 +110,36 @@ export function createShips({ scene, camera, center, palette }) {
   const ships = Array.from({ length: POOL }, (_, i) => build(palette[(i * 3) % palette.length]));
 
   const v = new THREE.Vector3(), fwd = new THREE.Vector3(), up = new THREE.Vector3(), side = new THREE.Vector3();
-  let clock = 0, active = false, flip = 1;
+  let clock = 0, gap = 0, active = false;
+  // Capture par le trou noir : null, ou { center, normal, t } (t en secondes depuis la capture).
+  let hole = null;
+  const CAPTURE_START = 0.6, CAPTURE_LEN = 1.7;   // aligné sur fx.js : le cœur noir apparaît à ~0,9 s, s'effondre à ~2,3 s
+  const q = new THREE.Quaternion(), off = new THREE.Vector3(), prev = new THREE.Vector3();
+  const laneDir = LANES.map((_, i) => (i % 2 ? 1 : -1));   // chaque couloir a un sens dominant
 
   function launch(ship) {
     camera.getWorldDirection(fwd);
     up.set(0, 1, 0).applyQuaternion(camera.quaternion).normalize();
     side.crossVectors(fwd, up).normalize();
     const u = ship.userData;
-    // Passage de côté, alterné gauche → droite / droite → gauche, à une profondeur variable.
-    flip = -flip;
-    const depth = 0.9 + Math.random() * 0.6;
-    const height = (Math.random() - 0.3) * 0.25;
-    u.from.copy(camera.position).addScaledVector(fwd, depth).addScaledVector(side, flip * -depth * 0.55).addScaledVector(up, height);
-    u.to.copy(camera.position).addScaledVector(fwd, depth + 2.5).addScaledVector(side, flip * 6).addScaledVector(up, height + 0.2);
-    u.size = 0.4 + Math.random() * 0.15;
+    // Un couloir au hasard, son sens dominant (85 %), une profondeur variable : plus loin = plus petit à l'écran.
+    const lane = Math.floor(Math.random() * LANES.length);
+    const dir = Math.random() < 0.85 ? laneDir[lane] : -laneDir[lane];
+    const depth = rand(1.0, 2.6);
+    const height = LANES[lane] * depth * 0.6 + rand(-0.04, 0.04);
+    const span = depth * 0.75 + 0.6;   // un peu au-delà du bord de l'écran à cette profondeur
+    u.from.copy(camera.position).addScaledVector(fwd, depth).addScaledVector(side, -dir * span).addScaledVector(up, height);
+    u.to.copy(camera.position).addScaledVector(fwd, depth + rand(-0.4, 0.8)).addScaledVector(side, dir * span).addScaledVector(up, height + rand(-0.06, 0.06));
+    // Gabarits : surtout des chasseurs et cargos, de temps en temps un croiseur.
+    const r = Math.random();
+    u.size = r < 0.6 ? rand(0.09, 0.15) : r < 0.92 ? rand(0.15, 0.22) : rand(0.24, 0.32);
+    const m = Math.random();
+    u.mode = m < 0.45 ? 'cruise' : m < 0.75 ? 'jump' : 'streak';
+    u.drift = rand(0.35, 0.7);
+    // Les gros sont plus lents ; chaque vaisseau a sa propre vitesse.
+    const slow = 1 + (u.size - 0.09) * 3;
+    u.life = u.mode === 'streak' ? rand(0.35, 0.8) : u.mode === 'jump' ? rand(2.2, 4.5) * slow : rand(3.5, 8) * slow;
     u.t = 0;
-    u.life = LIFE * (0.9 + Math.random() * 0.2);
     ship.scale.setScalar(u.size);
     ship.position.copy(u.from);
     ship.lookAt(u.to);
@@ -129,28 +147,67 @@ export function createShips({ scene, camera, center, palette }) {
   }
 
   return {
-    start() { active = true; group.visible = true; clock = SPAWN_EVERY - 0.6; },   // premier passage presque tout de suite
+    start() { active = true; group.visible = true; clock = 0; gap = 0.3; hole = null; ships.forEach((s) => { s.userData.cap = null; }); },   // premier passage presque tout de suite
     stop() { active = false; },   // les vaisseaux en vol terminent leur passage
+    // Audit réussi : plus de départs, quelques retardataires entrent, et tous les vaisseaux sont aspirés.
+    capture(center, tilt) {
+      active = false;
+      hole = { center: center.clone(), normal: new THREE.Vector3(0, Math.cos(tilt), Math.sin(tilt)), t: 0 };
+      let extra = 4;
+      for (const ship of ships) if (ship.userData.t < 0 && extra-- > 0) { launch(ship); ship.userData.t = Math.random() * 0.3; }
+      for (const ship of ships) {
+        const u = ship.userData;
+        if (u.t < 0) continue;
+        u.cap = { delay: Math.random() * 0.5, spin: 0, d0: ship.position.clone().sub(hole.center) };
+      }
+    },
     update(dt) {
       if (!group.visible) return;
       clock += dt;
-      if (active && clock >= SPAWN_EVERY) {
+      if (active && clock >= gap) {
         clock = 0;
+        gap = nextGap();
         const free = ships.find((s) => s.userData.t < 0);
         if (free) launch(free);
       }
       let flying = 0;
+      if (hole) hole.t += dt;
       for (const ship of ships) {
         const u = ship.userData;
         if (u.t < 0) continue;
         flying++;
+        if (hole && u.cap) {
+          // Spirale vers le centre : rayon qui fond, rotation qui s'emballe autour de l'axe du disque, le vaisseau
+          // se couche dans le plan du disque, s'étire vers le trou (spaghettification) et rétrécit.
+          const c = Math.min(1, Math.max(0, (hole.t - CAPTURE_START - u.cap.delay) / CAPTURE_LEN));
+          const k = c * c * (3 - 2 * c);
+          u.cap.spin += dt * (0.6 + 9 * k * k);
+          q.setFromAxisAngle(hole.normal, u.cap.spin);
+          off.copy(u.cap.d0).applyQuaternion(q);
+          off.addScaledVector(hole.normal, -off.dot(hole.normal) * k);   // aplatissement vers le disque
+          off.multiplyScalar((1 - k) ** 1.6);
+          prev.copy(ship.position);
+          ship.position.copy(hole.center).add(off);
+          if (ship.position.distanceToSquared(prev) > 1e-10) ship.lookAt(v.copy(ship.position).multiplyScalar(2).sub(prev));
+          const shrink = Math.max(0.001, 1 - k);
+          ship.scale.set(u.size * shrink, u.size * shrink, u.size * shrink * (1 + 5 * k));
+          u.streaks.forEach((m) => { m.material.opacity = Math.min(1, k * 3) * (1 - k) * 0.9; m.scale.y = 0.3 + k * 2; });
+          u.engines.forEach((e) => e.userData.plume.scale.setScalar(0.16 * (1 - k)));
+          if (c >= 1) { u.t = -1; u.cap = null; ship.visible = false; }
+          continue;
+        }
         u.t += dt / u.life;
         if (u.t >= 1) { u.t = -1; ship.visible = false; continue; }
-        // Dérive lente (55 % du temps, 8 % du trajet), puis saut : accélération cubique, coque étirée le long
-        // de son axe, traînée qui s'allume et réacteurs qui s'emballent.
-        const DRIFT = 0.55;
-        const jump = u.t < DRIFT ? 0 : (u.t - DRIFT) / (1 - DRIFT);
-        const k = u.t < DRIFT ? 0.08 * (u.t / DRIFT) : 0.08 + 0.92 * jump ** 3;
+        // croisière : vitesse constante, pas de traînée. saut : dérive lente puis accélération cubique, coque
+        // étirée, traînée et réacteurs qui s'emballent. traversée : déjà en hyperespace, étirée du début à la fin.
+        let k, jump;
+        if (u.mode === 'cruise') { k = u.t; jump = 0; }
+        else if (u.mode === 'streak') { k = u.t; jump = 0.55; }
+        else {
+          const D = u.drift;
+          jump = u.t < D ? 0 : (u.t - D) / (1 - D);
+          k = u.t < D ? 0.08 * (u.t / D) : 0.08 + 0.92 * jump ** 3;
+        }
         ship.position.lerpVectors(u.from, u.to, k);
         ship.scale.set(u.size, u.size, u.size * (1 + 3 * jump * jump));
         // Traînée fine qui s'allume au saut puis s'éteint en fin de course.
@@ -158,7 +215,7 @@ export function createShips({ scene, camera, center, palette }) {
         const flick = (0.85 + Math.random() * 0.3) * (1 + jump * 2.5);
         u.engines.forEach((e) => e.userData.plume.scale.setScalar(0.16 * flick));
       }
-      if (!active && !flying) group.visible = false;
+      if (!active && !flying) { group.visible = false; hole = null; }
     },
   };
 }
