@@ -108,13 +108,14 @@ export async function playBuilding(data, { reduceMotion, onFloor } = {}) {
     if (room) {
       // Écran en portrait : champ plus large et recul, pour voir la salle entière au-dessus du panneau.
       room.camera.aspect = w / h;
-      room.camera.fov = w / h < 1 ? 72 : 50;
-      room.camera.position.set(0, w / h < 1 ? 7 : 3.4, w / h < 1 ? 5.5 : 5.6);
+      room.camera.fov = w / h < 1 ? 80 : 64;
+      // Hauteur d'yeux (≈ 1,7 m) : la vue plongeante écrasait les salles.
+      room.camera.position.set(0, w / h < 1 ? 2.2 : 1.75, w / h < 1 ? 1.2 : 0.6);
       // Portrait : vue plongeante, les postes apparaissent dans la moitié haute, au-dessus du panneau.
       // Desktop : le panneau des constats occupe la droite, on décale la vue pour garder les postes visibles.
       const shift = w / h < 1 ? 0 : 1.6;
       room.camera.position.x = shift;
-      room.look.set(shift, w / h < 1 ? -1.2 : 1.6, -4.5);
+      room.look.set(shift, w / h < 1 ? 1.2 : 1.45, -4.5);
       room.camera.lookAt(room.look);
       room.camera.updateProjectionMatrix();
     }
@@ -173,7 +174,8 @@ export async function playBuilding(data, { reduceMotion, onFloor } = {}) {
     const t = now - t0;
     slabs.forEach((s, i) => {
       const k = reduceMotion ? 1 : Math.min(1, Math.max(0, (t - 400 - i * STEP) / 500));
-      s.fill.material.opacity = 0.28 * k + (k === 1 && !reduceMotion ? Math.sin(now / 400 + i) * 0.04 : 0);
+      // Opacité fixe une fois allumé : la pulsation faisait « bouger » des ombres sur la façade.
+      s.fill.material.opacity = 0.28 * k;
       s.edges.material.opacity = k;
       if (k > 0 && !shown.has(i)) {
         shown.add(i);
@@ -190,7 +192,7 @@ export async function playBuilding(data, { reduceMotion, onFloor } = {}) {
       }
       renderer.render(room.scene, room.camera);
     } else {
-      if (!reduceMotion) model.rotation.y = Math.sin(now / 3000) * 0.04;
+      // Bâtiment immobile : sa rotation faisait glisser la lumière et les ombres sur la façade.
       renderer.render(scene, camera);
       place();
     }
