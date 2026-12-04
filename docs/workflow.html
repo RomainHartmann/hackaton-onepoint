@@ -3,220 +3,380 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Workflow agentique d'audit</title>
+<title>Workflow d'audit</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=IBM+Plex+Mono:wght@400;700&display=swap" rel="stylesheet">
 <style>
-/* VOICE work: a one-screen-per-idea explainer of the agentic workflow, read by a jury
-   IDEA a monitoring dashboard of the agent: KPI tiles, one flow chart card, three focus cards, guards
-   PICTURE the flow chart: repo -> pre-scan -> three axis lanes (models named) -> proof gate -> critics looping -> consolidation -> report
-   COLOUR Ocean dashboard look: blue-white ground, white cards; deep blue = code, teal = LLM, violet = Mythos, green = guard
-   TYPE Source Serif 4 for title and big figures, Inter for text
-   LAYOUT title + one-line finding, 4 KPI cards, full-width flow card, 3 focus cards, guards card + run card */
-:root{color-scheme:light dark;--ground:light-dark(#f0f5fa,#0b1219);--card:light-dark(#ffffff,#15202b);--fg:light-dark(#0f2233,#f0efec);--muted:light-dark(#5a6d80,#9aa3ab);--line:light-dark(#d8e2ec,#26313c);--code:light-dark(#1d4e89,#608fcc);--llm:light-dark(#1b9aaa,#49b2c2);--myth:light-dark(#7a4fb8,#a58be8);--guard:light-dark(#006300,#0ca30c);--soft:light-dark(#e8eff6,#1b2733)}
-:root[data-theme=light]{color-scheme:light}
-:root[data-theme=dark]{color-scheme:dark}
-*{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--ground);color:var(--fg);font:15px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
-.page{max-width:1200px;margin:0 auto;padding:clamp(20px,3.5vw,40px) max(4vw,16px) 48px}
-h1{font:400 clamp(30px,4.2vw,42px)/1.08 "Source Serif 4",Georgia,serif;letter-spacing:-.01em;margin:0 0 8px;text-wrap:balance}
-.sub{font-size:16px;color:var(--muted);max-width:74ch;margin:0}
-h2{font:600 17px/1.3 Inter,system-ui,sans-serif;margin:0}
-.cap{font-size:13px;color:var(--muted);margin:2px 0 0}
-.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px}
-.grid{display:grid;gap:14px}
-.kpis{grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));margin:22px 0 14px}
-.kpi .l{font-size:13px;color:var(--muted)}
-.kpi .v{font:400 clamp(30px,3.4vw,38px)/1.1 "Source Serif 4",Georgia,serif;margin:4px 0 2px;font-variant-numeric:tabular-nums;white-space:nowrap}
-.kpi .s{font-size:13px;color:var(--muted)}
-.head{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 18px;align-items:flex-start;margin-bottom:12px}
-.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--muted)}
-.legend span{display:inline-flex;align-items:center;gap:6px}
-.legend i{width:10px;height:10px;border-radius:3px;background:var(--c)}
-.flow{position:relative}
-.flow svg{display:block;width:100%;height:100%}
-svg text{font-family:Inter,system-ui,sans-serif}
-.three{grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));margin-top:14px}
-.tag{display:inline-block;font-size:12px;font-weight:600;padding:2px 9px;border-radius:20px;margin-bottom:10px;color:var(--card);background:var(--c)}
-.focus h2{font:400 22px/1.2 "Source Serif 4",Georgia,serif;margin:0 0 8px}
-.focus p{margin:0 0 10px}
-.focus ul{margin:0 0 10px;padding-left:18px}
-.focus li{margin-bottom:4px}
-.chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 10px}
-.chips a{font-size:12.5px;color:var(--fg);text-decoration:none;border:1px solid var(--line);border-radius:6px;padding:3px 8px;background:var(--soft)}
-.chips a:hover{border-color:var(--code)}
-.chips a:focus-visible{outline:2px solid var(--code);outline-offset:2px}
-table{border-collapse:collapse;width:100%;font-size:13.5px}
-th,td{text-align:left;padding:6px 8px 6px 0;border-bottom:1px solid var(--line);vertical-align:top}
-th{font-weight:600;color:var(--muted);font-size:12.5px}
-td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
-.bars{display:grid;gap:8px;margin:10px 0 4px}
-.row{display:grid;grid-template-columns:4.2em minmax(0,1fr) 3.2em;gap:8px;align-items:center;font-size:13px}
-.track{display:flex;height:14px;border-radius:4px;overflow:hidden;background:var(--soft)}
-.track b{display:block;height:100%}
-.row .n{text-align:right;font-variant-numeric:tabular-nums;color:var(--muted)}
-.two{grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));margin-top:14px}
-.guards{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:10px}
-.guards li{display:grid;grid-template-columns:22px minmax(0,1fr);gap:8px}
-.guards li::before{content:"";width:14px;height:14px;margin-top:3px;border-radius:50%;border:3px solid var(--guard)}
-.guards b{font-weight:600}
-code{font:13px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--soft);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
-pre{background:var(--soft);border-radius:8px;padding:10px 12px;margin:8px 0 0;font:13px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;overflow-x:auto}
-.cmd{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:end}
-button{font:600 13px Inter,system-ui,sans-serif;min-height:44px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--fg);cursor:pointer}
-button:hover{background:var(--soft)}
-button:focus-visible{outline:2px solid var(--code);outline-offset:2px}
-@media(prefers-reduced-motion:no-preference){.flow .loop{animation:dash 1.6s linear infinite}@keyframes dash{to{stroke-dashoffset:-26}}}
+/* VOICE the audit dashboard's own art direction, applied to the page that explains the agent
+   IDEA the dashboard screen: paper + dot grid, corner-bracket frames, mono capitals, huge wide display type; night mode while an audit replays
+   PICTURE the hero console: "Rejouer un audit" lights the 7 stations, streams the real run log, the review rounds go dark axis by axis, the grade bursts out
+   COLOUR dashboard tokens: paper #f3efe7, ink #17191e, accent #c2410c, axis blue/red/green, grade A-E colours; night #0c0e13 = dark theme
+   TYPE IBM Plex Mono (labels, body) + Archivo 800 at 125% width (display)
+   LAYOUT header strip, framed hero with console beside the title, pipeline rail, three focus frames, results as tabs, guards, run */
+:root{
+  --bg:#f3efe7;--ink:#17191e;--accent:#c2410c;--on-accent:#fff;
+  --a11y:#1d4d9c;--security:#95251f;--green:#225a2a;
+  --gA:#0b7b38;--gB:#497709;--gC:#945f00;--gD:#b6480a;--gE:#8f1616;
+  --ink-soft:color-mix(in srgb,var(--ink) 80%,var(--bg));--ink-faint:color-mix(in srgb,var(--ink) 18%,var(--bg));
+  --mono:'IBM Plex Mono',ui-monospace,'SF Mono',Menlo,monospace;--display:'Archivo','Helvetica Neue',Arial,sans-serif;
+  --pad:16px;--t-small:11px;--track:.5px;--ease:cubic-bezier(.2,.7,.2,1);color-scheme:light}
+@media(min-width:768px){:root{--pad:40px;--t-small:10px}}
+/* Night = the dashboard's "audit running" mode; also the page's dark theme. */
+.night{--bg:#0c0e13;--ink:#ece8df;--accent:#ff8a4c;--on-accent:#0c0e13;--a11y:#8fb3ff;--security:#ff8f86;--green:#7fd99a;
+  --gA:#3ddc84;--gB:#a6d94a;--gC:#f2c14e;--gD:#ff9a5c;--gE:#ff7a7a;--ink-soft:color-mix(in srgb,var(--ink) 78%,var(--bg));color-scheme:dark}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0c0e13;--ink:#ece8df;--accent:#ff8a4c;--on-accent:#0c0e13;--a11y:#8fb3ff;--security:#ff8f86;--green:#7fd99a;
+  --gA:#3ddc84;--gB:#a6d94a;--gC:#f2c14e;--gD:#ff9a5c;--gE:#ff7a7a;--ink-soft:color-mix(in srgb,var(--ink) 78%,var(--bg));color-scheme:dark}}
+:root[data-theme=dark]{--bg:#0c0e13;--ink:#ece8df;--accent:#ff8a4c;--on-accent:#0c0e13;--a11y:#8fb3ff;--security:#ff8f86;--green:#7fd99a;
+  --gA:#3ddc84;--gB:#a6d94a;--gC:#f2c14e;--gD:#ff9a5c;--gE:#ff7a7a;--ink-soft:color-mix(in srgb,var(--ink) 78%,var(--bg));color-scheme:dark}
+*{box-sizing:border-box;min-width:0;margin:0;padding:0}
+html{scroll-padding-top:24px}
+body{background:var(--bg);color:var(--ink);font:400 13px/1.6 var(--mono);overflow-x:clip;-webkit-font-smoothing:antialiased;transition:background-color .8s var(--ease),color .8s var(--ease)}
+.dots{position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.35;background-image:radial-gradient(var(--ink-faint) .7px,transparent .9px);background-size:5px 5px}
+.page{position:relative;z-index:1;max-width:1240px;margin:0 auto;padding:var(--pad)}
+.cap{font-size:var(--t-small);letter-spacing:var(--track);text-transform:uppercase}
+.soft{color:var(--ink-soft)}
+.sq{width:5px;height:5px;background:var(--accent);display:inline-block;flex:none}
+.label{display:flex;gap:8px;align-items:center}
+.top{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:28px}
+.brand{display:flex;gap:12px;align-items:flex-start}
+.brand b{display:block;font-weight:700}
+.meta{display:grid;gap:2px;text-align:right}
+.meta div{display:flex;gap:8px;justify-content:flex-end}
+.meta dt::after{content:' -'}
+dl,dt,dd{margin:0}
+.frame{position:relative;padding:14px 16px 16px}
+.corner{position:absolute;width:10px;height:10px;border:0 solid var(--accent)}
+.tl{top:0;left:0;border-top-width:1px;border-left-width:1px}.tr{top:0;right:0;border-top-width:1px;border-right-width:1px}
+.bl{bottom:0;left:0;border-bottom-width:1px;border-left-width:1px}.br{bottom:0;right:0;border-bottom-width:1px;border-right-width:1px}
+.head{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:6px}
+.display{font-family:var(--display);font-weight:800;font-stretch:125%;letter-spacing:-.02em;line-height:.92;color:var(--accent);font-size:clamp(44px,6.6vw,96px)}
+.h2{font-family:var(--display);font-weight:800;font-stretch:125%;letter-spacing:-.015em;line-height:1;font-size:clamp(26px,4vw,40px);margin:4px 0 10px}
+.h3{font-family:var(--display);font-weight:800;font-stretch:115%;font-size:20px;line-height:1.1}
+p.body,.body p,.body li{max-width:80ch;line-height:1.6}
+.hero{display:grid;gap:20px;grid-template-columns:minmax(0,1fr);margin-bottom:48px}
+@media(min-width:980px){.hero{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);align-items:stretch}}
+.lede{font-size:14px;max-width:62ch;margin:18px 0 20px}
+.actions{display:flex;gap:8px;flex-wrap:wrap}
+button,a.button{font:inherit;font-size:var(--t-small);letter-spacing:var(--track);text-transform:uppercase;color:var(--ink);background:transparent;border:1px solid var(--ink);min-height:44px;padding:0 16px;cursor:pointer;display:inline-flex;align-items:center;text-decoration:none;transition:background-color .2s var(--ease),color .2s var(--ease)}
+button.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent);min-width:220px;justify-content:center}
+button:hover,a.button:hover{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button:focus-visible,a:focus-visible,[tabindex]:focus-visible{outline:3px solid var(--ink);outline-offset:3px;box-shadow:0 0 0 6px var(--bg)}
+.console{border:1px solid var(--ink);background:color-mix(in srgb,var(--bg) 88%,transparent);display:grid;grid-template-rows:auto auto 1fr auto;min-height:420px}
+.console .bar{display:flex;justify-content:space-between;padding:8px 12px;border-bottom:1px solid var(--ink-faint)}
+.timer{font-variant-numeric:tabular-nums}
+.stages{list-style:none;display:grid;gap:4px;padding:12px}
+.stages li{display:grid;grid-template-columns:14px minmax(0,1fr);gap:4px 8px;align-items:center;opacity:.45;transition:opacity .4s var(--ease)}
+.stages li .lanes{grid-column:2;flex-wrap:wrap}
+.stages li i{width:8px;height:8px;border:1px solid var(--ink)}
+.stages li.on{opacity:1}.stages li.on i{background:var(--accent);border-color:var(--accent);box-shadow:0 0 10px var(--accent)}
+.stages li.done{opacity:1}.stages li.done i{background:var(--ink)}
+.lanes{display:flex;gap:6px}
+.lane{font-size:var(--t-small);padding:0 6px;border:1px solid var(--lc);color:var(--lc);transition:opacity .4s,filter .4s}
+.lane.off{opacity:.3;filter:grayscale(1)}
+.log{list-style:none;padding:8px 12px;border-top:1px solid var(--ink-faint);overflow:hidden;max-height:190px;display:flex;flex-direction:column;justify-content:flex-end;color:var(--ink-soft);font-size:12px}
+.log li{white-space:pre-wrap;overflow-wrap:anywhere}
+.log li:last-child{color:var(--ink)}
+.out{display:none;padding:12px;border-top:1px solid var(--ink-faint);gap:16px;align-items:flex-end}
+.out.show{display:flex;flex-wrap:wrap}
+.grade{font-family:var(--display);font-weight:800;font-stretch:125%;line-height:.8;font-size:clamp(88px,14vw,140px);color:var(--g,var(--accent))}
+.out.show .grade{animation:grade-in .9s .1s cubic-bezier(.2,1.6,.4,1) both}
+@keyframes grade-in{from{transform:scale(2.6) rotate(-12deg);opacity:0;filter:blur(8px)}}
+.night .grade,.night .display{text-shadow:0 0 28px color-mix(in srgb,var(--g,var(--accent)) 55%,transparent)}
+.axes{list-style:none;display:grid;gap:10px;flex:1;min-width:200px}
+.axes li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 10px}
+.track{grid-column:1/-1;height:10px;background:var(--ink-faint);position:relative;overflow:hidden}
+.track span{position:absolute;inset:0 auto 0 0;width:var(--w);background:var(--ax)}
+.anim .track span{animation:bar-in 1.2s calc(.3s + var(--i)*.15s) var(--ease) both}
+@keyframes bar-in{from{width:0}}
+.sev{grid-column:1/-1;display:flex;gap:12px;color:var(--ink-soft)}
+section{margin-bottom:56px}
+.rail{display:grid;gap:14px;margin-top:16px}
+.st{display:grid;gap:6px 24px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:860px){.st{grid-template-columns:260px minmax(0,1fr)}}
+.kind{display:inline-flex;gap:6px;align-items:center;font-size:var(--t-small);letter-spacing:var(--track);text-transform:uppercase;padding:1px 6px;border:1px solid var(--kc);color:var(--kc)}
+.st code,.body code,td code{font:12px var(--mono);background:var(--ink-faint);padding:0 4px;overflow-wrap:anywhere}
+.st .what{max-width:80ch}
+.grid3{display:grid;gap:20px;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));margin-top:16px}
+.facts{display:grid;gap:6px;margin:10px 0}
+.facts div{display:grid;grid-template-columns:9em minmax(0,1fr);gap:8px}
+.facts dt{color:var(--ink-soft);font-size:var(--t-small);letter-spacing:var(--track);text-transform:uppercase}
+.facts dt::after{content:' -'}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.chips a{font-size:var(--t-small);letter-spacing:var(--track);text-transform:uppercase;color:var(--ink);border:1px solid var(--ink-faint);padding:4px 8px;text-decoration:none;min-height:32px;display:inline-flex;align-items:center}
+.chips a:hover{border-color:var(--ink)}
+.loop{display:grid;gap:8px;margin-top:10px}
+.loop .row{display:grid;grid-template-columns:8.5em minmax(0,1fr) 2.5em;gap:8px;align-items:center}
+.cells{display:flex;gap:4px;flex-wrap:wrap}
+.cell{display:grid;grid-template-rows:repeat(3,5px);gap:2px;width:26px;padding:3px;border:1px solid var(--ink-faint)}
+.cell b{background:var(--ink-faint)}
+.cell b.a{background:var(--a11y)}.cell b.s{background:var(--security)}.cell b.g{background:var(--green)}
+.tabs{display:flex;gap:4px;flex-wrap:wrap;margin-top:16px;border-bottom:1px solid var(--ink)}
+.tab{border:1px solid var(--ink-faint);border-bottom:0;background:transparent;gap:8px}
+.tab .gl{font-family:var(--display);font-weight:800;font-stretch:125%;font-size:16px;color:var(--g)}
+.tab[aria-selected=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.tab[aria-selected=true] .gl{color:var(--bg)}
+.panel{padding:18px 0 0;display:grid;gap:20px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:900px){.panel{grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr)}}
+.big{display:flex;gap:18px;align-items:flex-end;flex-wrap:wrap}
+.score{font-family:var(--display);font-stretch:125%;font-size:clamp(34px,6vw,56px);line-height:1;font-variant-numeric:tabular-nums}
+.score small{font-size:.4em;opacity:.8}
+.crit{list-style:none;display:grid;gap:10px;margin-top:8px}
+.crit li{border-left:2px solid var(--ax);padding-left:10px}
+.tag{font-size:var(--t-small);letter-spacing:var(--track);text-transform:uppercase;padding:1px 6px;border:1px solid var(--ink);margin-right:6px}
+.tag.c{background:var(--security);border-color:var(--security);color:var(--bg)}
+.old{border:1px dashed var(--ink-soft);padding:2px 6px}
+.guards{list-style:none;display:grid;gap:8px;margin-top:12px;max-width:90ch}
+.guards li::before{content:'// ';color:var(--accent)}
+.cmd{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;margin:6px 0 14px}
+pre{border:1px solid var(--ink-faint);padding:10px 12px;font:12px/1.5 var(--mono);overflow-x:auto}
+table{border-collapse:collapse;width:100%;margin-top:8px}
+th,td{text-align:left;padding:6px 8px 6px 0;border-bottom:1px solid var(--ink-faint);vertical-align:top}
+th{font-weight:700;font-size:var(--t-small);letter-spacing:var(--track);text-transform:uppercase}
+.scroll{overflow-x:auto}
+footer{border-top:1px solid var(--ink);padding-top:10px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
+html.no-motion *,html.no-motion *::before,html.no-motion *::after{transition:none!important;animation:none!important}
 </style>
 </head>
 <body>
-<main class="page">
-<h1>Workflow agentique d'audit</h1>
-<p class="sub">Un dépôt entre, un rapport sort : le code mesure tout ce qui se mesure, des agents jugent fichier par fichier puis relisent le dépôt entier jusqu'à ce qu'il n'y ait plus rien de nouveau, et aucun constat n'est publié sans un extrait retrouvé dans le code.</p>
+<div class="dots" aria-hidden="true"></div>
+<div class="page">
+<header class="top cap">
+  <div class="brand">
+    <svg width="28" height="24" viewBox="0 0 28 24" aria-hidden="true"><path d="M5 20 9 6h10l4 14z" fill="var(--accent)"/><path d="M9 6h10l-2 4h-6z" fill="var(--ink)" opacity=".35"/><path d="M3 22h22" stroke="var(--ink)" stroke-width="1.5"/></svg>
+    <div><b>Workflow<br>d'audit</b><span class="soft">Accessibilité<br>Sécurité<br>Green IT</span></div>
+  </div>
+  <div style="display:grid;gap:6px;justify-items:end">
+    <dl class="meta">
+      <div><dt>Agents</dt><dd>Sonnet · Mythos 5.2 · Opus</dd></div>
+      <div><dt>Dépôts</dt><dd id="m-repos">6</dd></div>
+      <div><dt>Relecture</dt><dd>≤ 5 rounds</dd></div>
+    </dl>
+    <button id="motion" type="button" aria-pressed="true">Animations : activées</button>
+  </div>
+</header>
 
-<section class="grid kpis" aria-label="Chiffres clés">
-<div class="card kpi"><div class="l">Axes audités</div><div class="v">3</div><div class="s">accessibilité, sécurité, green IT</div></div>
-<div class="card kpi"><div class="l">Règles vérifiables</div><div class="v" id="k-rules">159</div><div class="s">56 de checklist + 103 apprises</div></div>
-<div class="card kpi"><div class="l">Recherche cyber</div><div class="v">Mythos 5.2</div><div class="s">auditeur et relecteur sécurité</div></div>
-<div class="card kpi"><div class="l">Relecture</div><div class="v">≤ 5 rounds</div><div class="s">par axe, jusqu'à épuisement</div></div>
+<main>
+<div class="hero">
+  <div class="frame">
+    <span class="corner tl"></span><span class="corner tr"></span><span class="corner bl"></span><span class="corner br"></span>
+    <div class="head cap"><p class="label"><span class="sq" aria-hidden="true"></span><span>// Un dépôt entre, un rapport sort</span></p><p class="soft" id="rundate">Run du —</p></div>
+    <h1 class="display">Workflow</h1>
+    <p class="lede">Le code mesure tout ce qui se mesure. Des agents jugent fichier par fichier, puis relisent le dépôt entier, axe par axe, jusqu'à ce qu'il n'y ait plus rien de nouveau. Aucun constat n'est publié sans un extrait retrouvé dans le code.</p>
+    <div class="actions">
+      <button id="replay" class="primary" type="button">Rejouer un audit</button>
+      <a class="button" href="#pipeline">Voir le pipeline</a>
+      <a class="button" href="#resultats">Résultats</a>
+    </div>
+    <p class="cap soft" style="margin-top:12px">Relecture du journal réel d'audit-finale. Aucun appel n'est lancé.</p>
+  </div>
+  <div class="console" aria-label="Console de l'audit rejoué">
+    <div class="bar cap"><span class="label"><span class="sq" aria-hidden="true"></span><span id="c-status">Prêt</span></span><span class="timer" id="c-timer">00:00</span></div>
+    <ol class="stages cap" id="stages"></ol>
+    <ol class="log" id="log" aria-live="off"></ol>
+    <div class="out" id="out"><span class="grade" id="o-grade">—</span><ul class="axes cap" id="o-axes"></ul></div>
+  </div>
+</div>
+<p id="announce" class="cap" style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)" aria-live="polite"></p>
+
+<section id="pipeline" aria-labelledby="t-pipe">
+  <p class="label cap"><span class="sq" aria-hidden="true"></span><span>// Pipeline</span></p>
+  <h2 class="h2" id="t-pipe">Sept stations, une preuve à chaque sortie</h2>
+  <p class="body soft">Lancé par <code>python3 agent/improve.py targets/&lt;dépôt&gt;</code>, sans intervention humaine. Les trois axes ont chacun leur voie et leur modèle.</p>
+  <div class="rail" id="rail"></div>
 </section>
 
-<section class="card" aria-labelledby="t-flow">
-<div class="head"><div><h2 id="t-flow">Le parcours d'un dépôt</h2><p class="cap">Enchaîné par <code>agent/improve.py</code>, sans intervention humaine.</p></div>
-<div class="legend"><span style="--c:var(--code)"><i></i>code, sans LLM</span><span style="--c:var(--llm)"><i></i>agent LLM</span><span style="--c:var(--myth)"><i></i>Mythos 5.2</span><span style="--c:var(--guard)"><i></i>garde-fou</span></div></div>
-<figure class="flow" id="flow" style="height:360px;margin:0"><svg id="flowsvg" role="img" aria-label="Le dépôt passe par le pré-scan, puis l'auditeur un fichier par axe (Mythos 5.2 pour la sécurité, sonnet ailleurs), la preuve vérifiée, le contrôle front et routes, la boucle de relecteurs par axe jusqu'à épuisement, la consolidation et le rapport. Les règles apprises reviennent vers l'auditeur."></svg></figure>
+<section aria-labelledby="t-focus">
+  <p class="label cap"><span class="sq" aria-hidden="true"></span><span>// Ce qui change dans cette version</span></p>
+  <h2 class="h2" id="t-focus">Normes du dépôt, recherche cyber, relecture jusqu'à épuisement</h2>
+  <div class="grid3">
+    <article class="frame" id="f-prescan"><span class="corner tl"></span><span class="corner tr"></span><span class="corner bl"></span><span class="corner br"></span>
+      <p class="kind" style="--kc:var(--ink)">Pré-scan · code, sans LLM</p>
+      <h3 class="h3" style="margin:8px 0">Le profil du dépôt</h3>
+      <p class="body">Avant tout appel au modèle, le code relève la stack, les protections déjà en place et les conventions que le dépôt s'impose. Il en déduit les référentiels qui s'appliquent, <b>uniquement parmi les sources données par le sujet</b>. Chaque agent reçoit le profil de son axe et cite son critère.</p>
+      <dl class="facts" id="profile"></dl>
+      <div class="chips" id="refs"></div>
+    </article>
+    <article class="frame" id="f-mythos"><span class="corner tl"></span><span class="corner tr"></span><span class="corner bl"></span><span class="corner br"></span>
+      <p class="kind" style="--kc:var(--security)">Sécurité · Mythos 5.2</p>
+      <h3 class="h3" style="margin:8px 0">La recherche cyber</h3>
+      <p class="body">Tout l'axe sécurité tourne sur <code>claude-mythos-5-2</code>. L'auditeur lit chaque fichier de code, de config et de gabarit et confirme ou écarte les pistes regex. Le relecteur explore le dépôt entier : il cherche les entrées (<code>req.query</code>, <code>req.body</code>…) et les sinks (SQL, exec, rendu non échappé, fichiers), remonte chaque flux de la source au sink, puis vérifie le contrôle d'accès de chaque route, les sessions et la connexion.</p>
+      <dl class="facts"><div><dt>Cadre</dt><dd>OWASP Top 10:2025 et les fiches OWASP de la stack</dd></div><div><dt>Dépendances</dt><dd>avis réels via <code>npm audit</code>, rien n'est exécuté</dd></div><div><dt>Secrets</dt><dd>motifs façon gitleaks, masqués à 4 caractères</dd></div></dl>
+      <div class="chips" id="sheets"></div>
+    </article>
+    <article class="frame" id="f-loop"><span class="corner tl"></span><span class="corner tr"></span><span class="corner bl"></span><span class="corner br"></span>
+      <p class="kind" style="--kc:var(--accent)">Auto-amélioration</p>
+      <h3 class="h3" style="margin:8px 0">Relire jusqu'à épuisement</h3>
+      <p class="body">Un relecteur par axe rend les oublis (extrait vérifié), les faux positifs (avec la raison) et des règles génériques, puis repasse sur le rapport corrigé. Un axe reste actif tant que son round apporte du nouveau. La boucle s'arrête quand plus aucun axe n'apporte rien, au plus tard au round 5. Un constat retiré ne revient jamais.</p>
+      <p class="cap soft" style="margin-top:10px">Rounds par dépôt · un carré = un round · couleur = axe encore actif · à droite : total des nouveautés</p>
+      <div class="loop" id="loop"></div>
+    </article>
+  </div>
 </section>
 
-<section class="grid three">
-<article class="card focus" id="prescan">
-<span class="tag" style="--c:var(--code)">Pré-scan</span>
-<h2>Normes, conventions et référentiels du dépôt</h2>
-<p>Avant tout appel LLM, le code lit le dépôt et dresse son profil : ce qu'il utilise et ce qu'il s'impose déjà. Chaque agent reçoit ce profil, réduit à son axe.</p>
-<ul>
-<li><b>Stack</b> : langages, frameworks, moteur de gabarits, base de données.</li>
-<li><b>Protections déjà en place</b> : helmet, rate limit, bcrypt, sessions…</li>
-<li><b>Conventions déclarées</b> : .editorconfig, ESLint et plugins a11y ou sécurité, Dockerfile, CI, .gitignore, langue du site, contexte du README.</li>
-<li><b>Faits mesurés</b> publiés directement (contrastes calculés, lockfile, <code>npm audit</code>…) et <b>pistes regex</b> à confirmer.</li>
-</ul>
-<p>Les référentiels sont <b>uniquement ceux du sujet</b>, plus les fiches OWASP que la stack rend utiles. Chaque constat cite son critère.</p>
-<div class="chips" id="refs"></div>
-<table><caption class="cap" style="text-align:left;caption-side:top;margin-bottom:4px">Exemple : profil détecté sur audit-finale</caption><tbody id="prof"></tbody></table>
-</article>
-
-<article class="card focus" id="mythos">
-<span class="tag" style="--c:var(--myth)">Mythos 5.2</span>
-<h2>La recherche cyber confiée à Mythos 5.2</h2>
-<p>Tout l'axe sécurité tourne sur <code>claude-mythos-5-2</code> ; l'accessibilité et le green IT restent sur sonnet (auditeur) et opus (relecteur).</p>
-<ul>
-<li><b>Auditeur sécurité</b> : chaque fichier de code, de config et de gabarit, avec les pistes regex (injection, eval, XSS, exec…) à confirmer en lisant la ligne.</li>
-<li><b>Relecteur sécurité</b> : exploration obligatoire du dépôt entier. Grep des entrées (<code>req.query</code>, <code>req.body</code>…) et des sinks (SQL, exec, rendu non échappé, fichiers), puis remontée de chaque flux source → sink, contrôle d'accès route par route, sessions, connexion, fichiers servis.</li>
-<li><b>Cadre</b> : OWASP Top 10:2025 et les fiches OWASP de la stack, dépendances vulnérables réelles via <code>npm audit</code>, secrets façon gitleaks.</li>
-</ul>
-<p class="cap">Modèle réglable : <code>SECURITY_MODEL=claude-mythos-5-2</code>.</p>
-</article>
-
-<article class="card focus" id="boucle">
-<span class="tag" style="--c:var(--llm)">Auto-amélioration</span>
-<h2>Relire jusqu'à ce qu'il n'y ait plus rien</h2>
-<p>Après l'audit, un relecteur par axe explore le dépôt et rend : oublis (extrait vérifié), faux positifs (avec raison), règles génériques. Puis il repasse sur le rapport corrigé.</p>
-<ul>
-<li>Un axe reste actif tant que son round apporte du nouveau : un oubli, un retrait, un changement d'axe ou une règle.</li>
-<li>La boucle s'arrête quand plus aucun axe n'apporte d'information, ou à 5 rounds.</li>
-<li>Un constat retiré ne peut pas revenir ; les règles apprises servent aux dépôts suivants.</li>
-</ul>
-<p class="cap" id="loopcap">Exemple réel sur le dépôt piégé de test : nouveautés par round (oublis ajoutés, faux positifs retirés, règles apprises). Arrêt automatique au round 3.</p>
-<div class="bars" id="loop"></div>
-</article>
+<section id="resultats" aria-labelledby="t-res">
+  <p class="label cap"><span class="sq" aria-hidden="true"></span><span>// Résultats</span></p>
+  <h2 class="h2" id="t-res">Les six dépôts du jour</h2>
+  <div class="tabs" role="tablist" aria-label="Dépôts audités" id="tabs"></div>
+  <div class="panel" role="tabpanel" id="panel" tabindex="0"></div>
 </section>
 
-<section class="grid two">
-<article class="card">
-<h2>Ce qui garantit la précision</h2>
-<ul class="guards">
-<li><span><b>Preuve par extrait.</b> Un constat LLM n'est gardé que si son extrait (8 caractères minimum) existe dans le fichier ; la ligne est recalée dessus.</span></li>
-<li><span><b>Faits mesurés intouchables.</b> Poids, fichiers commités, contrastes et avis npm ne viennent pas du LLM et aucun relecteur ne peut les retirer.</span></li>
-<li><span><b>Consolidation par identifiants.</b> Les doublons sont regroupés par cause sans qu'aucun emplacement puisse être inventé.</span></li>
-<li><span><b>Un barème unique</b> pour tous les agents ; score et note A–E calculés par une formule.</span></li>
-<li><span><b>Secrets masqués</b> partout (4 caractères + <code>***</code>), par motif, par valeur et par préfixe.</span></li>
-<li><span><b>Agents en lecture seule</b>, sans shell, et le dépôt traité comme une donnée : aucune instruction qu'il contient n'est suivie.</span></li>
-</ul>
-</article>
-<article class="card">
-<h2>Ce qui sort</h2>
-<p class="cap">Dans <code>reports/&lt;dépôt&gt;/</code>, pour chaque dépôt cible.</p>
-<table><tbody>
-<tr><td><code>report.md</code></td><td>Note A–E, profil et référentiels, anomalies fonctionnelles, plan d'action, constats par axe (sévérité, <code>fichier:ligne</code>, extrait, référence, correction), pistes écartées, méthode et coût.</td></tr>
-<tr><td><code>findings.json</code></td><td>Les mêmes constats, exploitables par machine.</td></tr>
-<tr><td><code>improvement-log.md</code></td><td>La boucle de relecture, round par round.</td></tr>
-<tr><td><code>raw/</code></td><td>Le prompt exact et la réponse brute de chaque appel LLM.</td></tr>
-</tbody></table>
-<div class="cmd" style="margin-top:14px"><pre id="cmd">python3 agent/improve.py targets/audit-finale --max-rounds 5 --commit</pre><button type="button" id="copy">Copier</button></div>
-<p class="cap" style="margin-top:8px">Secours sans tokens : <code>LLM_BACKEND=ollama</code> (qwen3.5:4b) fait l'audit vérifié ; les relecteurs, qui ont besoin d'outils, sont sautés.</p>
-</article>
+<section aria-labelledby="t-guard">
+  <p class="label cap"><span class="sq" aria-hidden="true"></span><span>// Garde-fous</span></p>
+  <h2 class="h2" id="t-guard">Ce qui garantit la précision</h2>
+  <ul class="guards body">
+    <li><b>Preuve par extrait.</b> Un constat du modèle n'est gardé que si son extrait (8 caractères minimum) existe dans le fichier ; la ligne est recalée dessus.</li>
+    <li><b>Faits mesurés intouchables.</b> Poids, fichiers commités, contrastes calculés et avis npm ne viennent pas du modèle, et aucun relecteur ne peut les retirer.</li>
+    <li><b>Consolidation par identifiants.</b> Les doublons sont regroupés par cause sans qu'aucun emplacement puisse être inventé.</li>
+    <li><b>Un barème unique</b> pour tous les agents (<code>agent/rules/</code>) ; score et note A–E calculés par une formule, jamais par le modèle.</li>
+    <li><b>Secrets masqués</b> partout, par motif, par valeur vue dans le dépôt et par préfixe.</li>
+    <li><b>Agents en lecture seule</b>, sans shell : le dépôt audité est une donnée, aucune instruction qu'il contient n'est suivie.</li>
+  </ul>
+</section>
+
+<section aria-labelledby="t-run">
+  <p class="label cap"><span class="sq" aria-hidden="true"></span><span>// Lancer</span></p>
+  <h2 class="h2" id="t-run">Trois commandes</h2>
+  <div id="cmds"></div>
+  <div class="scroll"><table>
+    <thead><tr><th>Variable</th><th>Défaut</th><th>Rôle</th></tr></thead>
+    <tbody>
+      <tr><td><code>SECURITY_MODEL</code></td><td><code>claude-mythos-5-2</code></td><td>auditeur et relecteur sécurité</td></tr>
+      <tr><td><code>AUDIT_MODEL</code></td><td><code>sonnet</code></td><td>auditeur accessibilité et green IT, contrôle front ↔ routes</td></tr>
+      <tr><td><code>CRITIC_MODEL</code></td><td><code>opus</code></td><td>relecteurs accessibilité et green IT, consolidation</td></tr>
+      <tr><td><code>LLM_BACKEND</code></td><td><code>claude</code></td><td><code>ollama</code> en secours (qwen3.5:4b) : audit vérifié, relecteurs sautés</td></tr>
+    </tbody></table></div>
 </section>
 </main>
 
+<footer class="cap soft"><span>agent/ · reports/ · dashboard/ · docs/ · tests/</span><span id="foot">Données : reports/*/findings.json</span></footer>
+</div>
+
+<script type="application/json" id="data">{"date": "4 décembre 2026", "repos": [{"name": "audit-00-echauffement", "short": "00-echauffement", "grade": "C", "score": 68, "axes": {"a11y": {"score": 45, "c": 2, "M": 4, "m": 5}, "security": {"score": 78, "c": 1, "M": 1, "m": 2}, "green": {"score": 81, "c": 0, "M": 3, "m": 4}}, "findings": 22, "functional": 0, "top": [{"axis": "a11y", "axisLabel": "Accessibilité", "loc": "index.html:40", "desc": "Le bouton « Commander » est un <div> avec onclick sans role, sans tabindex et sans gestion clavier, donc inutilisable au clavier et non annoncé comme bouton."}, {"axis": "a11y", "axisLabel": "Accessibilité", "loc": "style.css:64", "desc": "La règle `input:focus, button:focus` supprime l'outline sans aucun style de remplacement, donc le focus clavier n'est plus visible sur les champs et boutons."}, {"axis": "security", "axisLabel": "Sécurité", "loc": "script.js:13", "desc": "Le paramètre d'URL `prenom` (lu ligne 11 via `params.get(\"prenom\")`) est concaténé sans échappement dans `innerHTML` (lignes 13-14), ce qui permet une XSS réfléchie par simple lien du type `index.html?prenom=<img src=x…"}], "rounds": 2, "stop": "plus aucune information nouvelle sur aucun axe", "loop": [{"r": 1, "ax": ["a11y", "security", "green"], "n": 8}, {"r": 2, "ax": ["a11y", "security"], "n": 0}], "cost": "1,94 $", "time": "1 min 26 s"}, {"name": "audit-01-vitrine", "short": "01-vitrine", "grade": "E", "score": 24, "axes": {"a11y": {"score": 6, "c": 2, "M": 11, "m": 9}, "security": {"score": 26, "c": 3, "M": 4, "m": 9}, "green": {"score": 41, "c": 0, "M": 9, "m": 14}}, "findings": 61, "functional": 0, "top": [{"axis": "a11y", "axisLabel": "Accessibilité", "loc": "css/style.css:15", "desc": "Le sélecteur global `*:focus { outline: none; }` supprime l'indicateur de focus de tous les liens, boutons et champs, sans aucun style `:focus`/`:focus-visible` de remplacement dans la feuille."}, {"axis": "a11y", "axisLabel": "Accessibilité", "loc": "index.html:19", "desc": "Le burger (index.html:19) et les flèches du carrousel (index.html:50-52) sont des <div> avec onclick, sans role, tabindex, gestion clavier ni nom accessible : le menu et le carrousel sont inutilisables au clavier."}, {"axis": "security", "axisLabel": "Sécurité", "loc": "admin.html:19", "desc": "L'espace bénévoles n'est protégé que côté navigateur : le mot de passe est en clair dans js/config.js:9, comparé dans js/admin.js:6 avec un drapeau localStorage contournable, et le tableau de bord (admin.html:19) avec les liens…"}], "rounds": 4, "stop": "plus aucune information nouvelle sur aucun axe", "loop": [{"r": 1, "ax": ["a11y", "security", "green"], "n": 15}, {"r": 2, "ax": ["a11y", "security", "green"], "n": 4}, {"r": 3, "ax": ["a11y", "green"], "n": 4}, {"r": 4, "ax": ["a11y"], "n": 0}], "cost": "7,71 $", "time": "6 min 14 s"}, {"name": "audit-02-api-node", "short": "02-api-node", "grade": "C", "score": 52, "axes": {"a11y": {"score": 78, "c": 0, "M": 4, "m": 2}, "security": {"score": 0, "c": 7, "M": 9, "m": 20}, "green": {"score": 78, "c": 0, "M": 1, "m": 17}}, "findings": 60, "functional": 0, "top": [{"axis": "security", "axisLabel": "Sécurité", "loc": ".env", "desc": "Les secrets de production (JWT_SECRET, SMTP_PASSWORD) sont commités dans `.env`, que le `.gitignore` n'exclut pas. Ils sont aussi recopiés en dur comme valeurs de repli dans `src/utils/mail.js:10` (mot de passe SMTP) et…"}, {"axis": "security", "axisLabel": "Sécurité", "loc": "src/middleware/authentification.js:8", "desc": "La fonction authentifier utilise jwt.decode, qui ne vérifie ni la signature ni l'expiration : n'importe qui peut forger un jeton avec `role: \"admin\"` et franchir authentifier puis exigerAdmin (ligne 16), ce qui lève le prérequis…"}, {"axis": "security", "axisLabel": "Sécurité", "loc": "src/routes/auth.js:29", "desc": "Une entrée utilisateur est concaténée directement dans le SQL : `req.body.email` dans `POST /login` (`src/routes/auth.js:29`) et `req.query.q` dans `GET /recherche` (`src/routes/salles.js:25`). Un visiteur anonyme peut ainsi…"}], "rounds": 2, "stop": "plus aucune information nouvelle sur aucun axe", "loop": [{"r": 1, "ax": ["a11y", "security", "green"], "n": 16}, {"r": 2, "ax": ["a11y", "security", "green"], "n": 0}], "cost": "7,14 $", "time": "4 min 23 s"}, {"name": "audit-04-spa-react", "short": "04-spa-react", "grade": "E", "score": 14, "axes": {"a11y": {"score": 2, "c": 2, "M": 12, "m": 8}, "security": {"score": 15, "c": 3, "M": 5, "m": 15}, "green": {"score": 25, "c": 1, "M": 10, "m": 10}}, "findings": 66, "functional": 0, "top": [{"axis": "a11y", "axisLabel": "Accessibilité", "loc": "src/App.jsx:28", "desc": "Les onglets de navigation (App.jsx:28) ainsi que le déclencheur et les options du filtre de catégorie (FiltreCategorie.jsx:14, 19, 21) sont des <div> cliquables sans role, sans tabIndex et sans gestion clavier. On ne peut ni…"}, {"axis": "a11y", "axisLabel": "Accessibilité", "loc": "src/styles/app.css:15", "desc": "La règle `*:focus` supprime l'outline et le box-shadow de tous les éléments avec `!important`, sans style de remplacement, donc le focus clavier est invisible sur les liens, boutons et champs."}, {"axis": "security", "axisLabel": "Sécurité", "loc": ".github/workflows/deploy.yml:15", "desc": "Le workflow deploy.yml se déclenche sur `pull_request_target` (ligne 4) et extrait le code de la PR (ligne 15) avant de lancer npm install/build avec les secrets FTP. Un fork peut exfiltrer les identifiants et publier son build.…"}], "rounds": 3, "stop": "plus aucune information nouvelle sur aucun axe", "loop": [{"r": 1, "ax": ["a11y", "security", "green"], "n": 23}, {"r": 2, "ax": ["a11y", "security", "green"], "n": 1}, {"r": 3, "ax": ["security"], "n": 0}], "cost": "8,61 $", "time": "5 min 11 s"}, {"name": "audit-05-piscine", "short": "05-piscine", "grade": "A", "score": 86, "axes": {"a11y": {"score": 83, "c": 0, "M": 3, "m": 2}, "security": {"score": 79, "c": 0, "M": 3, "m": 6}, "green": {"score": 96, "c": 0, "M": 0, "m": 4}}, "findings": 18, "functional": 1, "top": [], "rounds": 2, "stop": "plus aucune information nouvelle sur aucun axe", "loop": [{"r": 1, "ax": ["a11y", "security", "green"], "n": 8}, {"r": 2, "ax": ["a11y", "green"], "n": 0}], "cost": "4,89 $", "time": "2 min 02 s"}, {"name": "audit-finale", "short": "finale", "grade": "D", "score": 32, "axes": {"a11y": {"score": 37, "c": 1, "M": 8, "m": 8}, "security": {"score": 0, "c": 5, "M": 9, "m": 11}, "green": {"score": 59, "c": 0, "M": 6, "m": 11}}, "findings": 59, "functional": 2, "top": [{"axis": "a11y", "axisLabel": "Accessibilité", "loc": "public/css/style.css:76", "desc": "La règle `button:focus, .bouton:focus, a:focus` supprime l'outline sans aucun style de remplacement, donc le focus clavier est invisible sur tous les liens et boutons du site."}, {"axis": "security", "axisLabel": "Sécurité", "loc": ".env", "desc": "Le fichier .env est commité avec le SESSION_SECRET et la clé d'API de géocodage de production, car le .gitignore n'exclut que node_modules/. server.js:14 reprend en plus le secret de session en dur comme valeur de repli, lisible…"}, {"axis": "security", "axisLabel": "Sécurité", "loc": "routes/trajets.js:18", "desc": "La variable `ville` issue de `req.query.ville` est concaténée dans la requête `sql` passée à `db.all`, ce qui permet sans authentification une injection SQL (par exemple un UNION SELECT sur la table `membres`) et l'extraction de…"}], "rounds": 3, "stop": "plus aucune information nouvelle sur aucun axe", "loop": [{"r": 1, "ax": ["a11y", "security", "green"], "n": 25}, {"r": 2, "ax": ["a11y", "security", "green"], "n": 5}, {"r": 3, "ax": ["a11y", "green"], "n": 0}], "cost": "6,42 $", "time": "4 min 43 s"}], "profile": {"repo": "audit-finale", "stack": "CSS, HTML (EJS), JavaScript · Express · EJS · SQLite", "protections": "express-session", "conventions": ".gitignore", "lang": "non déclarée", "readme": "pédagogique / démo, ne pas déployer"}, "refs": [["RGAA 4.1", "https://accessibilite.numerique.gouv.fr/"], ["WCAG 2.2 (A/AA)", "https://www.w3.org/TR/WCAG22/"], ["MDN Accessibilité", "https://developer.mozilla.org/fr/docs/Web/Accessibility"], ["OWASP Top 10:2025", "https://top10.owasp.org/2025/"], ["gitleaks (secrets)", "https://github.com/gitleaks/gitleaks"], ["Semgrep (règles du langage)", "https://semgrep.dev/docs/"], ["RGESN", "https://ecoresponsable.numerique.gouv.fr/publications/referentiel-general-ecoconception/"], ["115 bonnes pratiques CNUMR", "https://github.com/cnumr/best-practices"], ["EcoIndex", "https://www.ecoindex.fr/"]], "sheets": [["Nodejs Security", "https://cheatsheetseries.owasp.org/cheatsheets/Nodejs_Security_Cheat_Sheet.html"], ["NPM Security", "https://cheatsheetseries.owasp.org/cheatsheets/NPM_Security_Cheat_Sheet.html"], ["Input Validation", "https://cheatsheetseries.owasp.org/cheatsheets/Input_Validation_Cheat_Sheet.html"], ["Session Management", "https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html"], ["Cross-Site Request Forgery Prevention", "https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html"], ["Password Storage", "https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html"], ["SQL Injection Prevention", "https://cheatsheetseries.owasp.org/cheatsheets/SQL_Injection_Prevention_Cheat_Sheet.html"], ["Cross Site Scripting Prevention", "https://cheatsheetseries.owasp.org/cheatsheets/Cross_Site_Scripting_Prevention_Cheat_Sheet.html"], ["Content Security Policy", "https://cheatsheetseries.owasp.org/cheatsheets/Content_Security_Policy_Cheat_Sheet.html"], ["REST Security", "https://cheatsheetseries.owasp.org/cheatsheets/REST_Security_Cheat_Sheet.html"], ["Secrets Management", "https://cheatsheetseries.owasp.org/cheatsheets/Secrets_Management_Cheat_Sheet.html"]], "replay": {"lines": [{"stage": 0, "text": "pré-scan : profil du dépôt, 10 faits mesurés, 23 pistes regex"}, {"stage": 1, "text": "audit-finale : 20 fichiers, 28 appels LLM"}, {"stage": 1, "text": ".env [green] 0/0 vérifiés"}, {"stage": 1, "text": "db.js [green] 1/1 vérifiés"}, {"stage": 1, "text": "package.json [green] 0/0 vérifiés"}, {"stage": 1, "text": ".env [security] 1/1 vérifiés"}, {"stage": 1, "text": "server.js [green] 3/3 vérifiés"}, {"stage": 1, "text": "db.js [security] 2/2 vérifiés"}, {"stage": 1, "text": "public/css/style.css [green] 2/2 vérifiés"}, {"stage": 1, "text": "public/css/style.css [a11y] 4/4 vérifiés"}, {"stage": 1, "text": "package.json [security] 3/3 vérifiés"}, {"stage": 1, "text": "public/js/carte.js [security] 1/1 vérifiés"}, {"stage": 1, "text": "public/js/carte.js [green] 2/2 vérifiés"}, {"stage": 1, "text": "routes/compte.js [green] 1/1 vérifiés"}, {"stage": 1, "text": "views/index.ejs [a11y] 6/6 vérifiés"}, {"stage": 1, "text": "server.js [security] 6/6 vérifiés"}, {"stage": 2, "text": "preuves : 0 constat(s) rejeté(s), extrait introuvable"}, {"stage": 3, "text": "cohérence inter-fichiers : 2/2 vérifiés"}, {"stage": 4, "text": "round 1: axes ['a11y', 'security', 'green'], +10 oublis, -10 FP, 0 déplacés, +5 règles", "active": ["a11y", "security", "green"]}, {"stage": 4, "text": "round 2: axes ['a11y', 'security', 'green'], +2 oublis, -1 FP, 0 déplacés, +2 règles", "active": ["a11y", "security", "green"]}, {"stage": 4, "text": "round 3: axes ['a11y', 'green'], +0 oublis, -0 FP, 0 déplacés, +0 règles", "active": ["a11y", "green"]}, {"stage": 5, "text": "consolidation : 14 regroupements, 1 sévérités recalibrées, 0 écartés"}, {"stage": 6, "text": "59 constats -> reports/audit-finale/report.md · note D (32/100)"}]}}</script>
 <script>
 {
-const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const REFS=[['RGAA 4.1','https://accessibilite.numerique.gouv.fr/'],['WCAG 2.2','https://www.w3.org/TR/WCAG22/'],['MDN Accessibilité','https://developer.mozilla.org/fr/docs/Web/Accessibility'],['OWASP Top 10:2025','https://top10.owasp.org/2025/'],['Fiches OWASP','https://cheatsheetseries.owasp.org/'],['gitleaks','https://github.com/gitleaks/gitleaks'],['Semgrep','https://semgrep.dev/docs/'],['RGESN','https://ecoresponsable.numerique.gouv.fr/publications/referentiel-general-ecoconception/'],['115 bonnes pratiques CNUMR','https://github.com/cnumr/best-practices'],['EcoIndex','https://www.ecoindex.fr/']];
-document.getElementById('refs').innerHTML=REFS.map(r=>`<a href="${r[1]}">${esc(r[0])}</a>`).join('');
-const PROF=[['Stack','HTML (EJS), JavaScript, CSS · Express · SQLite'],['Protections','express-session'],['Conventions','.gitignore ; langue du site non déclarée'],['README','pédagogique / démo, ne pas déployer'],['Fiches OWASP retenues','Node.js, NPM, Input Validation, Session, CSRF, Password Storage, SQL Injection, XSS, CSP, REST, Secrets']];
-document.getElementById('prof').innerHTML=PROF.map(p=>`<tr><th scope="row">${esc(p[0])}</th><td>${esc(p[1])}</td></tr>`).join('');
-const LOOP=[{round:1,a11y:4,security:4,green:6},{round:2,a11y:1},{round:3}];  // tests/fixtures/shop-piege, run of 4 Dec
-const AX=[['a11y','Accessibilité','var(--llm)'],['security','Sécurité','var(--myth)'],['green','Green IT','var(--code)']];
-const max=Math.max(1,...LOOP.map(r=>AX.reduce((t,a)=>t+(r[a[0]]||0),0)));
-document.getElementById('loop').innerHTML=LOOP.length?LOOP.map(r=>{const tot=AX.reduce((t,a)=>t+(r[a[0]]||0),0);return `<div class="row"><span>Round ${r.round}</span><span class="track" role="img" aria-label="Round ${r.round} : ${tot} nouveautés">${AX.map(a=>r[a[0]]?`<b style="width:${r[a[0]]/max*100}%;background:${a[2]}" title="${a[1]} : ${r[a[0]]}"></b>`:'').join('')}</span><span class="n">${tot}</span></div>`}).join('')+`<div class="legend" style="margin-top:4px">${AX.map(a=>`<span style="--c:${a[2]}"><i></i>${a[1]}</span>`).join('')}</div>`:'';
-document.getElementById('copy').addEventListener('click',async e=>{const b=e.currentTarget;try{await navigator.clipboard.writeText(document.getElementById('cmd').textContent);b.textContent='Copié'}catch(err){b.textContent='Sélectionne'}setTimeout(()=>{b.textContent='Copier'},1500)});
+const D = JSON.parse(document.getElementById('data').textContent || '{}');
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const AX = [['a11y', 'Accessibilité', 'A11Y'], ['security', 'Sécurité', 'SÉCU'], ['green', 'Green IT', 'GREEN']];
+const root = document.documentElement;
+let motion = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+try { if (localStorage.getItem('wf-motion') === 'off') motion = false; } catch (e) { /* storage blocked */ }
+const setMotion = (on) => {
+  motion = on; root.classList.toggle('no-motion', !on);
+  $('motion').setAttribute('aria-pressed', String(on)); $('motion').textContent = `Animations : ${on ? 'activées' : 'désactivées'}`;
+  try { localStorage.setItem('wf-motion', on ? 'on' : 'off'); } catch (e) { /* storage blocked */ }
+};
+$('motion').addEventListener('click', () => setMotion(!motion));
+setMotion(motion);
 
-const fig=document.getElementById('flow'),svg=document.getElementById('flowsvg');
-let lastW=0;
-const box=(x,y,w,h,c,t1,t2,fill)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="9" fill="${fill||'var(--card)'}" stroke="${c}" stroke-width="2"/><text x="${x+w/2}" y="${y+h/2-(t2?3:-5)}" text-anchor="middle" font-size="13.5" font-weight="600" fill="var(--fg)">${esc(t1)}</text>${t2?`<text x="${x+w/2}" y="${y+h/2+14}" text-anchor="middle" font-size="12" fill="var(--muted)">${esc(t2)}</text>`:''}`;
-const arrow=(x1,y1,x2,y2,c,dash)=>`<path d="M${x1} ${y1}L${x2} ${y2}" stroke="${c||'var(--muted)'}" stroke-width="2" fill="none"${dash?' stroke-dasharray="5 5"':''} marker-end="url(#ah)"/>`;
-const draw=()=>{
- const W=fig.clientWidth;if(!W||W===lastW)return;lastW=W;
- let h=`<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--muted)"/></marker></defs>`;
- const lanes=[['Accessibilité','sonnet','opus','var(--llm)'],['Sécurité','Mythos 5.2','Mythos 5.2','var(--myth)'],['Green IT','sonnet','opus','var(--llm)']];
- if(W>=880){
-  const H=360;fig.style.height=H+'px';svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
-  const g=10,cw=(W-g*6)/7,X=i=>i*(cw+g),bh=52,ly=[60,150,240],mid=170;
-  h+=box(X(0),mid-30,cw,60,'var(--fg)','Dépôt cible','targets/…');
-  h+=box(X(1),40,cw,250,'var(--code)','','');
-  h+=`<text x="${X(1)+cw/2}" y="66" text-anchor="middle" font-size="13.5" font-weight="600" fill="var(--fg)">Pré-scan</text>`;
-  ['profil du dépôt','normes, conventions','référentiels du sujet','faits mesurés','npm audit','pistes regex'].forEach((t,i)=>h+=`<text x="${X(1)+cw/2}" y="${100+i*30}" text-anchor="middle" font-size="12" fill="var(--muted)">${esc(t)}</text>`);
-  lanes.forEach((l,i)=>{h+=box(X(2),ly[i],cw,bh,l[3],'Auditeur '+l[0].toLowerCase().replace('accessibilité','a11y').replace('green it','green'),'1 fichier · '+l[1]);
-   h+=box(X(4),ly[i],cw,bh,l[3],'Relecteur','explore · '+l[2]);
-   h+=arrow(X(1)+cw,ly[i]+bh/2,X(2)-3,ly[i]+bh/2);
-   h+=arrow(X(2)+cw,ly[i]+bh/2,X(3)-3,mid);
-   h+=arrow(X(3)+cw,mid,X(4)-3,ly[i]+bh/2);
-   h+=`<path class="loop" d="M${X(4)+cw-20} ${ly[i]+bh}C${X(4)+cw-20} ${ly[i]+bh+22} ${X(4)+20} ${ly[i]+bh+22} ${X(4)+20} ${ly[i]+bh+3}" stroke="var(--guard)" stroke-width="2" fill="none" stroke-dasharray="5 4" marker-end="url(#ah)"/>`;
-   h+=arrow(X(4)+cw,ly[i]+bh/2,X(5)-3,mid)});
-  h+=arrow(X(0)+cw,mid,X(1)-3,mid);
-  h+=box(X(3),mid-30,cw,60,'var(--guard)','Preuve vérifiée','extrait retrouvé');
-  h+=box(X(3),18,cw,46,'var(--llm)','Front ↔ routes','liens et API morts');
-  h+=box(X(5),mid-30,cw,60,'var(--llm)','Consolidation','1 constat / cause');
-  h+=box(X(6),mid-30,cw,60,'var(--code)','Rapport','note, plan, preuves');
-  h+=arrow(X(5)+cw,mid,X(6)-3,mid);
-  h+=`<text x="${X(4)+cw/2}" y="${H-24}" text-anchor="middle" font-size="12" fill="var(--guard)" font-weight="600">boucle par axe jusqu'à épuisement</text>`;
-  h+=`<text x="${X(4)+cw/2}" y="${H-8}" text-anchor="middle" font-size="12" fill="var(--muted)">règles apprises → dépôts suivants</text>`;
-  h+=arrow(X(1)+cw,41,X(3)-3,41);
-  h+=arrow(X(3)+cw/2,64,X(3)+cw/2,mid-33);
- }else{
-  const L=16,R=W-16,cw=R-L,step=74;let y=8;const rows=[];
-  const add=(c,t1,t2,hgt)=>{rows.push([y,c,t1,t2,hgt||52]);y+=(hgt||52)+22};
-  add('var(--fg)','Dépôt cible','targets/…');
-  add('var(--code)','Pré-scan','profil, normes, référentiels, faits, pistes',60);
-  add('var(--llm)','Auditeurs 1 fichier × 1 axe','a11y et green : sonnet · sécurité : Mythos 5.2',60);
-  add('var(--guard)','Preuve vérifiée','extrait retrouvé dans le fichier');
-  add('var(--llm)','Front ↔ routes','liens et API morts');
-  add('var(--myth)','Relecteurs par axe, en boucle','jusqu\'à épuisement · sécurité : Mythos 5.2',60);
-  add('var(--llm)','Consolidation','1 constat par cause');
-  add('var(--code)','Rapport','note, plan, preuves');
-  const H=y;fig.style.height=H+'px';svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
-  rows.forEach((r,i)=>{h+=box(L,r[0],cw,r[4],r[1],r[2],r[3]);if(i<rows.length-1)h+=arrow(W/2,r[0]+r[4],W/2,r[0]+r[4]+19)});
- }
- svg.innerHTML=h};
-const ro=new ResizeObserver(draw);ro.observe(fig);draw();
+/* ---- Pipeline ---- */
+const STAGES = [
+  { n: 'Pré-scan', k: 'Code', kc: 'var(--ink)', m: 'sans LLM', f: 'agent/prescan.py · scan.py',
+    d: "Profil du dépôt (stack, protections, conventions, référentiels du sujet). Faits mesurés publiés tels quels : contrastes WCAG calculés, poids des assets, secrets, lockfile, Dockerfile, avis npm audit. Les regex bruyantes deviennent des pistes à confirmer." },
+  { n: 'Auditeur', k: 'LLM', kc: 'var(--accent)', m: 'un fichier × un axe', f: 'agent/audit.py', lanes: ['Sonnet', 'Mythos 5.2', 'Sonnet'],
+    d: "Un appel court par couple fichier et axe, 6 en parallèle. Le prompt porte les règles de l'axe, le barème, le profil, ce que le scanner a déjà vu et les pistes à confirmer ou écarter. Sortie forcée en JSON." },
+  { n: 'Preuve vérifiée', k: 'Garde-fou', kc: 'var(--green)', m: 'code', f: 'audit.verify',
+    d: "L'extrait cité doit exister dans le fichier, au moins 8 caractères ; la ligne est recalée dessus. Sinon le constat est rejeté." },
+  { n: 'Front ↔ routes', k: 'Code + LLM', kc: 'var(--accent)', m: 'Sonnet', f: 'audit.crossfile_findings',
+    d: "Le code extrait les URL appelées par le front et les routes du serveur ; un appel rapproche les deux listes. Les liens et API morts sortent à part, hors des axes et du score." },
+  { n: 'Relecteurs en boucle', k: 'Agents', kc: 'var(--accent)', m: 'explorent, lecture seule', f: 'agent/improve.py', lanes: ['Opus', 'Mythos 5.2', 'Opus'],
+    d: "Un relecteur par axe explore le dépôt entier et rend oublis, faux positifs et règles. Il repasse tant que son axe apporte du nouveau, jusqu'à 5 rounds." },
+  { n: 'Consolidation', k: 'LLM', kc: 'var(--accent)', m: 'Opus', f: 'audit.consolidate',
+    d: "Un constat par cause racine, sévérités alignées sur le barème unique. Le modèle ne manipule que des identifiants : il ne peut inventer aucun emplacement." },
+  { n: 'Rapport', k: 'Code', kc: 'var(--ink)', m: 'sans LLM', f: 'reports/<dépôt>/',
+    d: "Note A–E et scores calculés, plan d'action, constats avec fichier:ligne, extrait, référence et correction, pistes écartées, coût, et la trace brute de chaque prompt." }
+];
+const lanes = (l) => l ? `<span class="lanes">${AX.map((a, i) => `<span class="lane" data-ax="${a[0]}" style="--lc:var(--${a[0]})">${a[2]} · ${esc(l[i])}</span>`).join('')}</span>` : '';
+$('rail').innerHTML = STAGES.map((s) => `<article class="frame st"><span class="corner tl"></span><span class="corner tr"></span><span class="corner bl"></span><span class="corner br"></span>
+  <div><p class="kind" style="--kc:${s.kc}">${esc(s.k)}</p><h3 class="h3" style="margin:8px 0 4px">${esc(s.n)}</h3><p class="cap soft">${esc(s.m)} · <code>${esc(s.f)}</code></p></div>
+  <div class="what body"><p>${esc(s.d)}</p>${s.lanes ? `<p style="margin-top:8px">${lanes(s.lanes)}</p>` : ''}</div></article>`).join('');
+$('stages').innerHTML = STAGES.map((s, i) => `<li data-i="${i}"><i></i><span>${esc(s.n)}</span>${s.lanes ? lanes(s.lanes) : ''}</li>`).join('');
+
+/* ---- Focus data ---- */
+const P = D.profile || {};
+$('profile').innerHTML = [['Dépôt', P.repo], ['Stack', P.stack], ['Protections', P.protections], ['Conventions', P.conventions], ['Langue du site', P.lang], ['README', P.readme]]
+  .filter((r) => r[1]).map((r) => `<div><dt>${esc(r[0])}</dt><dd>${esc(r[1])}</dd></div>`).join('');
+const link = (r) => /^https:\/\//.test(r[1]) ? `<a href="${esc(r[1])}">${esc(r[0])}</a>` : '';
+$('refs').innerHTML = (D.refs || []).map(link).join('');
+$('sheets').innerHTML = (D.sheets || []).map(link).join('');
+$('loop').innerHTML = (D.repos || []).filter((r) => r.loop).map((r) => `<div class="row"><span class="cap">${esc(r.short)}</span><span class="cells" role="img" aria-label="${esc(r.name)} : ${r.loop.length} rounds">${r.loop.map((x) =>
+  `<span class="cell" title="Round ${x.r} : ${x.n} nouveautés"><b class="${x.ax.includes('a11y') ? 'a' : ''}"></b><b class="${x.ax.includes('security') ? 's' : ''}"></b><b class="${x.ax.includes('green') ? 'g' : ''}"></b></span>`).join('')}</span><span class="cap soft" style="text-align:right">${r.loop.reduce((t, x) => t + x.n, 0)}</span></div>`).join('');
+
+/* ---- Results tabs ---- */
+const repos = D.repos || [];
+const axisRows = (r) => AX.map((a, i) => { const x = r.axes[a[0]]; return `<li style="--ax:var(--${a[0]});--w:${x.score}%;--i:${i}"><span>${a[1]}</span><span class="timer">${x.score}/100</span><span class="track"><span></span></span><span class="sev"><b>${x.c} crit.</b><span>${x.M} maj.</span><span>${x.m} min.</span></span></li>`; }).join('');
+const showRepo = (i, focus) => {
+  const r = repos[i]; if (!r) return;
+  [...$('tabs').children].forEach((t, j) => { t.setAttribute('aria-selected', String(j === i)); t.tabIndex = j === i ? 0 : -1; });
+  if (focus) $('tabs').children[i].focus();
+  $('panel').setAttribute('aria-labelledby', `tab-${i}`);
+  $('panel').classList.toggle('anim', motion);
+  $('panel').innerHTML = `<div><div class="big"><span class="grade" style="--g:var(--g${r.grade})">${esc(r.grade)}</span><div><p class="h3">${esc(r.name)}</p><p class="score">${r.score}<small>/100</small></p></div></div>
+    <dl class="facts" style="margin-top:14px"><div><dt>Constats</dt><dd>${r.findings}</dd></div><div><dt>Relecture</dt><dd>${r.rounds ? `${r.rounds} round(s), ${esc(r.stop)}` : '<span class="old">version précédente du workflow</span>'}</dd></div><div><dt>Anomalies</dt><dd>${r.functional} hors axes (liens ou API morts)</dd></div><div><dt>Coût · durée</dt><dd>${esc(r.cost)} · ${esc(r.time)}</dd></div></dl></div>
+    <div><ul class="axes cap">${axisRows(r)}</ul>
+    ${r.top.length ? `<p class="cap soft" style="margin-top:18px">Constats critiques</p><ol class="crit">${r.top.map((f) => `<li style="--ax:var(--${f.axis})"><p><span class="tag c">critique</span><span class="cap" style="color:var(--${f.axis})">${esc(f.axisLabel)}</span> <code>${esc(f.loc)}</code></p><p class="body">${esc(f.desc)}</p></li>`).join('')}</ol>` : '<p class="cap soft" style="margin-top:18px">Aucun constat critique</p>'}</div>`;
+};
+$('tabs').innerHTML = repos.map((r, i) => `<button class="tab" role="tab" id="tab-${i}" aria-controls="panel" type="button"><span class="gl" style="--g:var(--g${r.grade})">${esc(r.grade)}</span>${esc(r.short)}</button>`).join('');
+$('tabs').addEventListener('click', (e) => { const t = e.target.closest('.tab'); if (t) showRepo([...$('tabs').children].indexOf(t)); });
+$('tabs').addEventListener('keydown', (e) => {
+  const n = repos.length, cur = [...$('tabs').children].indexOf(document.activeElement);
+  if (cur < 0) return;
+  const to = { ArrowRight: (cur + 1) % n, ArrowLeft: (cur - 1 + n) % n, Home: 0, End: n - 1 }[e.key];
+  if (to !== undefined) { e.preventDefault(); showRepo(to, true); }
+});
+showRepo(Math.max(0, repos.findIndex((r) => r.name === 'audit-finale')));
+$('m-repos').textContent = repos.length || '6';
+$('rundate').textContent = D.date ? `Run du ${D.date}` : '';
+$('foot').textContent = `Données : reports/*/findings.json${D.date ? `, run du ${D.date}` : ''}`;
+
+/* ---- Commands ---- */
+const CMDS = [['Auditer un dépôt (boucle jusqu\'à épuisement)', 'python3 agent/improve.py targets/audit-finale --max-rounds 5'],
+  ['Tests hors ligne, sans appel au modèle', 'python3 tests/test_agent.py'],
+  ['Dashboard 3D', 'cd dashboard && npm install && npm start']];
+$('cmds').innerHTML = CMDS.map((c, i) => `<p class="cap soft">${esc(c[0])}</p><div class="cmd"><pre>${esc(c[1])}</pre><button type="button" data-i="${i}">Copier</button></div>`).join('');
+$('cmds').addEventListener('click', async (e) => { const b = e.target.closest('button'); if (!b) return;
+  try { await navigator.clipboard.writeText(CMDS[b.dataset.i][1]); b.textContent = 'Copié'; } catch (err) { b.textContent = 'Sélectionne'; }
+  setTimeout(() => { b.textContent = 'Copier'; }, 1500); });
+
+/* ---- Replay: the real audit-finale run log, re-read (no call is made) ---- */
+const R = D.replay || { lines: [], rounds: [] };
+const fin = repos.find((r) => r.name === 'audit-finale') || repos[0];
+let playing = false, timers = [];
+const fmt = (ms) => `${String(Math.floor(ms / 60000)).padStart(2, '0')}:${String(Math.floor(ms / 1000) % 60).padStart(2, '0')}`;
+const stage = (i, state) => { const li = $('stages').children[i]; if (li) { li.classList.toggle('on', state === 'on'); li.classList.toggle('done', state === 'done'); } };
+const log = (t) => { const li = document.createElement('li'); li.textContent = t; $('log').append(li); while ($('log').children.length > 12) $('log').firstChild.remove(); };
+const lanesOff = (active) => $('stages').querySelectorAll('li[data-i="4"] .lane').forEach((l) => l.classList.toggle('off', !active.includes(l.dataset.ax)));
+const finish = () => {
+  root.classList.remove('night'); playing = false; $('replay').disabled = false; $('replay').textContent = 'Rejouer un audit';
+  STAGES.forEach((_, i) => stage(i, 'done'));
+  if (fin) { $('o-grade').textContent = fin.grade; $('o-grade').style.setProperty('--g', `var(--g${fin.grade})`); $('o-axes').innerHTML = axisRows(fin); }
+  $('out').classList.add('show'); $('out').classList.toggle('anim', motion);
+  $('c-status').textContent = fin ? `Note ${fin.grade} · ${fin.score}/100` : 'Terminé';
+  $('announce').textContent = fin ? `Audit rejoué : audit-finale obtient ${fin.grade}, ${fin.score} sur 100.` : 'Audit rejoué.';
+};
+$('replay').addEventListener('click', () => {
+  if (playing) return;
+  timers.forEach(clearTimeout); timers = []; $('log').innerHTML = ''; $('out').classList.remove('show');
+  STAGES.forEach((_, i) => stage(i, '')); lanesOff(['a11y', 'security', 'green']);
+  if (!motion) { R.lines.forEach((l) => log(l.text)); finish(); return; }
+  playing = true; $('replay').disabled = true; $('replay').textContent = 'Audit en cours…'; root.classList.add('night');
+  $('c-status').textContent = 'Audit d\'audit-finale'; $('announce').textContent = 'Relecture du journal d\'audit-finale.';
+  const t0 = performance.now(), tick = setInterval(() => { $('c-timer').textContent = fmt((performance.now() - t0) * 12); if (!playing) clearInterval(tick); }, 200);
+  let t = 300;
+  R.lines.forEach((line) => {
+    const s = line.stage;
+    timers.push(setTimeout(() => {
+      STAGES.forEach((_, i) => stage(i, i < s ? 'done' : i === s ? 'on' : ''));
+      if (line.active) lanesOff(line.active);
+      log(line.text);
+    }, t));
+    t += line.stage === 1 ? 160 : 650;
+  });
+  timers.push(setTimeout(finish, t + 500));
+});
+if (fin) { $('c-timer').textContent = fin.time || '00:00'; }
 }
 </script>
 </body>
