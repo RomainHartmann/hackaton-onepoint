@@ -1,7 +1,9 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { marked } from 'marked';
+// Perf (Lighthouse) : effets d'audit, postprocessing et marked (~1 Mo de JS) sont chargés à la demande,
+// pas au démarrage. Seuls three, GLTFLoader et le petit module son restent dans le chargement initial.
+import { sound } from './sound.js';
 
 const $ = (id) => document.getElementById(id);
 const FOLDERS = 10;           // intercalaires dans le modèle (Folder1..Folder10)
@@ -14,8 +16,11 @@ const TAB_W = 1216, TAB_H = 192;  // canvas de l'étiquette, au ratio de l'ongle
 // Les onglets sont sur le flanc +X du trieur : on le tourne de trois quarts pour les montrer.
 const BASE_YAW = -0.85;
 const motionQuery = matchMedia('(prefers-reduced-motion: reduce)');
-let reduceMotion = motionQuery.matches;
-motionQuery.addEventListener('change', (e) => { reduceMotion = e.matches; kick(); });
+// Mouvement réduit : préférence système OU choix fait dans la page (bouton « Animations », WCAG 2.3.3).
+let motionOff = localStorage.getItem('trieur-motion') === 'off';
+let reduceMotion = motionQuery.matches || motionOff;
+document.documentElement.classList.toggle('no-motion', motionOff);
+motionQuery.addEventListener('change', (e) => { reduceMotion = e.matches || motionOff; kick(); });
 // Pas de survol sur écran tactile : l'indice change de verbe.
 const coarse = matchMedia('(hover: none)').matches;
 
@@ -36,9 +41,28 @@ room.traverse((o) => { if (o.isMesh) { o.geometry.dispose(); [o.material].flat()
 scene.environmentIntensity = 0.9;
 const key = new THREE.DirectionalLight(0xffffff, 1.6);
 key.position.set(0.6, 1.2, 1);
-scene.add(key, new THREE.AmbientLight(0xffffff, 0.35));
+scene.add(key);
 
 const camera = new THREE.PerspectiveCamera(28, 1, 0.01, 20);
+// Mode nuit : on baisse l'éclairage d'ambiance pour que seuls le scanner et les particules brillent
+// (le papier en pleine lumière dépassait le seuil du bloom et tout devenait blanc).
+const ambient = new THREE.AmbientLight(0xffffff, 0.35);
+function night(on) {
+  scene.environmentIntensity = on ? 0.18 : 0.9;
+  key.intensity = on ? 0.5 : 1.6;
+  ambient.intensity = on ? 0.05 : 0.35;
+}
+scene.add(ambient);
+// Effets d'image (bloom, aberration, ondes de choc) : actifs seulement pendant l'audit.
+let post = null;   // post-traitement (post.js), chargé au premier audit
+const loadFxModules = () => Promise.all([import('./post.js'), import('./fx.js')]);
+async function loadEffects() {
+  if (post) return;
+  const [{ createPost }, { createAuditFx }] = await loadFxModules();
+  post = createPost(renderer, scene, camera);
+  post.setSize(innerWidth, innerHeight);
+  fx = createAuditFx({ scene, camera, sliders, center: fit.center, palette: tabs.map((tab) => tab.color) });
+}
 const rig = new THREE.Group();   // tourne lentement + suit la souris
 rig.rotation.y = BASE_YAW;
 scene.add(rig);
@@ -48,6 +72,8 @@ const tabs = [];      // { front, back, edge } matériaux de chaque onglet
 const tabMeshes = []; // Folder{n}Tab, cibles du survol
 const lift = new Array(FOLDERS).fill(0);
 let model;
+let fx = null;     // animation d'audit (fx.js), créée une fois le modèle chargé
+const demo = new URLSearchParams(location.search).has('demo');
 let fit = null;   // { center, corners } du trieur à BASE_YAW, onglets allongés et intercalaire sorti compris
 
 // Direction de vue (trois quarts plongeant) : on ne garde que l'angle de l'ancienne caméra fixe.
@@ -56,6 +82,7 @@ const VIEW_DIR = new THREE.Vector3(-0.15, 0.31, 1.05).normalize();
 function resize() {
   const w = innerWidth, h = innerHeight;
   renderer.setSize(w, h, false);
+  post?.setSize(w, h);
   camera.aspect = w / h;
   // Zone libre réelle entre l'en-tête et le cadre du titre (et à gauche du panneau latéral en desktop) :
   // les valeurs codées en dur coupaient le trieur à 390 px.
@@ -165,23 +192,23 @@ function contrast(a, b) {
 }
 const srgb = (c) => { const o = {}; c.getRGB(o, THREE.SRGBColorSpace); return [o.r, o.g, o.b]; };
 
+// Fond papier fixe ; seule la couleur d'accent suit l'onglet actif. On la fonce jusqu'à 4.5:1 sur le papier
+// (texte en accent) et avec le blanc (bouton plein), sans changer sa teinte. Seuil AAA : 7:1.
+const PAPER = [0xf3 / 255, 0xef / 255, 0xe7 / 255];
 function applyTheme(hex) {
   const c = new THREE.Color(hex);
-  const hsl = {}; c.getHSL(hsl);
-  // Duotone : encre saturée, fond très clair de la même teinte (comme le site de référence).
-  const bg = new THREE.Color().setHSL(hsl.h, 0.55, 0.9);
-  // L fixe donnait 1.5:1 sur les teintes jaune/vert : on fonce jusqu'à ce que --ink-soft (78 % d'encre,
-  // donc le texte le plus pâle) atteigne 4.5:1 sur --bg ; l'encre pleine et le blanc sur encre suivent.
-  const ink = new THREE.Color();
-  // HSL exprimé en sRGB : setHSL travaille sinon en linéaire et la boucle ne fonçait pas assez.
-  for (let l = 0.5; l > 0.05; l -= 0.01) {
-    ink.setHSL(hsl.h, Math.max(0.55, hsl.s), l, THREE.SRGBColorSpace);
-    const i = srgb(ink), k = srgb(bg);
-    const soft = i.map((v, n) => v * 0.78 + k[n] * 0.22);   // même mélange que color-mix(in srgb)
-    if (contrast(soft, k) >= 4.5 && contrast(i, [1, 1, 1]) >= 4.5) break;
+  const hsl = {}; c.getHSL(hsl, THREE.SRGBColorSpace);
+  const accent = new THREE.Color();
+  for (let l = Math.min(hsl.l, 0.5); l > 0.05; l -= 0.01) {
+    accent.setHSL(hsl.h, Math.max(0.6, hsl.s), l, THREE.SRGBColorSpace);
+    const a = srgb(accent);
+    // AAA (1.4.6) : 7:1 pour l'accent en texte sur le papier et pour le blanc sur un bouton accent.
+    if (contrast(a, PAPER) >= 7 && contrast(a, [1, 1, 1]) >= 7) break;
   }
-  document.documentElement.style.setProperty('--ink', '#' + ink.getHexString());
-  document.documentElement.style.setProperty('--bg', '#' + bg.getHexString());
+  const root = document.documentElement.style;
+  root.setProperty('--accent', '#' + accent.getHexString(THREE.SRGBColorSpace));
+  // Lueur du titre en mode nuit : la couleur d'origine de l'onglet, plus vive que l'accent foncé.
+  root.setProperty('--accent-glow', hex);
 }
 
 function labelTabs() {
@@ -227,7 +254,7 @@ function select(i, { silent = false } = {}) {
   $('year').textContent = p.lastCommit ? new Date(p.lastCommit).getFullYear() : '—';
   $('counter').textContent = `${pad(active + 1)} / ${pad(projects.length)}`;
   $('path').textContent = p.path;
-  $('stack').textContent = p.stack.join(' · ') || 'Inconnue';
+  $('stack').textContent = [p.hackathon && 'Dépôt du hackathon', ...p.stack].filter(Boolean).join(' · ') || 'Inconnue';
   $('last').textContent = fmtDate(p.lastCommit);
   $('report-state').textContent = p.hasReport ? 'Disponible' : 'Aucun';
   $('side-title').textContent = `Dossier ${pad(active + 1)}`;
@@ -239,8 +266,10 @@ function select(i, { silent = false } = {}) {
   kick();
 }
 
+// Requête lancée dès le chargement du module, en parallèle des polices et du modèle 3D.
+const projectsRequest = fetch('/api/projects');
 async function loadProjects() {
-  const res = await fetch('/api/projects');
+  const res = await projectsRequest;
   if (!res.ok) throw new Error('Impossible de lister les projets');
   projects = await res.json();
   const picker = $('picker');
@@ -267,6 +296,20 @@ async function runAudit() {
   $('hint').classList.add('is-off');
   $('log').replaceChildren();
   $('status').textContent = 'Audit en cours';
+  document.body.classList.add('is-auditing');
+  // Progression lue dans le journal de l'agent : « N fichiers, J appels LLM » puis une ligne par fichier × axe.
+  let calls = 0, checked = 0;
+  const setProgress = (p) => {
+    $('name').textContent = `${String(Math.round(p * 100)).padStart(2, '0')}%`;
+    fitName();
+    fx?.progress(p);
+    sound.progress(p);
+  };
+  setProgress(0);
+  sound.start();
+  // Effets indisponibles (WebGL limité…) : l'audit continue sans animation.
+  if (!reduceMotion && fit) await loadEffects().catch((e) => console.warn('Effets indisponibles', e));
+  if (fx && !reduceMotion) { fx.start(active % FOLDERS, clock.getElapsedTime()); post.enable(fit.center); night(true); kick(); }
   announce(`Audit de ${p.name} lancé, cela peut prendre plusieurs minutes`);
   // scrollIntoView ferait défiler la page entière : on ne fait défiler que la liste.
   const log = (text, error = false) => {
@@ -276,7 +319,7 @@ async function runAudit() {
   };
 
   let res;
-  try { res = await fetch(`/api/audit?id=${p.id}`, { method: 'POST' }); } catch { res = null; }
+  try { res = await fetch(`/api/audit?id=${p.id}${demo ? '&demo' : ''}`, { method: 'POST' }); } catch { res = null; }
   if (!res) { log('Serveur injoignable', true); return finish(false, 'Serveur injoignable'); }
   if (!res.ok || !res.body) {
     const { error } = await res.json().catch(() => ({ error: 'Erreur serveur' }));
@@ -294,13 +337,26 @@ async function runAudit() {
     for (const raw of events) {
       const ev = raw.match(/^event: (\w+)/)?.[1];
       const data = JSON.parse(raw.match(/^data: (.*)$/m)?.[1] ?? 'null');
-      if (ev === 'log') log(data);
+      if (ev === 'log') {
+        log(data);
+        const total = data.match(/(\d+) appels LLM/);
+        if (total) calls = Number(total[1]);
+        else if (/\[(a11y|security|green)\]/.test(data) && calls) {
+          checked++;
+          if (post?.on) post.shock();
+          sound.blip(checked / calls);
+          $('status').textContent = data.trim().replace(/ \d+\/\d+ vérifiés$/, '');
+          // Les appels par fichier font 90 % ; cohérence et consolidation se partagent la fin.
+          setProgress(Math.min(0.9, (checked / calls) * 0.9));
+        } else if (/cohérence|consolidation/.test(data)) setProgress(/consolidation/.test(data) ? 0.98 : 0.94);
+      }
       if (ev === 'tick') {
         const s = Math.round(data.elapsed / 1000);
-        $('status').textContent = `Audit en cours · ${pad(Math.floor(s / 60))}:${pad(s % 60)}`;
+        $('timer').textContent = `${pad(Math.floor(s / 60))}:${pad(s % 60)}`;
       }
       if (ev === 'done') {
-        p.hasReport = p.hasReport || data.code === 0;
+        p.hasReport = p.hasReport || data.code === 0 || Boolean(data.demo);
+        if (data.code === 0) setProgress(1);
         return finish(data.code === 0);
       }
     }
@@ -309,7 +365,21 @@ async function runAudit() {
 }
 
 function finish(ok, reason = '') {
+  // L'explosion finale joue d'abord ; l'écran de résultats s'ouvre quand elle se termine.
+  if (fx?.running) {
+    const now = clock.getElapsedTime();
+    fx.stop(ok, now, () => { post.disable(); night(false); settle(ok, reason); });
+    kick();
+    return;
+  }
+  settle(ok, reason);
+}
+
+function settle(ok, reason) {
   running = false;
+  sound.stop();   // sécurité : la nappe ne doit jamais survivre à l'audit (animations coupées, erreur…)
+  document.body.classList.remove('is-auditing');
+  $('timer').textContent = '';
   ['run', 'prev', 'next', 'picker'].forEach((id) => { $(id).disabled = false; });
   $('run').textContent = "Lancer l'audit";
   $('hint').classList.remove('is-off');
@@ -317,18 +387,178 @@ function finish(ok, reason = '') {
   // Sur mobile le journal (panneau latéral) est masqué : le motif d'échec doit rester visible dans le statut.
   $('status').textContent = ok ? 'Audit terminé' : `Audit échoué${reason ? ' · ' + reason : ''}`;
   announce(ok ? `Audit de ${projects[active].name} terminé, ouverture du rapport` : `Audit échoué${reason ? ' : ' + reason : ''}`);
-  if (ok) openReport($('open'));
-  else $('run').focus();
+  if (ok) showResults();
+  else { sound.fail(); $('run').focus(); }
+}
+
+// ---------- Résultats ----------
+const AXIS_VAR = { Accessibilité: 'a11y', Sécurité: 'security', 'Green IT': 'green' };
+const AXIS_KEY = { a11y: 'Accessibilité', security: 'Sécurité', green: 'Green IT' };
+const animate = (el, to, ms, fmt = (v) => String(Math.round(v))) => {
+  if (reduceMotion) { el.textContent = fmt(to); return; }
+  const t0 = performance.now();
+  const step = (now) => {
+    const k = Math.min(1, (now - t0) / ms), e = 1 - (1 - k) ** 3;
+    el.textContent = fmt(to * e);
+    if (k < 1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+};
+
+async function showResults() {
+  const p = projects[active];
+  let data = null;
+  try { const r = await fetch(`/api/results?id=${p.id}${demo ? '&demo' : ''}`); if (r.ok) data = await r.json(); } catch { /* rapport sans synthèse */ }
+  // Rapport sans note (ancien agent audit.sh) : on ouvre directement le rapport complet.
+  if (!data) return openReport($('open'));
+  const box = $('results');
+  $('results-title').textContent = p.name;
+  const grade = $('grade');
+  grade.textContent = data.grade;
+  grade.dataset.grade = data.grade;
+  animate($('score'), data.score, 1400);
+  $('axes').replaceChildren(...data.axes.map((a, i) => {
+    const li = document.createElement('li');
+    li.style.setProperty('--i', i);
+    li.innerHTML = `<span class="axis-name"></span><span class="bar"><span style="--w:${a.score}%"></span></span>
+      <span class="axis-score"></span><span class="sev"><b class="c"></b><b class="m"></b><b class="n"></b></span>`;
+    li.style.setProperty('--axis', `var(--axis-${AXIS_VAR[a.label]})`);
+    li.querySelector('.axis-name').textContent = a.label;
+    // Mots entiers plutôt qu'abréviations (« crit. ») : plus clair, y compris au lecteur d'écran.
+    const plural = (n, w) => `${n} ${w}${n > 1 ? 's' : ''}`;
+    li.querySelector('.c').textContent = plural(a.critique, 'critique');
+    li.querySelector('.m').textContent = plural(a.majeure, 'majeure');
+    li.querySelector('.n').textContent = plural(a.mineure, 'mineure');
+    animate(li.querySelector('.axis-score'), a.score, 1200 + i * 200, (v) => `${Math.round(v)}/100`);
+    return li;
+  }));
+  $('top-block').hidden = !data.findings.length;
+  $('top-list').replaceChildren(...data.findings.map((f, i) => findingItem(p, f, i, data)));
+  box.hidden = false;
+  for (const el of document.body.children) if (el !== box && el.tagName !== 'SCRIPT') el.inert = true;
+  announce(`Note ${data.grade}, ${data.score} sur 100`);
+  sound.reveal(data.grade);
+  box.scrollTop = 0;
+  // preventScroll : sinon le panneau s'ouvre défilé jusqu'au bouton du bas et la note est cachée.
+  $('results-report').focus({ preventScroll: true });
+}
+
+// Un constat du rapport, avec ses deux actions : issue GitHub préremplie, agent de correction.
+function findingItem(p, f, i, data) {
+  const li = document.createElement('li');
+  li.style.setProperty('--i', Math.min(i, 8));
+  li.style.setProperty('--axis', `var(--axis-${f.axis})`);
+  const where = f.line ? `${f.file}:${f.line}` : f.file;
+  const head = document.createElement('p'); head.className = 'finding-head';
+  const tag = document.createElement('span'); tag.className = `tag ${f.severity}`; tag.textContent = f.severity;
+  const axis = document.createElement('span'); axis.className = 'axis-tag'; axis.textContent = AXIS_KEY[f.axis] ?? f.axis;
+  const code = document.createElement('code'); code.textContent = where;
+  head.append(tag, axis, code);
+  const desc = document.createElement('p'); desc.textContent = f.description;
+  const actions = document.createElement('div'); actions.className = 'finding-actions';
+  const label = `${f.id}, ${f.description.slice(0, 60)}`;
+
+  // Issue : lien vers le formulaire GitHub prérempli. Rien n'est envoyé sans que l'utilisateur valide sur GitHub.
+  if (data.github) {
+    const title = `[Audit ${AXIS_KEY[f.axis] ?? f.axis}] ${f.description.slice(0, 90)}`;
+    const body = [`**Sévérité** : ${f.severity}`, `**Axe** : ${AXIS_KEY[f.axis] ?? f.axis}`, `**Emplacement** : \`${where}\``,
+      '', '### Problème', f.description, '', '### Piste de correction', f.fix ?? '', '', `_Constat ${f.id}, généré par le trieur d'audit._`].join('\n');
+    const a = document.createElement('a');
+    a.className = 'button ghost';
+    a.href = `${data.github}/issues/new?${new URLSearchParams({ title, body })}`;
+    a.target = '_blank'; a.rel = 'noopener noreferrer';
+    a.textContent = 'Créer une issue';
+    a.setAttribute('aria-label', `Créer une issue GitHub pour ${label} (nouvel onglet)`);
+    actions.append(a);
+  } else {
+    const note = document.createElement('span'); note.className = 'help';
+    note.textContent = data.demo ? 'Issue : indisponible en démo' : 'Issue : pas de dépôt GitHub';
+    actions.append(note);
+  }
+
+  const fixBtn = document.createElement('button');
+  fixBtn.type = 'button'; fixBtn.className = 'ghost';
+  fixBtn.textContent = 'Corriger avec un agent';
+  fixBtn.setAttribute('aria-label', `Corriger avec un agent : ${label}`);
+  fixBtn.disabled = Boolean(data.demo);
+  if (data.demo) fixBtn.title = 'Indisponible en démo';
+  const status = document.createElement('p'); status.className = 'fix-status'; status.setAttribute('role', 'status');
+  fixBtn.onclick = () => runFix(p, f, fixBtn, status);
+  actions.append(fixBtn);
+  li.append(head, desc, actions, status);
+  return li;
+}
+
+async function runFix(p, f, btn, status) {
+  btn.disabled = true;
+  btn.textContent = 'Correction en cours…';
+  status.textContent = 'Lancement de l\'agent de correction…';
+  let res;
+  try { res = await fetch(`/api/fix?id=${p.id}&finding=${encodeURIComponent(f.id)}`, { method: 'POST' }); } catch { res = null; }
+  if (!res?.ok || !res.body) {
+    const { error } = res ? await res.json().catch(() => ({ error: 'Erreur serveur' })) : { error: 'Serveur injoignable' };
+    status.textContent = `Échec : ${error}`;
+    btn.disabled = false; btn.textContent = 'Corriger avec un agent';
+    return;
+  }
+  const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
+  let buf = '', last = '';
+  for (;;) {
+    const { value, done } = await reader.read();
+    if (done) break;
+    buf += value;
+    const events = buf.split('\n\n');
+    buf = events.pop();
+    for (const raw of events) {
+      const ev = raw.match(/^event: (\w+)/)?.[1];
+      const d = JSON.parse(raw.match(/^data: (.*)$/m)?.[1] ?? 'null');
+      if (ev === 'log') last = d;
+      if (ev === 'tick') {
+        const s = Math.round(d.elapsed / 1000);
+        btn.textContent = `Correction en cours… ${pad(Math.floor(s / 60))}:${pad(s % 60)}`;
+      }
+      if (ev === 'done') {
+        btn.textContent = d.commit ? 'Corrigé' : 'Corriger avec un agent';
+        btn.disabled = Boolean(d.commit);
+        status.textContent = d.commit
+          ? `Corrigé sur la branche ${d.branch} (commit ${d.commit}, depuis ${d.base}). Rien n'est poussé : relis le diff avant de fusionner. ${last}`
+          : d.code === 0 ? `L'agent n'a rien modifié. Branche ${d.branch} créée sans commit. ${last}` : `Échec de l'agent. ${last}`;
+        announce(d.commit ? `Constat ${f.id} corrigé sur la branche ${d.branch}` : `Correction de ${f.id} échouée`);
+        if (d.commit) sound.reveal('A'); else sound.fail();
+        return;
+      }
+    }
+  }
+}
+
+function closeResults() {
+  $('results').hidden = true;
+  for (const el of document.body.children) el.inert = false;
+  $('run').focus();
+  kick();
 }
 
 let reportOpener = null;
 async function openReport(opener = document.activeElement) {
   const p = projects[active];
   let res;
-  try { res = await fetch(`/api/report?id=${p.id}`); } catch { res = null; }
+  try { res = await fetch(`/api/report?id=${p.id}${demo ? '&demo' : ''}`); } catch { res = null; }
   if (!res?.ok) { $('status').textContent = 'Rapport introuvable'; announce('Rapport introuvable'); return; }
   $('report-title').textContent = `Rapport · ${p.name}`;
-  $('report-body').innerHTML = marked.parse(await res.text());
+  const { Marked } = await import('marked');
+  // Sécurité : les rapports citent du code audité (ex. « <img src=x onerror=…> ») : le HTML brut du markdown
+  // est affiché comme du texte, jamais interprété (sinon la charge XSS citée s'exécute dans le trieur).
+  const escapeHtml = (t) => t.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+  const md = new Marked({ renderer: {
+    html: ({ text }) => escapeHtml(text),
+    // Liens : seulement http(s), ancres et chemins relatifs (pas de javascript: ni data:).
+    link({ href, tokens }) {
+      const label = this.parser.parseInline(tokens);
+      return /^(https?:|#|\.?\/|[\w-]+\.md)/i.test(href ?? '') ? `<a href="${escapeHtml(href)}" rel="noopener noreferrer">${label}</a>` : label;
+    },
+    image: ({ text }) => escapeHtml(text ?? ''),
+  } });
+  $('report-body').innerHTML = md.parse(await res.text());
   $('report-body').scrollTop = 0;
   reportOpener = opener instanceof HTMLElement ? opener : $('run');
   $('report').hidden = false;
@@ -350,19 +580,39 @@ function closeReport() {
 $('prev').onclick = () => select(active - 1);
 $('next').onclick = () => select(active + 1);
 $('run').onclick = runAudit;
-$('open').onclick = () => openReport($('open'));
+// Rapport existant (par exemple celui de l'équipe sur les dépôts du hackathon) : même écran de résultats qu'après un audit.
+$('open').onclick = () => showResults();
 $('close').onclick = closeReport;
+// Bouton son : état mémorisé entre les visites.
+const syncSound = () => { $('sound').setAttribute('aria-pressed', String(!sound.muted)); $('sound').textContent = sound.muted ? 'Son : coupé' : 'Son : activé'; };
+$('sound').onclick = () => { sound.toggle(); syncSound(); };
+syncSound();
+const syncMotion = () => { $('motion').setAttribute('aria-pressed', String(!motionOff)); $('motion').textContent = motionOff ? 'Animations : coupées' : 'Animations : activées'; };
+$('motion').onclick = () => {
+  motionOff = !motionOff;
+  localStorage.setItem('trieur-motion', motionOff ? 'off' : 'on');
+  reduceMotion = motionQuery.matches || motionOff;
+  document.documentElement.classList.toggle('no-motion', motionOff);
+  syncMotion(); kick();
+};
+syncMotion();
+$('results-close').onclick = closeResults;
+$('results-report').onclick = () => { closeResults(); openReport($('open')); };
 $('picker').onchange = (e) => select(Number(e.target.value), { silent: true });
 
 let wheelLock = 0;
 addEventListener('wheel', (e) => {
-  if (!$('report').hidden || Math.abs(e.deltaY) < 8 || performance.now() < wheelLock) return;
+  if (!$('report').hidden || !$('results').hidden || Math.abs(e.deltaY) < 8 || performance.now() < wheelLock) return;
   wheelLock = performance.now() + 380;
   select(active + Math.sign(e.deltaY));
 }, { passive: true });
 addEventListener('keydown', (e) => {
   if (!$('report').hidden) {
     if (e.key === 'Escape') closeReport();
+    return;
+  }
+  if (!$('results').hidden) {
+    if (e.key === 'Escape') closeResults();
     return;
   }
   // Les flèches gardent leur rôle natif dans le select et ne doivent pas changer de projet deux fois.
@@ -373,7 +623,7 @@ addEventListener('keydown', (e) => {
 let touchY = null;
 addEventListener('touchstart', (e) => { touchY = e.touches[0].clientY; }, { passive: true });
 addEventListener('touchend', (e) => {
-  if (touchY === null || !$('report').hidden) return;
+  if (touchY === null || !$('report').hidden || !$('results').hidden) return;
   const dy = touchY - e.changedTouches[0].clientY;
   if (Math.abs(dy) > 40) select(active + Math.sign(dy));
   touchY = null;
@@ -407,12 +657,18 @@ function pick(e, delay) {
   if (k >= 0) {
     // Premier survol réussi : l'indice a rempli son rôle.
     $('hint').classList.add('is-off');
-    hoverTimer = setTimeout(() => select(Math.floor(active / FOLDERS) * FOLDERS + k), delay);
+    hoverTimer = setTimeout(() => { select(Math.floor(active / FOLDERS) * FOLDERS + k); sound.tick(); }, delay);
   }
 }
 canvas.addEventListener('pointerleave', () => { hovered = -1; clearTimeout(hoverTimer); canvas.style.cursor = ''; });
 
 const mouse = new THREE.Vector2();
+let interacted = false;
+for (const ev of ['pointermove', 'pointerdown', 'keydown', 'wheel', 'touchstart']) {
+  addEventListener(ev, () => { if (!interacted) { interacted = true; kick(); } }, { passive: true, once: true });
+}
+// Préchargement des effets dès que l'utilisateur s'approche du bouton : le lancement reste instantané.
+for (const ev of ['pointerenter', 'focus']) $('run').addEventListener(ev, () => { loadFxModules(); }, { once: true });
 addEventListener('pointermove', (e) => {
   mouse.set((e.clientX / innerWidth) * 2 - 1, (e.clientY / innerHeight) * 2 - 1);
   if (!reduceMotion) kick();
@@ -429,24 +685,37 @@ function kick() {
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) { cancelAnimationFrame(rafId); rafId = 0; } else kick();
 });
+let lastT = 0;
 function frame() {
   rafId = 0;
   const t = clock.getElapsedTime();
+  const dt = Math.min(0.05, t - lastT); lastT = t;
+  const boost = fx?.update(t, dt);
   const before = rig.rotation.y + rig.rotation.x + lift.reduce((a, b) => a + b, 0);
-  const target = BASE_YAW + (reduceMotion ? 0 : Math.sin(t * 0.25) * 0.08 + mouse.x * 0.15);
-  rig.rotation.y += (target - rig.rotation.y) * 0.05;
+  const target = BASE_YAW + (boost ? boost.yaw : 0) + (reduceMotion ? 0 : Math.sin(t * 0.25) * 0.08 + mouse.x * 0.15);
+  rig.rotation.y += (target - rig.rotation.y) * (boost ? 0.12 : 0.05);
+  // Absorption par le trou noir : le trieur rétrécit vers le centre de la scène, puis regrandit une fois fini.
+  const sc = boost ? boost.scale : rig.scale.x + (1 - rig.scale.x) * 0.08;
+  rig.scale.setScalar(sc);
+  if (fit) rig.position.copy(fit.center).multiplyScalar(1 - sc);
   rig.rotation.x += ((reduceMotion ? 0 : mouse.y * 0.06) - rig.rotation.x) * 0.05;
   const k = active % FOLDERS;
   sliders.forEach((s, i) => {
-    const goal = i === k ? LIFT : 0;
+    const goal = boost ? boost.offsets[i] : i === k ? LIFT : 0;
     lift[i] += (goal - lift[i]) * (reduceMotion ? 1 : 0.12);
     s.position.y = s.userData.y0;
     s.position.x = lift[i];
   });
-  renderer.render(scene, camera);
+  if (post?.on) {
+    if (boost?.collapse) { post.shock(); sound.boom(); }
+    if (boost?.hole) sound.hole();
+    post.render(t, dt, fx.level, fx.beat, boost?.flash ?? 0);
+  } else renderer.render(scene, camera);
   const after = rig.rotation.y + rig.rotation.x + lift.reduce((a, b) => a + b, 0);
   // Le balancement lent ne s'arrête jamais sauf en mouvement réduit : on ne boucle que s'il reste du mouvement.
-  if (!reduceMotion || Math.abs(after - before) > 1e-5) kick();
+  // Le balancement continu ne démarre qu'après une première interaction : au chargement on ne rend que
+  // tant que quelque chose bouge (perf : moins de travail sur le thread principal pendant le chargement).
+  if ((!reduceMotion && interacted) || fx?.running || Math.abs(after - before) > 1e-5) kick();
 }
 
 new GLTFLoader().load('/trieur.glb', (gltf) => {
@@ -499,6 +768,13 @@ function showError(msg) {
 }
 
 $('hint').textContent = coarse ? 'Touche un onglet' : 'Survole un onglet';
+// Mode démo bien visible : il rejoue toujours le même faux audit (rapport d'équipe audit-00, note C 67/100).
+if (demo) {
+  const badge = document.createElement('p');
+  badge.className = 'demo-badge';
+  badge.innerHTML = 'Mode démo : audit simulé, résultat toujours identique (C · 67/100). <a href="/">Quitter la démo</a>';
+  document.body.append(badge);
+}
 resize();
 document.fonts.ready.then(() => { fitName(); return loadProjects(); }).catch((e) => {
   showError(e.message);
