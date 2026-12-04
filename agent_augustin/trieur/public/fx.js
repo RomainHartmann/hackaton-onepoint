@@ -1,6 +1,6 @@
 // Animation pendant l'audit (scène en mode nuit, voir post.js pour le bloom et les effets d'image) :
 // vortex de particules aux couleurs des onglets, aspirées par le trieur ; intercalaires qui ondulent ;
-// tête de scanner qui balaie la page analysée en l'éclairant réellement (RectAreaLight) ; anneaux en orbite ;
+// lumière de scanner qui balaie la page analysée (RectAreaLight, sans barre visible) ;
 // explosion finale. Couleurs > 1 (HDR) : ce sont elles que le bloom fait briller.
 import * as THREE from 'three';
 import { RectAreaLightUniformsLib } from 'three/addons/lights/RectAreaLightUniformsLib.js';
@@ -36,34 +36,14 @@ export function createAuditFx({ scene, sliders, center, palette }) {
   const dots = new THREE.Points(geo, new THREE.PointsMaterial({ size: 0.011, map: dotTex, vertexColors: true, ...additive }));
   group.add(dots);
 
-  // ---- Anneaux fins en orbite, chacun d'une couleur d'onglet.
-  const rings = [0, 1, 2].map((i) => {
-    const m = new THREE.Mesh(new THREE.TorusGeometry(0.32 + i * 0.06, 0.0009, 8, 200),
-      new THREE.MeshBasicMaterial({ color: new THREE.Color(palette[(i * 3) % palette.length]).multiplyScalar(3), opacity: 0.8, ...additive }));
-    m.rotation.set(Math.PI / 2 + (i - 1) * 0.45, i * 0.8, 0);
-    group.add(m);
-    return m;
-  });
-
-  // ---- Tête de scanner : barre lumineuse blanc froid + vraie lumière rectangulaire tournée vers la page,
-  // + nappe de lumière diffuse. Elle avance lentement puis revient vite, comme un scanner à plat.
+  // ---- Lumière de scanner : seule la lumière rectangulaire tournée vers la page reste (barre retirée à la demande).
+  // Elle avance lentement puis revient vite, comme un scanner à plat.
   const head = new THREE.Group();
   const SCAN = new THREE.Color(0.75, 0.9, 1);
-  const bar = new THREE.Mesh(new THREE.BoxGeometry(0.235, 0.0016, 0.0016), new THREE.MeshBasicMaterial({ color: SCAN.clone().multiplyScalar(6), toneMapped: false }));
-  const sheetTex = (() => {
-    const c = document.createElement('canvas'); c.width = 8; c.height = 128;
-    const g = c.getContext('2d');
-    const grad = g.createLinearGradient(0, 0, 0, 128);
-    grad.addColorStop(0, 'rgba(255,255,255,0)'); grad.addColorStop(0.5, 'rgba(255,255,255,1)'); grad.addColorStop(1, 'rgba(255,255,255,0)');
-    g.fillStyle = grad; g.fillRect(0, 0, 8, 128);
-    return new THREE.CanvasTexture(c);
-  })();
-  const haze = new THREE.Mesh(new THREE.PlaneGeometry(0.24, 0.03), new THREE.MeshBasicMaterial({ map: sheetTex, color: SCAN.clone().multiplyScalar(0.9), opacity: 0.6, side: THREE.DoubleSide, ...additive }));
-  haze.position.z = 0.0005;
   const light = new THREE.RectAreaLight(SCAN, 60, 0.23, 0.012);
   light.position.z = 0.012;
   light.lookAt(0, 0, 0);
-  head.add(bar, haze, light);
+  head.add(light);
 
   let state = 'idle';   // idle | run | burst
   let t0 = 0, burstT = 0, activeK = 0, intensity = 0, progress = 0, onBurstEnd = null, ok = true;
@@ -133,16 +113,13 @@ export function createAuditFx({ scene, sliders, center, palette }) {
           s.v.multiplyScalar(0.975);
         }
         dots.material.opacity = Math.max(0, 1 - b / 1.6);
-        rings.forEach((r) => { r.scale.setScalar(1 + b * (ok ? 2 : 0.1)); r.material.opacity = Math.max(0, 0.8 - b * 0.6); });
         out.yaw = 0;
         if (b > 1.7) {
           state = 'idle'; group.visible = false;
-          rings.forEach((r) => { r.scale.setScalar(1); r.material.opacity = 0.8; });
           const cb = onBurstEnd; onBurstEnd = null; cb?.();
         }
       }
       geo.attributes.position.needsUpdate = true;
-      rings.forEach((r, i) => { r.rotation.z += dt * (0.4 + i * 0.3) * (i % 2 ? -1 : 1); r.position.copy(center); });
       return out;
     },
   };

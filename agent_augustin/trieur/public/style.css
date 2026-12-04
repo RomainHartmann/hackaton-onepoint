@@ -215,3 +215,10 @@ body.is-auditing .corner { animation: corner-pulse .9s ease-in-out infinite alte
 body.is-auditing { --bg: #0c0e13; --ink: #ece8df; --ink-soft: color-mix(in srgb, var(--ink) 75%, var(--bg)); }
 body.is-auditing .side { background: color-mix(in srgb, var(--bg) 70%, transparent); }
 body.is-auditing .display { color: #fff; text-shadow: 0 0 24px var(--accent-glow, transparent); }
+
+/* Couleur de la note : du vert vif (A) au rouge foncé (E), en passant par le jaune et l'orange. */
+.grade[data-grade="A"] { color: #0fa34a; text-shadow: 0 0 32px rgba(34, 197, 94, .45); }
+.grade[data-grade="B"] { color: #5f9a0c; }
+.grade[data-grade="C"] { color: #c27c00; }
+.grade[data-grade="D"] { color: #d1520c; }
+.grade[data-grade="E"] { color: #8f1616; }
