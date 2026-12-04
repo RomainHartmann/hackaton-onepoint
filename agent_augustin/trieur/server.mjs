@@ -18,7 +18,12 @@ const AUDIT = join(repoRoot, 'agent', 'audit.py');
 const reportPath = (name) => join(agentDir, 'rapports', name, 'report.md');
 // En démo, le rapport affiché est celui de l'équipe sur le dépôt d'échauffement.
 const DEMO_REPORT = join(repoRoot, 'reports', 'audit-00-echauffement', 'report.md');
-const reportFor = (proj, url) => (url.searchParams.has('demo') ? DEMO_REPORT : reportPath(proj.name));
+// Dépôts du hackathon clonés dans targets/ (ignoré par git) : affichés en tête du trieur.
+const HACKATHON_DIR = join(repoRoot, 'targets');
+// Rapport le plus récent : celui lancé depuis le trieur, sinon celui commité par l'équipe dans reports/.
+const teamReport = (name) => join(repoRoot, 'reports', name, 'report.md');
+const latestReport = (name) => (existsSync(reportPath(name)) ? reportPath(name) : teamReport(name));
+const reportFor = (proj, url) => (url.searchParams.has('demo') ? DEMO_REPORT : latestReport(proj.name));
 const PORT = Number(process.env.PORT ?? 4173);
 // Dossiers parcourus, surchargeables : PROJECT_ROOTS="~/code:~/TEK"
 const ROOTS = (process.env.PROJECT_ROOTS ?? '~/code:~/TEK')
@@ -61,17 +66,21 @@ async function describe(path) {
     const { stdout } = await run('git', ['-C', path, 'log', '-1', '--format=%cI'], { timeout: 3000 });
     lastCommit = stdout.trim() || null;
   } catch { /* dépôt sans commit */ }
-  return { name: basename(path), path: path.replace(homedir(), '~'), stack, lastCommit, hasReport: existsSync(reportPath(basename(path))) };
+  return { name: basename(path), path: path.replace(homedir(), '~'), stack, lastCommit, hasReport: existsSync(latestReport(basename(path))) };
 }
 
 let projects = [];
 let scanning = null;
 async function scan() {
   const found = [];
-  await Promise.all(ROOTS.map((r) => findRepos(r, 0, found)));
-  const list = await Promise.all(found.map(async (p) => ({ ...(await describe(p)), abs: p })));
-  list.sort((a, b) => (b.lastCommit ?? '').localeCompare(a.lastCommit ?? ''));
-  projects = list.map((p, id) => ({ id, ...p }));
+  const hackathon = [];
+  await Promise.all([findRepos(HACKATHON_DIR, 1, hackathon), ...ROOTS.map((r) => findRepos(r, 0, found))]);
+  const describeAll = (paths, extra) => Promise.all(paths.map(async (p) => ({ ...(await describe(p)), abs: p, ...extra })));
+  const mine = await describeAll(found, { hackathon: false });
+  mine.sort((a, b) => (b.lastCommit ?? '').localeCompare(a.lastCommit ?? ''));
+  // Ordre du sujet : audit-00 (boulangerie) … audit-finale.
+  const ours = (await describeAll(hackathon, { hackathon: true })).sort((a, b) => a.name.localeCompare(b.name));
+  projects = [...ours, ...mine].map((p, id) => ({ id, ...p }));
   return projects;
 }
 

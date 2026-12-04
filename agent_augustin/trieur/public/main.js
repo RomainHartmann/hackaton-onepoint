@@ -230,7 +230,7 @@ function select(i, { silent = false } = {}) {
   $('year').textContent = p.lastCommit ? new Date(p.lastCommit).getFullYear() : '—';
   $('counter').textContent = `${pad(active + 1)} / ${pad(projects.length)}`;
   $('path').textContent = p.path;
-  $('stack').textContent = p.stack.join(' · ') || 'Inconnue';
+  $('stack').textContent = [p.hackathon && 'Dépôt du hackathon', ...p.stack].filter(Boolean).join(' · ') || 'Inconnue';
   $('last').textContent = fmtDate(p.lastCommit);
   $('report-state').textContent = p.hasReport ? 'Disponible' : 'Aucun';
   $('side-title').textContent = `Dossier ${pad(active + 1)}`;
@@ -447,7 +447,8 @@ function closeReport() {
 $('prev').onclick = () => select(active - 1);
 $('next').onclick = () => select(active + 1);
 $('run').onclick = runAudit;
-$('open').onclick = () => openReport($('open'));
+// Rapport existant (par exemple celui de l'équipe sur les dépôts du hackathon) : même écran de résultats qu'après un audit.
+$('open').onclick = () => showResults();
 $('close').onclick = closeReport;
 $('results-close').onclick = closeResults;
 $('results-report').onclick = () => { closeResults(); openReport($('open')); };

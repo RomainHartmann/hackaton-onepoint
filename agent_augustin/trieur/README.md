@@ -8,6 +8,7 @@ npm install
 npm start            # http://127.0.0.1:4173
 ```
 
+- Dépôts du hackathon : clonés dans `targets/` (ignoré par git), affichés en premier avec le rapport de l'équipe (`reports/<dépôt>/report.md`) tant qu'aucun audit n'a été relancé depuis le trieur.
 - Dossiers parcourus : `~/code` et `~/TEK` par défaut, à changer avec `PROJECT_ROOTS="~/code:~/autre"`.
 - Molette, flèches, swipe ou clic sur un onglet : changer de projet. « Lancer l'audit » : un audit à la fois, le rapport s'ouvre à la fin (`../rapports/<projet>.md`).
 - Le serveur n'écoute que sur 127.0.0.1 : il expose des chemins locaux et lance des commandes.
