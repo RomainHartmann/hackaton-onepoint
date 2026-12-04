@@ -1,11 +1,13 @@
 // Scène de transition avant l'écran de résultats : le siège onepoint (29 rue des Sablons) vu de face,
 // chaque étage portant un axe de l'audit, du bas vers le haut : Accessibilité (rez-de-chaussée, l'entrée),
 // Sécurité (niveau bas de la halle vitrée), Green IT (niveau haut + toit, terrasses végétalisées et solaire).
-// Les étages s'allument tour à tour avec leur score, puis la scène laisse place au rapport.
+// Les étages s'allument tour à tour avec leur score. Un clic sur un étage fait entrer dans sa salle
+// (rooms.js), où chaque constat de l'axe occupe un poste ; « Voir le rapport » mène à l'écran de résultats.
 // Les hauteurs d'étage sont lues sur le modèle lui-même (nœuds LowerGlazing, UpperGlazing, Roof).
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { createRoom } from './rooms.js';
 
 const FLOORS = ['Accessibilité', 'Sécurité', 'Green IT'];
 const AXIS_VAR = { Accessibilité: 'a11y', Sécurité: 'security', 'Green IT': 'green' };
@@ -18,7 +20,7 @@ export function preloadBuilding() {
 }
 
 /**
- * Joue la scène et se résout quand l'utilisateur continue (bouton, Échap, Entrée) ou au bout de la séquence.
+ * Joue la scène et se résout quand l'utilisateur continue (« Voir le rapport » ou Échap depuis le bâtiment).
  * @param {{ axes: {label:string, score:number, critique:number, majeure:number, mineure:number, total:number}[] }} data
  * @param {{ reduceMotion: boolean, onFloor?: (i:number) => void }} opts
  */
@@ -33,12 +35,29 @@ export async function playBuilding(data, { reduceMotion, onFloor } = {}) {
   stage.setAttribute('aria-label', 'Résultats par étage du siège onepoint');
   stage.innerHTML = `<canvas aria-hidden="true"></canvas>
     <p class="building-title label"><span class="sq" aria-hidden="true"></span> onepoint · 29 rue des Sablons</p>
-    <ol class="building-floors"></ol>
+    <ol class="building-floors" aria-label="Étages : entrer dans une salle"></ol>
+    <div class="room-ui" hidden>
+      <button type="button" class="ghost room-back">← Retour au bâtiment</button>
+      <h2 class="room-title"></h2>
+      <section class="room-panel" aria-label="Constats de la salle">
+        <p class="help room-help">Clique un poste dans la salle, ou un constat ci-dessous.</p>
+        <ol class="room-list"></ol>
+        <div class="room-detail" role="status" aria-live="polite"></div>
+      </section>
+    </div>
     <button type="button" class="primary building-next">Voir le rapport</button>`;
   document.body.append(stage);
   const canvas = stage.querySelector('canvas');
   const list = stage.querySelector('.building-floors');
   const next = stage.querySelector('.building-next');
+  const roomUi = stage.querySelector('.room-ui');
+  const KEY = { Accessibilité: 'a11y', Sécurité: 'security', 'Green IT': 'green' };
+  // Matériaux du bâtiment par nom : les salles les réutilisent pour garder exactement le même style.
+  const mats = {};
+  model.traverse((o) => { if (o.isMesh) [o.material].flat().forEach((mt) => { if (mt.name) mats[mt.name] ??= mt; }); });
+  let room = null;              // salle affichée (null = vue du bâtiment)
+  const rooms = {};             // salles déjà construites, par axe
+  const mouse = new THREE.Vector2();
 
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
@@ -86,6 +105,20 @@ export async function playBuilding(data, { reduceMotion, onFloor } = {}) {
   function resize() {
     const w = innerWidth, h = innerHeight;
     renderer.setSize(w, h, false);
+    if (room) {
+      // Écran en portrait : champ plus large et recul, pour voir la salle entière au-dessus du panneau.
+      room.camera.aspect = w / h;
+      room.camera.fov = w / h < 1 ? 80 : 64;
+      // Hauteur d'yeux (≈ 1,7 m) : la vue plongeante écrasait les salles.
+      room.camera.position.set(0, w / h < 1 ? 2.2 : 1.75, w / h < 1 ? 1.2 : 0.6);
+      // Portrait : vue plongeante, les postes apparaissent dans la moitié haute, au-dessus du panneau.
+      // Desktop : le panneau des constats occupe la droite, on décale la vue pour garder les postes visibles.
+      const shift = w / h < 1 ? 0 : 1.6;
+      room.camera.position.x = shift;
+      room.look.set(shift, w / h < 1 ? 1.2 : 1.45, -4.5);
+      room.camera.lookAt(room.look);
+      room.camera.updateProjectionMatrix();
+    }
     camera.aspect = w / h;
     const narrow = w < 768;
     // Distance pour faire tenir la largeur (avec marge pour les étiquettes) ou la hauteur, selon l'écran.
@@ -109,8 +142,10 @@ export async function playBuilding(data, { reduceMotion, onFloor } = {}) {
     .map((a, i) => {
       const li = document.createElement('li');
       li.style.setProperty('--axis', `var(--axis-${AXIS_VAR[a.label]})`);
-      li.innerHTML = `<span class="floor-n">Étage ${i}</span><span class="floor-name"></span>
-        <span class="floor-score"><b>0</b>/100</span><span class="floor-sev"></span>`;
+      li.innerHTML = `<button type="button" class="floor-btn"><span class="floor-n">Étage ${i} · entrer</span><span class="floor-name"></span>
+        <span class="floor-score"><b>0</b>/100</span><span class="floor-sev"></span></button>`;
+      li.querySelector('button').setAttribute('aria-label', `Entrer dans la salle ${a.label}, score ${a.score} sur 100`);
+      li.querySelector('button').onclick = () => enterRoom(i);
       li.querySelector('.floor-name').textContent = a.label;
       li.querySelector('.floor-sev').textContent = `${a.critique} critique${a.critique > 1 ? 's' : ''} · ${a.total} constat${a.total > 1 ? 's' : ''}`;
       list.append(li);
@@ -131,7 +166,7 @@ export async function playBuilding(data, { reduceMotion, onFloor } = {}) {
 
   // Séquence : chaque étage s'allume à son tour (bas → haut), score qui monte, puis attente de l'utilisateur.
   const t0 = performance.now();
-  const STEP = reduceMotion ? 0 : 900, HOLD = 4200;
+  const STEP = reduceMotion ? 0 : 900;
   const shown = new Set();
   let raf = 0, done;
   const finished = new Promise((r) => { done = r; });
@@ -139,7 +174,8 @@ export async function playBuilding(data, { reduceMotion, onFloor } = {}) {
     const t = now - t0;
     slabs.forEach((s, i) => {
       const k = reduceMotion ? 1 : Math.min(1, Math.max(0, (t - 400 - i * STEP) / 500));
-      s.fill.material.opacity = 0.28 * k + (k === 1 && !reduceMotion ? Math.sin(now / 400 + i) * 0.04 : 0);
+      // Opacité fixe une fois allumé : la pulsation faisait « bouger » des ombres sur la façade.
+      s.fill.material.opacity = 0.28 * k;
       s.edges.material.opacity = k;
       if (k > 0 && !shown.has(i)) {
         shown.add(i);
@@ -148,15 +184,104 @@ export async function playBuilding(data, { reduceMotion, onFloor } = {}) {
         onFloor?.(i);
       }
     });
-    if (!reduceMotion) model.rotation.y = Math.sin(now / 3000) * 0.04;
-    renderer.render(scene, camera);
-    place();
-    if (t > 400 + 3 * STEP + HOLD) return done();
+    if (room) {
+      // Léger mouvement de tête avec la souris dans la salle.
+      if (!reduceMotion) {
+        room.camera.position.x += ((room.look.x + mouse.x * 0.6) - room.camera.position.x) * 0.05;
+        room.camera.lookAt(room.look);
+      }
+      renderer.render(room.scene, room.camera);
+    } else {
+      // Bâtiment immobile : sa rotation faisait glisser la lumière et les ombres sur la façade.
+      renderer.render(scene, camera);
+      place();
+    }
+    // Plus de fermeture automatique : l'utilisateur explore les salles à son rythme (WCAG 2.2.3).
     raf = requestAnimationFrame(frame);
   }
   raf = requestAnimationFrame(frame);
 
-  const onKey = (e) => { if (e.key === 'Escape') done(); };
+  // ---- Salles ---------------------------------------------------------------------
+  const ray = new THREE.Raycaster();
+  const ndc = new THREE.Vector2();
+  const findingsOf = (key) => (data.findings ?? []).filter((f) => f.axis === key);
+
+  async function swap(fn) {
+    // Fondu au noir le temps de changer de scène.
+    stage.classList.add('is-switching');
+    await new Promise((r) => setTimeout(r, reduceMotion ? 0 : 280));
+    fn();
+    resize();
+    stage.classList.remove('is-switching');
+  }
+
+  function enterRoom(i) {
+    const label = labels[i].a.label, key = KEY[label];
+    swap(() => {
+      rooms[key] ??= createRoom(key, findingsOf(key), mats);
+      room = rooms[key];
+      stage.classList.add('in-room');
+      list.hidden = true; roomUi.hidden = false;
+      roomUi.querySelector('.room-title').textContent = `Étage ${i} · ${label}`;
+      const ol = roomUi.querySelector('.room-list');
+      ol.replaceChildren(...room.stations.map((st) => {
+        const f = st.userData.finding;
+        const li = document.createElement('li');
+        const b = document.createElement('button');
+        b.type = 'button'; b.className = `room-item sev-${f.severity}`;
+        b.textContent = `${f.id} · ${f.severity} · ${f.file}${f.line ? ':' + f.line : ''}`;
+        b.onclick = () => focusStation(st);
+        li.append(b);
+        return li;
+      }));
+      roomUi.querySelector('.room-detail').textContent = room.stations.length ? '' : 'Aucun constat sur cet axe : salle en ordre.';
+      roomUi.querySelector('.room-back').focus({ preventScroll: true });
+      onFloor?.(i);
+    });
+  }
+
+  function leaveRoom() {
+    swap(() => {
+      room = null;
+      stage.classList.remove('in-room');
+      list.hidden = false; roomUi.hidden = true;
+      list.querySelector('button')?.focus({ preventScroll: true });
+    });
+  }
+  roomUi.querySelector('.room-back').onclick = leaveRoom;
+
+  let selected = null;
+  function focusStation(st) {
+    if (selected?.userData.lamp) selected.userData.lamp.scale.setScalar(1);
+    selected = st;
+    st.userData.lamp?.scale.setScalar(2.2);
+    const f = st.userData.finding;
+    const box2 = roomUi.querySelector('.room-detail');
+    box2.replaceChildren();
+    const h = document.createElement('p'); h.className = 'room-detail-head';
+    h.textContent = `${f.id} · ${f.severity} · ${f.file}${f.line ? ':' + f.line : ''}`;
+    const d = document.createElement('p'); d.textContent = f.description;
+    const fix = document.createElement('p'); fix.className = 'help'; fix.textContent = f.fix ? `Correction : ${f.fix}` : '';
+    box2.append(h, d, fix);
+  }
+
+  // Clic dans la scène : un étage (bâtiment) ou un poste (salle).
+  canvas.addEventListener('pointermove', (e) => mouse.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1));
+  canvas.addEventListener('click', (e) => {
+    ndc.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
+    if (room) {
+      ray.setFromCamera(ndc, room.camera);
+      const hit = ray.intersectObjects(room.stations, true)[0];
+      let o = hit?.object; while (o && !o.userData.finding) o = o.parent;
+      if (o) focusStation(o);
+    } else {
+      ray.setFromCamera(ndc, camera);
+      const hit = ray.intersectObjects(slabs.map((s) => s.fill))[0];
+      if (hit) enterRoom(slabs.findIndex((s) => s.fill === hit.object));
+    }
+  });
+
+  const onKey = (e) => { if (e.key === 'Escape') { if (room) leaveRoom(); else done(); } };
   addEventListener('keydown', onKey);
   next.onclick = () => done();
   for (const el of document.body.children) if (el !== stage && el.tagName !== 'SCRIPT') el.inert = true;

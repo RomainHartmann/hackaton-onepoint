@@ -329,3 +329,34 @@ body.is-auditing .live-findings { max-height: none; overflow: visible; }
   .building-next { left: var(--pad); right: var(--pad); }
 }
 @media (prefers-reduced-motion: reduce) { .building-stage, .building-stage.is-leaving, .building-floors li { animation: none; transition: none; } }
+
+/* Étages cliquables et salles intérieures. */
+.building-stage canvas { transition: opacity .28s var(--ease); cursor: pointer; }
+.building-stage.is-switching canvas { opacity: 0; }
+.floor-btn { all: unset; display: grid; gap: 2px; cursor: pointer; min-height: 44px; }
+.floor-btn:focus-visible { outline: 3px solid #ece8df; outline-offset: 6px; }
+.building-floors li:has(.floor-btn:hover) { background: rgba(30, 36, 48, .92); }
+.room-ui { position: absolute; inset: 0; pointer-events: none; }
+.room-ui > * { pointer-events: auto; }
+.room-ui[hidden] { display: none; }
+.building-stage button.room-back { position: absolute; top: var(--pad); left: var(--pad); color: #fff; border-color: #fff; background: #0c0e13; }
+.building-stage button.room-back:hover:not(:disabled) { background: #fff; color: #0c0e13; }
+.room-title { position: absolute; top: calc(var(--pad) + 56px); left: var(--pad); font: 800 22px/1.1 var(--display); font-stretch: 125%;
+  text-transform: none; letter-spacing: 0; color: #fff; text-shadow: 0 1px 8px rgba(0, 0, 0, .6); }
+.room-panel {
+  position: absolute; right: var(--pad); top: var(--pad); bottom: calc(var(--pad) + 60px); width: min(380px, 40vw);
+  overflow: auto; padding: 12px; background: rgba(12, 14, 19, .86); color: #ece8df; display: grid; gap: 10px; align-content: start;
+}
+.room-panel .help { color: #c9c4ba; }
+.room-list { list-style: none; display: grid; gap: 6px; }
+.room-item { width: 100%; text-align: left; color: #ece8df; border-color: #59606b; background: transparent;
+  text-transform: none; letter-spacing: 0; border-left: 4px solid #6f7f8f; }
+.room-item.sev-critique { border-left-color: #e0574f; }
+.room-item.sev-majeure { border-left-color: #e0a03a; }
+.room-detail { text-transform: none; letter-spacing: 0; font-size: 13px; line-height: 1.6; }
+.room-detail-head { font-weight: 700; }
+.building-stage.in-room .building-title { display: none; }
+@media (max-width: 767px) {
+  .room-panel { left: var(--pad); right: var(--pad); top: auto; width: auto; height: 36vh; }
+}
+.building-floors[hidden] { display: none; }
