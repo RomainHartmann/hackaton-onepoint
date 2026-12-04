@@ -223,16 +223,21 @@ export async function playBuilding(data, { reduceMotion, onFloor } = {}) {
   const findingsOf = (key) => (data.findings ?? []).filter((f) => f.axis === key);
 
   async function swap(fn, { fade = true } = {}) {
-    // Fondu au noir le temps de changer de scène (sauf à la fin d'une animation d'entrée : on est déjà « dedans »).
-    if (fade) stage.classList.add('is-switching');
-    await new Promise((r) => setTimeout(r, reduceMotion || !fade ? 0 : 280));
+    // Sans fondu (fin d'une animation d'entrée ou de sortie) : bascule dans la même image, sinon une image
+    // de la caméra au milieu du bâtiment s'intercale.
+    if (fade) {
+      stage.classList.add('is-switching');
+      await new Promise((r) => setTimeout(r, reduceMotion ? 0 : 280));
+    }
     fn();
     resize();
     stage.classList.remove('is-switching');
   }
 
+  let currentFloor = 0;
   async function enterRoom(i) {
     if (entry.running || room) return;
+    currentFloor = i;
     const label = labels[i].a.label, key = KEY[label];
     // Étiquettes et bouton masqués pendant l'animation d'entrée (porte ou échelle).
     list.hidden = true; next.hidden = true;
@@ -264,13 +269,20 @@ export async function playBuilding(data, { reduceMotion, onFloor } = {}) {
     }, { fade: !played });
   }
 
-  function leaveRoom() {
-    swap(() => {
+  // Sortie : retour immédiat devant la façade, puis l'ouvrier sort par la fenêtre (ou la porte) en salto ;
+  // les étiquettes des étages reviennent à la fin.
+  async function leaveRoom() {
+    if (entry.running) return;
+    const floor = currentFloor;
+    await swap(() => {
       room = null;
       stage.classList.remove('in-room');
-      list.hidden = false; roomUi.hidden = true;
-      list.querySelector('button')?.focus({ preventScroll: true });
-    });
+      roomUi.hidden = true; list.hidden = true; next.hidden = true;
+    }, { fade: false });
+    await entry.exit(floor, reduceMotion);
+    resize();
+    list.hidden = false; next.hidden = false;
+    list.querySelectorAll('button')[floor]?.focus({ preventScroll: true });
   }
   roomUi.querySelector('.room-back').onclick = leaveRoom;
 
