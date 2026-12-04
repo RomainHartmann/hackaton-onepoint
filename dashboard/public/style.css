@@ -213,11 +213,11 @@ body.is-auditing .side { background: color-mix(in srgb, var(--bg) 70%, transpare
 body.is-auditing .display { color: #fff; text-shadow: 0 0 24px var(--accent-glow, transparent); }
 
 /* Couleur de la note : du vert vif (A) au rouge foncé (E), en passant par le jaune et l'orange. */
-.grade[data-grade="A"] { color: #0b7b38; text-shadow: 0 0 32px rgba(34, 197, 94, .55); }
-.grade[data-grade="B"] { color: #497709; }
-.grade[data-grade="C"] { color: #945f00; }
-.grade[data-grade="D"] { color: #b6480a; }
-.grade[data-grade="E"] { color: #8f1616; }
+.overview-table .grade-cell[data-grade="A"], .grade[data-grade="A"] { color: #0b7b38; text-shadow: 0 0 32px rgba(34, 197, 94, .55); }
+.overview-table .grade-cell[data-grade="B"], .grade[data-grade="B"] { color: #497709; }
+.overview-table .grade-cell[data-grade="C"], .grade[data-grade="C"] { color: #945f00; }
+.overview-table .grade-cell[data-grade="D"], .grade[data-grade="D"] { color: #b6480a; }
+.overview-table .grade-cell[data-grade="E"], .grade[data-grade="E"] { color: #8f1616; }
 
 
 /* « Renvoi » du résultat par le trou noir : le panneau jaillit du centre. */
@@ -252,3 +252,47 @@ html.no-motion *, html.no-motion *::before, html.no-motion *::after { animation:
   background: var(--ink); color: var(--bg); text-transform: none; letter-spacing: 0; font-size: 12px;
 }
 .demo-badge a { color: inherit; display: inline-flex; min-height: 24px; align-items: center; }
+
+/* ---------- Avancement en direct (panneau latéral, pendant l'audit) ---------- */
+body.is-auditing { --axis-a11y: #8fb3f2; --axis-security: #f2938a; --axis-green: #8acb94; }
+.live { display: grid; gap: 8px; margin: 12px 0 0 18px; }
+.live[hidden] { display: none; }
+.live-axes { list-style: none; display: grid; gap: 8px; }
+.live-axes li { display: grid; grid-template-columns: 1fr auto; gap: 3px 8px; }
+.live-axes .n { font-variant-numeric: tabular-nums; color: var(--ink-soft); }
+.live-axes .bar { grid-column: 1 / -1; height: 4px; background: var(--ink-faint); position: relative; overflow: hidden; }
+.live-axes .bar span { position: absolute; inset: 0 auto 0 0; width: var(--w, 0%); background: var(--axis); transition: width .4s var(--ease); }
+.eta { font-variant-numeric: tabular-nums; text-transform: none; color: var(--ink-soft); }
+.eta:empty { display: none; }
+.live-title { margin-top: 4px; }
+.live-findings { list-style: none; display: grid; gap: 6px; max-height: 22vh; overflow: auto; text-transform: none; }
+.live-findings li { border-left: 2px solid var(--axis); padding-left: 8px; line-height: 1.4; animation: row-in .4s var(--ease) both; }
+.live-findings .where { display: block; color: var(--ink-soft); word-break: break-all; }
+.live-findings .sev { font-weight: 700; text-transform: uppercase; }
+.live-findings .sev.majeure { font-weight: 400; }
+
+/* ---------- Tableau de bord ---------- */
+@media (min-width: 1024px) { .results.overview { width: 920px; } }
+.overview-summary { padding: 0 16px; }
+.overview-wrap { padding: 0 16px; overflow-x: auto; }
+.overview-table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.overview-table th, .overview-table td { padding: 8px 6px; border-bottom: 1px solid var(--ink-faint); text-align: left; vertical-align: middle; }
+.overview-table th { font-weight: 700; white-space: nowrap; }
+.overview-table th button { min-height: 32px; padding: 0 4px; border: 0; background: none; font-weight: 700; }
+.overview-table th button::after { content: ' ↕'; opacity: .35; }
+.overview-table th[aria-sort="ascending"] button::after { content: ' ↑'; opacity: 1; }
+.overview-table th[aria-sort="descending"] button::after { content: ' ↓'; opacity: 1; }
+.overview-table td.num, .overview-table th.num { text-align: right; }
+.overview-table .grade-cell { font: 800 28px/1 var(--display); font-stretch: 125%; }
+.overview-table .name-cell button { text-transform: none; letter-spacing: 0; font-size: 12px; text-align: left; min-height: 36px; border: 0;
+  padding: 0; background: none; text-decoration: underline; text-underline-offset: 3px; }
+.overview-table .name-cell small { display: block; color: var(--ink-soft); }
+.overview-table .axis-cell { min-width: 90px; }
+.overview-table .mini { display: block; height: 4px; background: var(--ink-faint); margin-top: 4px; position: relative; }
+.overview-table .mini span { position: absolute; inset: 0 auto 0 0; width: var(--w); background: var(--axis); }
+.overview-table .crit { font-weight: 700; color: var(--axis-security); }
+.overview-table tbody tr { animation: row-in .4s calc(.2s + var(--i) * .05s) var(--ease) both; }
+/* Pendant l'audit, le panneau latéral laisse la place à l'avancement : il ne doit pas déborder sur le cadre du bas. */
+body.is-auditing .side .facts { display: none; }
+body.is-auditing .side { top: calc(var(--pad) + 120px); max-height: calc(100vh - var(--pad) - 120px - 340px); min-height: 180px; overflow: auto; }
+body.is-auditing .live-findings { max-height: none; overflow: visible; }

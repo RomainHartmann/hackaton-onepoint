@@ -164,6 +164,11 @@ def audit_apply(rel, axis, lines, res, hints=()):
         f = verify(dict(f, axis=axis, file=rel, source="llm"), lines)
         if f:
             kept.append(f)
+    # Constats graves annoncés dès qu'ils sont vérifiés : le dashboard les affiche en direct pendant l'audit.
+    for f in kept:
+        if f["severity"] in ("critique", "majeure"):
+            desc = scan.redact(" ".join(f["description"].split()))[:140]
+            print(f"  + {f['severity']} [{axis}] {loc(f)} : {desc}", file=sys.stderr)
     print(f"  {rel} [{axis}] {len(kept)}/{len(raw)} vérifiés", file=sys.stderr)
     discarded = [dict(d, file=rel, axis=axis) for d in res.get("discarded") or [] if d.get("reason")] if hints else []
     return kept, len(raw) - len(kept), discarded, 0
@@ -263,7 +268,8 @@ def audit(root):
     p = prepare(root)
     files, sources, tree, findings, hints, prof, known, jobs, ctx = (p[k] for k in (
         "files", "sources", "tree", "findings", "hints", "profile", "known", "jobs", "ctx"))
-    print(f"{root}: {len(files)} fichiers, {len(jobs)} appels LLM", file=sys.stderr)
+    per_axis = ", ".join(f"{a} {sum(1 for _, x in jobs if x == a)}" for a in AXIS_LABEL)
+    print(f"{root}: {len(files)} fichiers, {len(jobs)} appels LLM ({per_axis})", file=sys.stderr)
     dropped, failed, discarded = 0, 0, []
     with ThreadPoolExecutor(WORKERS) as ex:
         for kept, d, disc, err in ex.map(lambda j: llm_findings(root, j[0], j[1], tree, hints.get(j), known.get(j), ctx[j[1]]), jobs):
