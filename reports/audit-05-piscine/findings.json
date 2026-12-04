@@ -3,7 +3,9 @@
   "stats": {
     "files": 19,
     "llm_calls": 28,
-    "dropped_unverified": 0
+    "dropped_unverified": 0,
+    "critic_removed": 1,
+    "critic_added": 5
   },
   "findings": [
     {
@@ -19,88 +21,148 @@
       "id": "F001"
     },
     {
-      "rule_id": "SEC-01",
-      "axis": "security",
-      "severity": "critique",
-      "file": ".env.example",
-      "line": 4,
-      "snippet": "JWT_SECRET=remp***",
-      "description": "Secret en dur en dur dans le code.",
-      "fix": "Révoquer la valeur, la déplacer dans une variable d'environnement / un coffre.",
-      "source": "scanner",
+      "axis": "a11y",
+      "severity": "mineure",
+      "file": "public/css/style.css",
+      "line": 20,
+      "snippet": "outline: 3px solid #f2a900;",
+      "description": "L'indicateur de focus jaune #f2a900 sur fond blanc a un contraste d'environ 1,9:1. C'est sous le minimum de 3:1 exigé pour les composants non textuels (WCAG 1.4.11 / 2.4.11). Le focus est donc peu visible sur tout le contenu principal.",
+      "fix": "Utiliser une couleur de focus d'au moins 3:1 contre le blanc et le bleu (ex. double contour sombre + clair) ou adapter la couleur selon le fond.",
+      "rule_id": "A11Y-12",
+      "source": "critic",
       "id": "F002"
+    },
+    {
+      "axis": "a11y",
+      "severity": "mineure",
+      "file": "public/js/app.js",
+      "line": 50,
+      "snippet": "document.getElementById(\"texte-affluence\").textContent =",
+      "description": "Le résultat de la réservation (succès/échec) est écrit dans la zone d'affluence, loin du bouton activé, et écrase l'information d'affluence. Le message est annoncé hors contexte, puis il est remplacé au prochain polling. La liste des créneaux rechargée n'est pas annoncée non plus.",
+      "fix": "Ajouter une zone de statut dédiée (role=\"status\") dans la section #creneaux pour le résultat de la réservation, et laisser #texte-affluence réservé à l'affluence.",
+      "rule_id": "LEARNED-01",
+      "source": "critic",
+      "id": "F003"
     },
     {
       "rule_id": "SEC-01",
       "severity": "majeure",
       "line": 1,
       "snippet": "Crée le schéma et un compte de démonstration",
-      "description": "Le commentaire en tête de fichier divulgue le mot de passe en clair du compte demo@tilleuls.example, que le script insère (ligne 12-13) dans la table nageurs à chaque exécution, y compris en production.",
-      "fix": "Retirer le mot de passe du commentaire et ne créer le compte de démonstration que hors production, ou générer un mot de passe aléatoire à l'initialisation puis l'afficher une seule fois.",
+      "description": "Le mot de passe en clair du compte demo@tilleuls.example est documenté dans le commentaire et le script l'insère sans condition dans la table nageurs, ce qui crée un identifiant connu et valide en production si le script y est exécuté.",
+      "fix": "Ne pas documenter le mot de passe, lire le mot de passe et l'email du compte démo depuis des variables d'environnement, et n'insérer ce compte que si NODE_ENV n'est pas 'production'.",
       "axis": "security",
       "file": "scripts/initialiser.js",
-      "source": "llm",
-      "id": "F003"
-    },
-    {
-      "rule_id": "SEC-17",
-      "severity": "mineure",
-      "line": 15,
-      "snippet": "\"dependencies\": {",
-      "description": "L'arborescence ne contient aucun lockfile (package-lock.json), donc les dépendances transitives de express, bcrypt ou jsonwebtoken ne sont pas figées et l'installation n'est pas reproductible.",
-      "fix": "Générer et commiter `package-lock.json` (npm install) puis installer avec `npm ci` en CI et en production.",
-      "axis": "security",
-      "file": "package.json",
       "source": "llm",
       "id": "F004"
     },
     {
-      "rule_id": "SEC-08",
+      "axis": "security",
       "severity": "mineure",
-      "line": 10,
-      "snippet": "const colonne = TRI[req.query.tri] || \"debut\";",
-      "description": "`TRI[req.query.tri]` accepte les clés héritées du prototype (`constructor`, `toString`…), donc `colonne` devient une fonction interpolée dans le `ORDER BY` à la ligne 14, ce qui provoque une erreur SQL/500 déclenchable par n'importe quel visiteur (pas d'injection SQL possible).",
-      "fix": "Utiliser `Object.hasOwn(TRI, req.query.tri) ? TRI[req.query.tri] : \"debut\"` (ou définir `TRI` avec `Object.create(null)`/une `Map`) et vérifier que `req.query.tri` est une chaîne.",
+      "file": ".gitignore",
+      "line": 3,
+      "snippet": ".env",
+      "description": "Le .gitignore n'exclut que `.env` exactement. Les variantes `.env.local` ou `.env.production` et les clés `*.pem` / `*.key` ne sont pas ignorées et peuvent être commitées par erreur.",
+      "fix": "Ajouter `.env*` avec `!.env.example`, ainsi que `*.pem` et `*.key`.",
+      "rule_id": "LEARNED-15",
+      "source": "critic",
+      "id": "F005"
+    },
+    {
+      "rule_id": "LEARNED-20",
+      "severity": "mineure",
+      "line": 15,
+      "snippet": "\"dependencies\": {",
+      "description": "Aucun lockfile (package-lock.json ou yarn.lock) n'est présent à côté de package.json dans l'arborescence, donc les dépendances transitives de express, bcrypt ou jsonwebtoken ne sont pas figées et les installations ne sont pas reproductibles.",
+      "fix": "Générer et commiter un package-lock.json (`npm install`) puis utiliser `npm ci` pour les installations en CI et en production.",
+      "axis": "security",
+      "file": "package.json",
+      "source": "llm",
+      "id": "F006"
+    },
+    {
+      "axis": "security",
+      "severity": "mineure",
+      "file": "public/js/app.js",
+      "line": 42,
+      "snippet": "window.location.href = \"connexion.html?retour=\" + encodeURIComponent(\"#creneaux\");",
+      "description": "La redirection pointe vers `connexion.html`, une page absente du dépôt. Aucun parcours ne permet d'obtenir un jeton, donc la réservation est inaccessible en pratique et l'utilisateur tombe sur une 404.",
+      "fix": "Ajouter la page de connexion (formulaire accessible appelant /api/auth/connexion) ou retirer la redirection.",
+      "rule_id": "A11Y-11",
+      "source": "critic",
+      "id": "F007"
+    },
+    {
+      "rule_id": "LEARNED-24",
+      "severity": "mineure",
+      "line": 20,
+      "snippet": "{ algorithm: \"HS256\", expiresIn: \"30d\" }",
+      "description": "Le jeton signé dans la route /connexion expire après 30 jours sans mécanisme de révocation ni jeton de rafraîchissement, donc un jeton volé reste utilisable pendant un mois.",
+      "fix": "Réduire `expiresIn` à 24 h au plus (par exemple \"15m\" ou \"1h\") et ajouter un jeton de rafraîchissement ou une liste de révocation.",
+      "axis": "security",
+      "file": "src/routes/auth.js",
+      "source": "llm",
+      "id": "F008"
+    },
+    {
+      "rule_id": "LEARNED-23",
+      "severity": "mineure",
+      "line": 37,
+      "snippet": "if (!reserver(id, req.utilisateur.id)) return res.status(409).json({ erreur: \"Créneau complet\" });",
+      "description": "La route POST /:id/reservation ne vérifie pas si `req.utilisateur.id` a déjà réservé ce créneau et `reserver` décrémente `places_restantes` à chaque appel, donc un seul compte peut épuiser toutes les places en répétant la requête.",
+      "fix": "Dans `reserver`, refuser la réservation si une ligne (creneau_id, nageur_id) existe déjà (ou ajouter une contrainte UNIQUE sur `reservations(creneau_id, nageur_id)` et renvoyer 409), et ajouter un quota par utilisateur.",
       "axis": "security",
       "file": "src/routes/creneaux.js",
       "source": "llm",
-      "id": "F005"
+      "id": "F009"
     },
     {
       "rule_id": "GREEN-03",
       "severity": "mineure",
       "line": 43,
       "snippet": "<img src=\"img/vague.svg\" alt=\"\" class=\"separateur\">",
-      "description": "L'image séparatrice `vague.svg`, placée sous le tableau des horaires, n'a ni `width`/`height` ni `loading=\"lazy\"`, ce qui provoque un décalage de mise en page et un chargement immédiat inutile.",
-      "fix": "Ajouter des attributs `width` et `height` à l'`<img>` de `vague.svg` ainsi que `loading=\"lazy\"`, ou en faire un arrière-plan CSS.",
+      "description": "L'image séparatrice vague.svg, située sous la ligne de flottaison, n'a ni `width`/`height` ni `loading=\"lazy\"`, donc elle est chargée immédiatement et provoque un décalage de mise en page.",
+      "fix": "Ajouter `width`, `height` et `loading=\"lazy\"` à l'`<img>` de vague.svg (ou l'intégrer en fond CSS).",
       "axis": "green",
       "file": "public/index.html",
       "source": "llm",
-      "id": "F006"
+      "id": "F010"
     },
     {
       "rule_id": "GREEN-14",
       "severity": "mineure",
       "line": 4,
       "snippet": "return new Intl.DateTimeFormat(\"fr-FR\", { weekday: \"long\", hour: \"2-digit\", minute: \"2-digit\" }).format(new Date(iso));",
-      "description": "`formaterHeure` recrée un `Intl.DateTimeFormat` (coûteux) à chaque appel, et elle est appelée deux fois par créneau dans la boucle de `chargerCreneaux` (lignes 28 et 32).",
-      "fix": "Instancier le formateur une seule fois en constante de module (`const FORMAT_HEURE = new Intl.DateTimeFormat(...)`) et l'utiliser dans `formaterHeure`, en calculant aussi le texte une seule fois par créneau.",
+      "description": "`formaterHeure` instancie un nouvel `Intl.DateTimeFormat` à chaque appel, soit deux fois par créneau dans la boucle de `chargerCreneaux`, ce qui est coûteux à recréer.",
+      "fix": "Créer le formateur une seule fois au niveau module (`const formateurHeure = new Intl.DateTimeFormat(...)`) et l'utiliser dans `formaterHeure`.",
       "axis": "green",
       "file": "public/js/app.js",
       "source": "llm",
-      "id": "F007"
+      "id": "F011"
     },
     {
       "rule_id": "GREEN-12",
       "severity": "mineure",
       "line": 58,
       "snippet": "setInterval(chargerAffluence, 60 * 1000);",
-      "description": "Le polling `setInterval(chargerAffluence, 60 * 1000)` appelle l'API chaque minute, même quand l'onglet est caché ou inactif, ce qui génère des requêtes inutiles.",
-      "fix": "Suspendre le polling quand `document.hidden` est vrai (évènement `visibilitychange`) ou espacer l'intervalle, voire passer à des évènements serveur (SSE) pour `chargerAffluence`.",
+      "description": "Le polling `setInterval(chargerAffluence, 60 * 1000)` relance un fetch toutes les minutes, même quand l'onglet est masqué, alors que l'affluence pourrait être rafraîchie sur évènement (visibilité de l'onglet, après une réservation) ou via SSE.",
+      "fix": "Suspendre le polling quand `document.hidden` est vrai (évènement `visibilitychange`) ou espacer l'intervalle, voire passer à Server-Sent Events pour `chargerAffluence`.",
       "axis": "green",
       "file": "public/js/app.js",
       "source": "llm",
-      "id": "F008"
+      "id": "F012"
+    },
+    {
+      "axis": "green",
+      "severity": "mineure",
+      "file": "src/routes/creneaux.js",
+      "line": 16,
+      "snippet": "res.set(\"Cache-Control\", \"public, max-age=60\");",
+      "description": "La liste des créneaux contient `places_restantes`, une donnée qui change à chaque réservation, mais elle est mise en cache 60 s en `public`. Après une réservation, `chargerCreneaux()` peut recevoir la réponse en cache et afficher un nombre de places périmé. La requête est alors refaite pour rien.",
+      "fix": "Utiliser `no-cache` avec un ETag (revalidation conditionnelle 304) ou un max-age très court, et contourner le cache après une réservation.",
+      "rule_id": "GREEN-16",
+      "source": "critic",
+      "id": "F013"
     }
   ]
 }
