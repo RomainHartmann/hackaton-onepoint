@@ -32,5 +32,13 @@ Axe · sévérité (`critique` / `majeure` / `mineure`) · `fichier:ligne` · de
 - `docs/hackathon.md` : résumé du site (planning du jour J, règles, réglages stack locale, liens référentiels).
 - `docs/checklists/{accessibilite,securite,green-it}.md` : règles courtes et vérifiables par axe (ID, sévérité par défaut, correction). Ce sont elles qu'on donne aux agents, une règle ou un petit lot à la fois.
 
+## Dépôts du jour (clonés dans `targets/`)
+github.com/RoxaneGall/ : audit-00-echauffement, audit-01-vitrine, audit-02-api-node, audit-04-spa-react, **audit-05-piscine** et **audit-finale** (les deux évalués, lus en premier par le jury).
+audit-05 est volontairement assez propre : la précision compte plus que le volume.
+
 ## Structure / lancement
-À définir.
+- `agent/scan.py` : scanners déterministes et masquage des secrets. `agent/llm.py` : backend (`claude -p` avec `--json-schema`, ou Ollama).
+- `agent/audit.py <repo>` : audit (un fichier × un axe par appel, preuves vérifiées), écrit `reports/<repo>/{report.md,findings.json}`.
+- `agent/improve.py <repos…> --rounds 2 [--commit]` : audit → agent critique (lecture seule) → règles génériques ajoutées à `harness/learned.md` → nouvel audit. Rapport final = audit − faux positifs + oublis vérifiés.
+- Les `claude -p` imbriqués tournent avec `--setting-sources "" --strict-mcp-config` (sinon les hooks utilisateur polluent la sortie). `--bare` perd la connexion, ne pas l'utiliser.
+- Les règles apprises doivent rester génériques : jamais de nom de fichier ou de détail propre à un dépôt.
