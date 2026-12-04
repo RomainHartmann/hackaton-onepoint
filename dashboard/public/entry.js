@@ -84,8 +84,10 @@ export function createEntry({ scene, camera, model, bands, front, facade }) {
       const d = Math.abs((x0 + x1) / 2 - nearX);
       if (!best || d < best.d) best = { d, x0, x1 };
     }
-    // Rangée du bas de ce niveau : l'échelle n'a pas à monter plus haut que nécessaire.
-    const y0 = ys[0][1], y1 = ys[1][0];
+    // Rangée la plus haute du niveau (la grande vitre) : en bas de la halle, la première rangée n'est qu'une
+    // petite imposte.
+    let y0 = ys[0][1], y1 = ys[1][0];
+    for (let k = 0; k + 1 < ys.length; k++) if (ys[k + 1][0] - ys[k][1] > y1 - y0) { y0 = ys[k][1]; y1 = ys[k + 1][0]; }
     return { x0: best?.x0 ?? nearX - 0.8, x1: best?.x1 ?? nearX + 0.8, y0, y1, z: g.max.z };
   }
   function fitSash(c) {
