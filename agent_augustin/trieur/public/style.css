@@ -256,3 +256,4 @@ a.button:hover { background: var(--ink); color: var(--bg); }
 /* Animations désactivables depuis la page (2.3.3), en plus de prefers-reduced-motion. */
 html.no-motion *, html.no-motion *::before, html.no-motion *::after { animation: none !important; transition: none !important; }
 .toggles { display: flex; gap: 6px; justify-content: flex-end; flex-wrap: wrap; }
+.meta-wrap { display: grid; gap: 6px; justify-items: end; }

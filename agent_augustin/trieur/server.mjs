@@ -8,6 +8,7 @@ import { homedir } from 'node:os';
 import { join, extname, dirname, basename } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
+import { brotliCompressSync, gzipSync, constants as zlib } from 'node:zlib';
 
 const run = promisify(execFile);
 const here = dirname(fileURLToPath(import.meta.url));
@@ -114,10 +115,34 @@ function send(res, code, body, type = 'application/json') {
   res.end(typeof body === 'string' || Buffer.isBuffer(body) ? body : JSON.stringify(body));
 }
 
+// Perf : fichiers texte compressés (brotli, sinon gzip) une fois puis gardés en mémoire jusqu'à leur modification ;
+// three + postprocessing pèsent ~2 Mo bruts, ~400 Ko compressés.
+const COMPRESSIBLE = new Set(['.html', '.js', '.mjs', '.css', '.json', '.md', '.glb']);
+const compressed = new Map();   // chemin -> { mtime, br, gz }
 async function serveFile(res, file) {
   try {
-    if (!(await stat(file)).isFile()) throw new Error();
-    send(res, 200, await readFile(file), MIME[extname(file)] ?? 'application/octet-stream');
+    const info = await stat(file);
+    if (!info.isFile()) throw new Error();
+    const ext = extname(file);
+    const headers = { 'Content-Type': MIME[ext] ?? 'application/octet-stream', Vary: 'Accept-Encoding' };
+    // Bibliothèques et modèle 3D : versions figées, cache navigateur d'un jour. Code de l'app : revalidé à chaque fois.
+    headers['Cache-Control'] = file.includes('node_modules') || ['.glb', '.png', '.woff2'].includes(ext)
+      ? 'public, max-age=86400' : 'no-cache';
+    const accept = res.req?.headers['accept-encoding'] ?? '';
+    if (COMPRESSIBLE.has(ext) && /\b(br|gzip)\b/.test(accept)) {
+      let entry = compressed.get(file);
+      if (!entry || entry.mtime !== info.mtimeMs) {
+        const raw = await readFile(file);
+        entry = { mtime: info.mtimeMs,
+          br: brotliCompressSync(raw, { params: { [zlib.BROTLI_PARAM_QUALITY]: 9 } }), gz: gzipSync(raw, { level: 9 }) };
+        compressed.set(file, entry);
+      }
+      const br = /\bbr\b/.test(accept);
+      res.writeHead(200, { ...headers, 'Content-Encoding': br ? 'br' : 'gzip' });
+      return res.end(br ? entry.br : entry.gz);
+    }
+    res.writeHead(200, headers);
+    res.end(await readFile(file));
   } catch { send(res, 404, 'Not found', 'text/plain'); }
 }
 
@@ -272,4 +297,8 @@ createServer(async (req, res) => {
   if (p.startsWith('/vendor/fonts/plex/')) return serveFile(res, join(here, 'node_modules/@fontsource/ibm-plex-mono/files', basename(p)));
   if (p.startsWith('/vendor/fonts/archivo/')) return serveFile(res, join(here, 'node_modules/@fontsource-variable/archivo/files', basename(p)));
   return serveFile(res, join(here, 'public', p === '/' ? 'index.html' : p));
-}).listen(PORT, '127.0.0.1', () => console.log(`Trieur : http://127.0.0.1:${PORT}`));
+}).listen(PORT, '127.0.0.1', () => {
+  console.log(`Trieur : http://127.0.0.1:${PORT}`);
+  // Scan des dépôts lancé au démarrage : la première ouverture de la page n'attend pas les ~40 appels git.
+  scanning = scan().catch(() => { scanning = null; return []; });
+});

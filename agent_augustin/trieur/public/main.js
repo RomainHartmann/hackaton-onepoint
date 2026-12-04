@@ -1,9 +1,8 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { marked } from 'marked';
-import { createAuditFx } from './fx.js';
-import { createPost } from './post.js';
+// Perf (Lighthouse) : effets d'audit, postprocessing et marked (~1 Mo de JS) sont chargés à la demande,
+// pas au démarrage. Seuls three, GLTFLoader et le petit module son restent dans le chargement initial.
 import { sound } from './sound.js';
 
 const $ = (id) => document.getElementById(id);
@@ -55,7 +54,15 @@ function night(on) {
 }
 scene.add(ambient);
 // Effets d'image (bloom, aberration, ondes de choc) : actifs seulement pendant l'audit.
-const post = createPost(renderer, scene, camera);
+let post = null;   // post-traitement (post.js), chargé au premier audit
+const loadFxModules = () => Promise.all([import('./post.js'), import('./fx.js')]);
+async function loadEffects() {
+  if (post) return;
+  const [{ createPost }, { createAuditFx }] = await loadFxModules();
+  post = createPost(renderer, scene, camera);
+  post.setSize(innerWidth, innerHeight);
+  fx = createAuditFx({ scene, sliders, center: fit.center, palette: tabs.map((tab) => tab.color) });
+}
 const rig = new THREE.Group();   // tourne lentement + suit la souris
 rig.rotation.y = BASE_YAW;
 scene.add(rig);
@@ -75,7 +82,7 @@ const VIEW_DIR = new THREE.Vector3(-0.15, 0.31, 1.05).normalize();
 function resize() {
   const w = innerWidth, h = innerHeight;
   renderer.setSize(w, h, false);
-  post.setSize(w, h);
+  post?.setSize(w, h);
   camera.aspect = w / h;
   // Zone libre réelle entre l'en-tête et le cadre du titre (et à gauche du panneau latéral en desktop) :
   // les valeurs codées en dur coupaient le trieur à 390 px.
@@ -259,8 +266,10 @@ function select(i, { silent = false } = {}) {
   kick();
 }
 
+// Requête lancée dès le chargement du module, en parallèle des polices et du modèle 3D.
+const projectsRequest = fetch('/api/projects');
 async function loadProjects() {
-  const res = await fetch('/api/projects');
+  const res = await projectsRequest;
   if (!res.ok) throw new Error('Impossible de lister les projets');
   projects = await res.json();
   const picker = $('picker');
@@ -297,6 +306,8 @@ async function runAudit() {
   };
   setProgress(0);
   sound.start();
+  // Effets indisponibles (WebGL limité…) : l'audit continue sans animation.
+  if (!reduceMotion && fit) await loadEffects().catch((e) => console.warn('Effets indisponibles', e));
   if (fx && !reduceMotion) { fx.start(active % FOLDERS, clock.getElapsedTime()); post.enable(fit.center); night(true); kick(); }
   announce(`Audit de ${p.name} lancé, cela peut prendre plusieurs minutes`);
   // scrollIntoView ferait défiler la page entière : on ne fait défiler que la liste.
@@ -331,7 +342,7 @@ async function runAudit() {
         if (total) calls = Number(total[1]);
         else if (/\[(a11y|security|green)\]/.test(data) && calls) {
           checked++;
-          if (post.on) post.shock();
+          if (post?.on) post.shock();
           sound.blip(checked / calls);
           $('status').textContent = data.trim().replace(/ \d+\/\d+ vérifiés$/, '');
           // Les appels par fichier font 90 % ; cohérence et consolidation se partagent la fin.
@@ -532,7 +543,20 @@ async function openReport(opener = document.activeElement) {
   try { res = await fetch(`/api/report?id=${p.id}${demo ? '&demo' : ''}`); } catch { res = null; }
   if (!res?.ok) { $('status').textContent = 'Rapport introuvable'; announce('Rapport introuvable'); return; }
   $('report-title').textContent = `Rapport · ${p.name}`;
-  $('report-body').innerHTML = marked.parse(await res.text());
+  const { Marked } = await import('marked');
+  // Sécurité : les rapports citent du code audité (ex. « <img src=x onerror=…> ») : le HTML brut du markdown
+  // est affiché comme du texte, jamais interprété (sinon la charge XSS citée s'exécute dans le trieur).
+  const escapeHtml = (t) => t.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+  const md = new Marked({ renderer: {
+    html: ({ text }) => escapeHtml(text),
+    // Liens : seulement http(s), ancres et chemins relatifs (pas de javascript: ni data:).
+    link({ href, tokens }) {
+      const label = this.parser.parseInline(tokens);
+      return /^(https?:|#|\.?\/|[\w-]+\.md)/i.test(href ?? '') ? `<a href="${escapeHtml(href)}" rel="noopener noreferrer">${label}</a>` : label;
+    },
+    image: ({ text }) => escapeHtml(text ?? ''),
+  } });
+  $('report-body').innerHTML = md.parse(await res.text());
   $('report-body').scrollTop = 0;
   reportOpener = opener instanceof HTMLElement ? opener : $('run');
   $('report').hidden = false;
@@ -637,6 +661,12 @@ function pick(e, delay) {
 canvas.addEventListener('pointerleave', () => { hovered = -1; clearTimeout(hoverTimer); canvas.style.cursor = ''; });
 
 const mouse = new THREE.Vector2();
+let interacted = false;
+for (const ev of ['pointermove', 'pointerdown', 'keydown', 'wheel', 'touchstart']) {
+  addEventListener(ev, () => { if (!interacted) { interacted = true; kick(); } }, { passive: true, once: true });
+}
+// Préchargement des effets dès que l'utilisateur s'approche du bouton : le lancement reste instantané.
+for (const ev of ['pointerenter', 'focus']) $('run').addEventListener(ev, () => { loadFxModules(); }, { once: true });
 addEventListener('pointermove', (e) => {
   mouse.set((e.clientX / innerWidth) * 2 - 1, (e.clientY / innerHeight) * 2 - 1);
   if (!reduceMotion) kick();
@@ -674,7 +704,7 @@ function frame() {
     s.position.y = s.userData.y0;
     s.position.x = lift[i];
   });
-  if (post.on) {
+  if (post?.on) {
     if (boost?.collapse) { post.shock(); sound.boom(); }
     if (boost?.thump) sound.thump(boost.thump === 2);
     if (boost?.hole) sound.hole();
@@ -684,7 +714,9 @@ function frame() {
   } else renderer.render(scene, camera);
   const after = rig.rotation.y + rig.rotation.x + lift.reduce((a, b) => a + b, 0);
   // Le balancement lent ne s'arrête jamais sauf en mouvement réduit : on ne boucle que s'il reste du mouvement.
-  if (!reduceMotion || fx?.running || Math.abs(after - before) > 1e-5) kick();
+  // Le balancement continu ne démarre qu'après une première interaction : au chargement on ne rend que
+  // tant que quelque chose bouge (perf : moins de travail sur le thread principal pendant le chargement).
+  if ((!reduceMotion && interacted) || fx?.running || Math.abs(after - before) > 1e-5) kick();
 }
 
 new GLTFLoader().load('/trieur.glb', (gltf) => {
@@ -727,7 +759,6 @@ new GLTFLoader().load('/trieur.glb', (gltf) => {
   const corners = [];
   for (let i = 0; i < 8; i++) corners.push(new THREE.Vector3(i & 1 ? frameBox.max.x : frameBox.min.x, i & 2 ? frameBox.max.y : frameBox.min.y, i & 4 ? frameBox.max.z : frameBox.min.z).applyMatrix4(rig.matrixWorld));
   fit = { center: frameBox.getCenter(new THREE.Vector3()).applyMatrix4(rig.matrixWorld), corners };
-  fx = createAuditFx({ scene, sliders, center: fit.center, palette: tabs.map((tab) => tab.color) });
   if (projects.length) select(active, { silent: true });
   resize();
 }, undefined, () => showError('Modèle 3D introuvable'));

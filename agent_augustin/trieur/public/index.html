@@ -26,21 +26,24 @@
 
   <header id="top" class="top">
     <div class="brand">
-      <img src="/lingot.png" alt="" width="28" height="28">
+      <img src="/lingot.png" alt="" width="28" height="24">
       <div>
         <h1>Trieur<br>d'audit</h1>
         <p class="muted">Accessibilité<br>Sécurité<br>Green IT</p>
       </div>
     </div>
+    <div class="meta-wrap">
     <dl class="meta">
       <div><dt>Source</dt><dd id="roots">~/code · ~/TEK</dd></div>
       <div><dt>Projets</dt><dd id="counter">— / —</dd></div>
       <div><dt>Agent</dt><dd>Claude Code · Sonnet</dd></div>
-      <div class="toggles">
-        <button id="sound" class="ghost sound" type="button" aria-pressed="true">Son : activé</button>
-        <button id="motion" class="ghost sound" type="button" aria-pressed="true">Animations : activées</button>
-      </div>
     </dl>
+    <!-- Hors du <dl> : une liste de définitions ne doit contenir que des paires dt/dd. -->
+    <div class="toggles">
+      <button id="sound" class="ghost sound" type="button" aria-pressed="true">Son : activé</button>
+      <button id="motion" class="ghost sound" type="button" aria-pressed="true">Animations : activées</button>
+    </div>
+    </div>
   </header>
 
   <aside id="side" class="side" aria-label="Détails du projet">
