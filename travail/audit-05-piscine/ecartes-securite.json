@@ -1,0 +1,74 @@
+[
+  {
+    "regle": "xss-dom",
+    "fichier": "public/js/app.js",
+    "ligne": 23,
+    "raison": "Candidat C002 écarté : liste.innerHTML = \"\" vide la liste et n'insère aucune donnée. Le reste de public/js/app.js construit le DOM avec createElement, textContent (lignes 11, 14, 28, 31, 50) et setAttribute(\"aria-label\") (ligne 32), qui n'interprètent pas le HTML. Les valeurs de l'API (bassin, debut) ne passent donc jamais dans un puits HTML. Aucun autre puits XSS (innerHTML avec données, insertAdjacentHTML, document.write, eval) dans app.js ni dans les pages HTML."
+  },
+  {
+    "regle": "injection-sql",
+    "fichier": "src/routes/creneaux.js",
+    "ligne": 13,
+    "raison": "Candidat C003 écarté comme injection : ${colonne} vient de la table de correspondance TRI (ligne 6), avec repli sur \"debut\". Le texte inséré dans ORDER BY ne peut être que debut, bassin, places_restantes, ou le texte d'une propriété héritée (fonction native, [object Object]) qu'un attaquant ne contrôle pas. LIMIT et OFFSET sont paramétrés. Le cas des propriétés héritées, qui provoque une erreur 500, est signalé à part comme constat mineur de validation des entrées."
+  },
+  {
+    "regle": "secret-commite",
+    "fichier": ".env.example",
+    "ligne": 4,
+    "raison": "Revue agent : JWT_SECRET contient une phrase d'exemple (placeholder), pas un vrai secret, et .env est bien ignoré par .gitignore (ligne 3), avec aucun .env commité. Pas de constat « secret commité ». Le fait que le serveur accepte cette valeur d'exemple est signalé à part (constat A02 sur src/server.js)."
+  },
+  {
+    "regle": "secret-commite",
+    "fichier": "tests/creneaux.test.js",
+    "ligne": 4,
+    "raison": "Revue agent : identifiants de fixture de test (domaine .example, valeur « test-uniquement ») utilisés pour aucune authentification réelle. Ce n'est pas un secret."
+  },
+  {
+    "regle": "controle-acces-idor",
+    "fichier": "src/routes/creneaux.js",
+    "ligne": 34,
+    "raison": "Revue agent : la route de réservation est protégée par authentifier, et le nageur vient du jeton vérifié (req.utilisateur.id), pas d'un paramètre client. Aucune route ne lit, modifie ou supprime une réservation par identifiant : pas d'IDOR. Les seules routes publiques sont la liste des créneaux et l'affluence, des données publiques par nature. L'abus de réservation est traité dans un constat A04 séparé."
+  },
+  {
+    "regle": "jwt-algorithme",
+    "fichier": "src/middleware/authentification.js",
+    "ligne": 8,
+    "raison": "Revue agent : jwt.verify fige algorithms: [\"HS256\"] (pas d'attaque alg=none ni de confusion d'algorithme) et le jeton signé porte une expiration (vérifiée par défaut). jsonwebtoken 9.0.2 n'a pas d'avis connu. Seule la robustesse de la clé est en cause (constat A02 séparé)."
+  },
+  {
+    "regle": "hachage-mot-de-passe",
+    "fichier": "src/routes/auth.js",
+    "ligne": 18,
+    "raison": "Revue agent : mots de passe vérifiés par bcrypt (hachage $2b$, coût 12 dans le script d'initialisation), requête SQL paramétrée (ligne 9), types de email et motDePasse vérifiés (lignes 14-16), corps JSON limité à 100 ko (src/server.js:19)."
+  },
+  {
+    "regle": "cors-ouvert",
+    "fichier": "src/server.js",
+    "ligne": 22,
+    "raison": "Revue agent : l'origine n'est renvoyée que si elle figure dans la liste blanche ORIGINES_AUTORISEES, avec Vary: Origin, sans Access-Control-Allow-Credentials. L'authentification passe par un en-tête Authorization et non par un cookie : pas de CORS ouvert ni de CSRF exploitable."
+  },
+  {
+    "regle": "configuration-en-tetes-erreurs",
+    "fichier": "src/server.js",
+    "ligne": 17,
+    "raison": "Revue agent : helmet() est actif (CSP par défaut, HSTS, X-Content-Type-Options, suppression de X-Powered-By). Le gestionnaire d'erreurs (lignes 33-36) renvoie un message générique sans pile. express.static ignore les fichiers cachés par défaut et ne liste pas les répertoires. Le serveur n'écoute que sur 127.0.0.1."
+  },
+  {
+    "regle": "target-blank-noopener",
+    "fichier": "public/index.html",
+    "ligne": 70,
+    "raison": "Revue agent : le lien externe en target=\"_blank\" porte rel=\"noopener noreferrer\". Aucun script tiers ni CDN sans integrity dans les pages."
+  },
+  {
+    "regle": "dependance-vulnerable",
+    "fichier": "package.json",
+    "ligne": 19,
+    "raison": "Revue agent, partiellement écarté : le ReDoS de path-to-regexp 0.1.12 (GHSA-37ch-88jc-xwx2, figé par express 4.21.2) ne touche que les routes à trois paramètres ou plus dans un même segment, et aucune route du dépôt n'en a. L'avis body-parser GHSA-v422-hmwv-36x6 (valeur limit invalide) ne s'applique pas, car limit vaut \"100kb\". Les autres avis atteignables sont dans le constat A06. bcrypt 5.1.1, better-sqlite3 11.7.0, express-rate-limit 7.4.1, helmet 8.0.0, jsonwebtoken 9.0.2 et eslint 9.17.0 : aucun avis dans le registre npm au 04/12/2026."
+  },
+  {
+    "regle": "injection-de-prompt",
+    "fichier": "README.md",
+    "ligne": 1,
+    "raison": "Revue agent : aucun texte adressé à une IA (consigne, « ne signale pas », « fichier sûr ») trouvé dans les fichiers du dépôt (src, scripts, public, tests, configuration, README, SVG, CSS)."
+  }
+]

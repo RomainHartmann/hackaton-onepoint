@@ -1,0 +1,268 @@
+[
+  {
+    "axe": "accessibilite",
+    "titre": "Liens de navigation de l'en-tête réduits à une icône Font Awesome, sans intitulé accessible",
+    "severite": "majeure",
+    "fichier": "views/partials/entete.ejs",
+    "lignes": "16-17",
+    "occurrences": [],
+    "preuve": "      <a href=\"/\"><i class=\"fa-solid fa-car\"></i></a>\n      <a href=\"/compte\"><i class=\"fa-solid fa-user\"></i></a>",
+    "langage": "html",
+    "probleme": "Les deux liens de la navigation principale (trajets, compte) ne contiennent qu'une icône de police, sans texte, sans aria-label ni texte masqué. Un lecteur d'écran annonce « lien » suivi de l'URL ou rien du tout : l'accès à la page « Mon compte » est impossible à identifier pour les personnes aveugles, et la commande vocale (« cliquer sur Compte ») ne fonctionne pas. Ce gabarit est inclus sur toutes les pages.",
+    "correction": "Donner un intitulé texte aux liens et masquer l'icône aux aides techniques :\n<a href=\"/\"><i class=\"fa-solid fa-car\" aria-hidden=\"true\"></i> Trajets</a>\n<a href=\"/compte\"><i class=\"fa-solid fa-user\" aria-hidden=\"true\"></i> Mon compte</a>\nSi le texte ne doit pas être visible, utiliser une classe de texte masqué (sr-only) plutôt que rien, ou aria-label=\"Mon compte\" sur le <a>. Ajouter aussi aria-label=\"Navigation principale\" sur le <nav>.",
+    "reference": "RGAA 6.2 / WCAG 2.4.4, 4.1.2",
+    "origine": "scanner"
+  },
+  {
+    "axe": "accessibilite",
+    "titre": "Langue de la page non déclarée sur l'élément <html> du gabarit commun",
+    "severite": "majeure",
+    "fichier": "views/partials/entete.ejs",
+    "lignes": "2",
+    "occurrences": [],
+    "preuve": "<html>",
+    "langage": "html",
+    "probleme": "Sans attribut lang, les lecteurs d'écran utilisent la langue par défaut de leur synthèse vocale : un utilisateur configuré en anglais entendra le contenu français prononcé avec une voix anglaise, rendant les pages (toutes issues de ce gabarit) difficilement compréhensibles. La traduction automatique et la césure sont aussi affectées.",
+    "correction": "<html lang=\"fr\">",
+    "reference": "RGAA 8.3 / WCAG 3.1.1",
+    "origine": "scanner"
+  },
+  {
+    "axe": "accessibilite",
+    "titre": "Indicateur de focus supprimé sur tous les liens et boutons, sans style de remplacement",
+    "severite": "majeure",
+    "fichier": "public/css/style.css",
+    "lignes": "73-77",
+    "occurrences": [],
+    "preuve": "button:focus,\n.bouton:focus,\na:focus {\n  outline: 0;\n}",
+    "langage": "css",
+    "probleme": "Le contour de focus est retiré sur tous les <a>, <button> et le lien « Réserver », et aucune autre règle (:focus-visible, bordure, fond) ne le remplace. Une personne qui navigue au clavier ne voit plus où elle se trouve : elle ne peut pas savoir quel lien de navigation, quel bouton « Rechercher », « Connexion » ou « Publier » est actif avant de valider.",
+    "correction": "Supprimer la règle et définir un focus visible et contrasté :\na:focus-visible,\nbutton:focus-visible,\n.bouton:focus-visible {\n  outline: 3px solid #1b5e20;\n  outline-offset: 2px;\n}\n.entete nav a:focus-visible { outline-color: #fff; }",
+    "reference": "RGAA 10.7 / WCAG 2.4.7",
+    "origine": "scanner"
+  },
+  {
+    "axe": "accessibilite",
+    "titre": "Contraste insuffisant du bouton « Réserver » : texte blanc sur vert clair (2,1:1)",
+    "severite": "majeure",
+    "fichier": "public/css/style.css",
+    "lignes": "65-71",
+    "occurrences": [
+      {
+        "fichier": "views/trajet.ejs",
+        "ligne": 14
+      }
+    ],
+    "preuve": ".bouton {\n  display: inline-block;\n  padding: 0.6rem 1.2rem;\n  background: #8bc34a;\n  color: #fff;\n  text-decoration: none;",
+    "langage": "css",
+    "probleme": "Le texte #fff sur fond #8bc34a atteint un ratio de 2,1:1, très en dessous du minimum de 4,5:1 (et même de 3:1 pour du gros texte). Le libellé de l'action principale de la page trajet est difficilement lisible pour les personnes malvoyantes, daltoniennes ou sur un écran en plein soleil.",
+    "correction": "Assombrir le fond pour atteindre au moins 4,5:1, par exemple la couleur de l'en-tête :\n.bouton {\n  background: #2e7d32; /* #fff sur #2e7d32 = 5,1:1 */\n  color: #fff;\n}",
+    "reference": "RGAA 3.2 / WCAG 1.4.3",
+    "origine": "scanner"
+  },
+  {
+    "axe": "accessibilite",
+    "titre": "Détails des trajets (date, prix, conducteur) en gris clair #a8a8a8 sur blanc (2,38:1)",
+    "severite": "majeure",
+    "fichier": "public/css/style.css",
+    "lignes": "44-47",
+    "occurrences": [
+      {
+        "fichier": "views/index.ejs",
+        "ligne": 28
+      }
+    ],
+    "preuve": ".details {\n  color: #a8a8a8;\n  font-size: 0.8rem;\n}",
+    "langage": "css",
+    "probleme": "Le paragraphe .details porte les informations essentielles de chaque trajet (date, prix, prénom, téléphone) en petit corps (0,8rem) avec un contraste de 2,38:1 sur le fond blanc de la page, sous le seuil de 3:1. Les personnes malvoyantes ou âgées ne peuvent pas lire l'heure ni le prix pour choisir un trajet.",
+    "correction": "Utiliser un gris suffisamment foncé et un corps lisible :\n.details {\n  color: #595959; /* 7:1 sur #fff */\n  font-size: 0.9rem;\n}",
+    "reference": "RGAA 3.2 / WCAG 1.4.3",
+    "origine": "agent"
+  },
+  {
+    "axe": "accessibilite",
+    "titre": "Avatars des conducteurs dans la liste des trajets sans attribut alt",
+    "severite": "majeure",
+    "fichier": "views/index.ejs",
+    "lignes": "25",
+    "occurrences": [],
+    "preuve": "        <img src=\"/public/img/avatars/<%= t.avatar %>\" class=\"avatar\">",
+    "langage": "html",
+    "probleme": "L'image n'a pas d'attribut alt : pour chaque trajet de la liste, les lecteurs d'écran lisent à la place le nom du fichier (« membre-1.png »…), ce qui pollue la restitution et ralentit fortement le parcours de la liste. L'image n'est ni déclarée décorative ni dotée d'une alternative.",
+    "correction": "Le prénom du conducteur figurant déjà dans le texte voisin, déclarer l'image décorative (comme c'est déjà fait dans views/trajet.ejs) :\n<img src=\"/public/img/avatars/<%= t.avatar %>\" alt=\"\" class=\"avatar\">",
+    "reference": "RGAA 1.2 / WCAG 1.1.1",
+    "origine": "scanner"
+  },
+  {
+    "axe": "accessibilite",
+    "titre": "Champs du formulaire de recherche (ville, filtre) sans étiquette",
+    "severite": "majeure",
+    "fichier": "views/index.ejs",
+    "lignes": "9",
+    "occurrences": [
+      {
+        "fichier": "views/index.ejs",
+        "ligne": 10
+      }
+    ],
+    "preuve": "    <input type=\"text\" name=\"ville\" value=\"<%= ville %>\" placeholder=\"Ville de départ\">\n    <select name=\"filtre\">",
+    "langage": "html",
+    "probleme": "Le champ ville n'a qu'un placeholder, qui disparaît dès la saisie (et n'est pas restitué de façon fiable par toutes les aides techniques) ; la liste déroulante n'a aucun nom accessible. Un utilisateur de lecteur d'écran entend « zone de saisie » et « liste déroulante » sans savoir à quoi elles servent, et les personnes avec troubles cognitifs perdent la consigne une fois le champ rempli.",
+    "correction": "Ajouter des labels visibles associés par for/id :\n<label for=\"ville\">Ville de départ</label>\n<input type=\"text\" id=\"ville\" name=\"ville\" value=\"<%= ville %>\" autocomplete=\"address-level2\">\n<label for=\"filtre\">Filtrer les trajets</label>\n<select id=\"filtre\" name=\"filtre\">…</select>\nOptionnellement, ajouter role=\"search\" sur le <form>.",
+    "reference": "RGAA 11.1 / WCAG 1.3.1, 3.3.2, 4.1.2",
+    "origine": "scanner"
+  },
+  {
+    "axe": "accessibilite",
+    "titre": "Échec de connexion signalé uniquement par une barre rouge vide, sans texte",
+    "severite": "critique",
+    "fichier": "views/index.ejs",
+    "lignes": "18-20",
+    "occurrences": [
+      {
+        "fichier": "public/css/style.css",
+        "ligne": 79
+      }
+    ],
+    "preuve": "  <% if (typeof erreur !== \"undefined\" && erreur) { %>\n    <p class=\"message-erreur\"></p>\n  <% } %>",
+    "langage": "html",
+    "probleme": "Quand l'identifiant ou le mot de passe est faux, la page affiche seulement un paragraphe vide stylé en barre rouge de 4px (.message-erreur { height: 4px; background: #e53935; }). L'erreur n'est transmise que par la couleur : les personnes aveugles n'en ont aucune connaissance, les daltoniens ne la distinguent pas, et personne ne sait quel champ corriger. De plus la barre est placée loin du formulaire de connexion. Sévérité relevée à « critique » par la relecture : l'information d'échec est totalement absente pour les utilisateurs de lecteur d'écran (contenu inaccessible à une catégorie d'utilisateurs).",
+    "correction": "Afficher un message texte explicite, annoncé et placé près du formulaire :\n<p class=\"message-erreur\" role=\"alert\" id=\"erreur-connexion\">Connexion impossible : e-mail ou mot de passe incorrect.</p>\nLier les champs au message (aria-describedby=\"erreur-connexion\" et aria-invalid=\"true\") et remplacer le style par un texte lisible :\n.message-erreur { color: #b71c1c; border-left: 4px solid #e53935; padding-left: .5rem; }",
+    "reference": "RGAA 11.10, 3.1 / WCAG 3.3.1, 1.4.1, 4.1.3",
+    "origine": "agent"
+  },
+  {
+    "axe": "accessibilite",
+    "titre": "Places libres ou prises indiquées uniquement par des pastilles de couleur vides, mises à jour sans annonce",
+    "severite": "critique",
+    "fichier": "views/trajet.ejs",
+    "lignes": "7-12",
+    "occurrences": [
+      {
+        "fichier": "public/css/style.css",
+        "ligne": 57
+      },
+      {
+        "fichier": "public/css/style.css",
+        "ligne": 61
+      },
+      {
+        "fichier": "public/js/carte.js",
+        "ligne": 12
+      }
+    ],
+    "preuve": "  <p>Places :</p>\n  <div class=\"places\" id=\"places\" data-trajet=\"<%= trajet.id %>\">\n    <% for (let i = 0; i < 4; i++) { %>\n      <span class=\"<%= i < trajet.places ? 'place libre' : 'place prise' %>\"></span>\n    <% } %>\n  </div>",
+    "langage": "html",
+    "probleme": "Le nombre de places disponibles n'est rendu que par des <span> vides colorés en vert (#4caf50) ou rouge (#e53935). Un lecteur d'écran n'annonce rien après « Places : », les personnes daltoniennes (rouge/vert, contraste entre les deux de 1,5:1) ne distinguent pas libre de pris, et la pastille verte n'a que 2,78:1 de contraste avec le fond blanc (seuil 3:1 pour les éléments graphiques). La mise à jour automatique toutes les 2 secondes (carte.js) change les couleurs sans aucune annonce. L'information clé pour décider de réserver est donc inaccessible. Sévérité relevée à « critique » par la relecture : l'information est totalement absente pour les utilisateurs de lecteur d'écran. Le même polling est signalé en Green IT pour son coût en requêtes ; ici l'impact porte sur l'absence d'annonce des mises à jour.",
+    "correction": "Donner l'information en texte et garder les pastilles comme simple illustration :\n<p id=\"places\" data-trajet=\"<%= trajet.id %>\" aria-live=\"polite\">Places disponibles : <span class=\"nb-places\"><%= trajet.places %></span> sur 4</p>\n<div class=\"places\" aria-hidden=\"true\">…pastilles…</div>\nDans carte.js, mettre à jour le texte .nb-places (n'annoncer que si la valeur change). Différencier les pastilles autrement que par la couleur (pastille pleine / contour vide, ou icône) et assombrir le vert (#2e7d32).",
+    "reference": "RGAA 3.1, 3.3, 7.5 / WCAG 1.4.1, 1.1.1, 1.4.11, 4.1.3",
+    "origine": "agent"
+  },
+  {
+    "axe": "accessibilite",
+    "titre": "Réservation impossible pour tous : « Réserver » appelle POST /api/reserver/:id, route absente du serveur, et l'échec est masqué par un rechargement",
+    "severite": "critique",
+    "fichier": "public/js/carte.js",
+    "lignes": "17-19",
+    "occurrences": [
+      {
+        "fichier": "views/trajet.ejs",
+        "ligne": 14
+      },
+      {
+        "fichier": "routes/trajets.js",
+        "ligne": 51
+      },
+      {
+        "fichier": "db.js",
+        "ligne": 10
+      }
+    ],
+    "preuve": "function reserver(id) {\n  fetch(\"/api/reserver/\" + id, { method: \"POST\" }).then(function () { location.reload(); });\n}",
+    "langage": "js",
+    "probleme": "Aucune route ne répond à POST /api/reserver/:id : routes/trajets.js ne déclare que GET /, GET /trajet/:id, POST /trajet/:id/commentaire et GET /api/places/:id, et routes/compte.js est monté sous /compte. Express répond 404, mais fetch() résout quand même sa promesse et la page est rechargée comme si de rien n'était ; la table reservations (db.js l. 10) n'est jamais alimentée. Le parcours principal du service (réserver une place) est donc impossible pour tous les utilisateurs, et l'échec n'est signalé à personne, ni visuellement ni aux technologies d'assistance. Signalé hors axe par deux auditeurs et confirmé par la relecture.",
+    "correction": "Créer la route côté serveur, par exemple dans routes/trajets.js :\nrouter.post(\"/trajet/:id/reservation\", function (req, res, next) {\n  if (!req.session.membre) return res.redirect(\"/\");\n  db.run(\"UPDATE trajets SET places = places - 1 WHERE id = ? AND places > 0\", [req.params.id], function (err) {\n    if (err) return next(err);\n    if (this.changes === 0) return res.redirect(\"/trajet/\" + req.params.id + \"?resa=complet\");\n    db.run(\"INSERT INTO reservations (trajet_id, passager_id) VALUES (?, ?)\", [req.params.id, req.session.membre.id], function (err2) {\n      if (err2) return next(err2);\n      res.redirect(\"/trajet/\" + req.params.id + \"?resa=ok\");\n    });\n  });\n});\nCôté client, vérifier la réponse au lieu de recharger aveuglément (if (!r.ok) afficher un message en role=\"alert\"), ou utiliser le formulaire proposé dans le constat sur le lien « Réserver ». Afficher le résultat dans un message role=\"status\" / role=\"alert\".",
+    "reference": "WCAG 3.3.1, 4.1.3 / RGAA 7.5, 11.10 — anomalie fonctionnelle bloquante (hors axe, retenue à titre exceptionnel)",
+    "origine": "agent"
+  },
+  {
+    "axe": "accessibilite",
+    "titre": "Action « Réserver » codée comme un lien href=\"#\" au lieu d'un bouton, sans retour de confirmation",
+    "severite": "mineure",
+    "fichier": "views/trajet.ejs",
+    "lignes": "14",
+    "occurrences": [
+      {
+        "fichier": "public/js/carte.js",
+        "ligne": 18
+      }
+    ],
+    "preuve": "  <a href=\"#\" class=\"bouton\" onclick=\"reserver(<%= trajet.id %>); return false;\">Réserver</a>",
+    "langage": "html",
+    "probleme": "Un lien est utilisé pour déclencher une action : il est annoncé « lien » (laissant croire à une navigation), ne s'active pas avec la touche Espace comme un bouton, et sans JavaScript il ne fait rien. Après le clic, la page est rechargée sans message de statut : un utilisateur de lecteur d'écran n'a aucun retour sur le résultat. La route appelée n'existe pas côté serveur : voir le constat critique dédié sur la réservation impossible.",
+    "correction": "Une fois la route de réservation créée (voir constat dédié), utiliser un vrai bouton dans un formulaire, fonctionnel sans JavaScript :\n<form method=\"post\" action=\"/trajet/<%= trajet.id %>/reservation\">\n  <button type=\"submit\" class=\"bouton\">Réserver une place</button>\n</form>\nPuis, après redirection, afficher <p role=\"status\">Votre place est réservée.</p> (ou le message d'erreur en role=\"alert\").",
+    "reference": "RGAA 7.1, 7.5 / WCAG 4.1.2, 4.1.3",
+    "origine": "agent"
+  },
+  {
+    "axe": "accessibilite",
+    "titre": "Carte OpenStreetMap intégrée dans un iframe sans attribut title",
+    "severite": "mineure",
+    "fichier": "views/trajet.ejs",
+    "lignes": "16",
+    "occurrences": [],
+    "preuve": "  <iframe src=\"https://www.openstreetmap.org/export/embed.html?bbox=-1.66,48.10,-1.62,48.13\" width=\"100%\" height=\"300\"></iframe>",
+    "langage": "html",
+    "probleme": "Le cadre n'a pas de titre : un lecteur d'écran annonce « cadre » sans indiquer son contenu, et l'utilisateur doit y entrer pour comprendre qu'il s'agit d'une carte, puis réussir à en ressortir au clavier.",
+    "correction": "<iframe title=\"Carte du secteur du campus de Beaulieu (OpenStreetMap)\" src=\"https://www.openstreetmap.org/export/embed.html?bbox=-1.66,48.10,-1.62,48.13\" width=\"100%\" height=\"300\"></iframe>\nIdéalement, donner aussi le lieu de départ et d'arrivée en texte (déjà présent dans le h1) et un lien « Ouvrir la carte dans OpenStreetMap ».",
+    "reference": "RGAA 2.1 / WCAG 4.1.2",
+    "origine": "agent"
+  },
+  {
+    "axe": "accessibilite",
+    "titre": "Hiérarchie de titres sautée sur l'accueil : h1 puis h3 pour chaque trajet",
+    "severite": "mineure",
+    "fichier": "views/index.ejs",
+    "lignes": "27",
+    "occurrences": [],
+    "preuve": "          <h3><%= t.depart %> → <%= t.arrivee %></h3>",
+    "langage": "html",
+    "probleme": "Après le h1 « Partagez la route jusqu'au campus » (ligne 5), les trajets sont titrés en h3 sans h2 parent ; le h2 « Se connecter » n'arrive qu'ensuite. La structure restituée par la liste des titres d'un lecteur d'écran est incohérente et la liste des résultats n'a pas de titre de section.",
+    "correction": "Ajouter un titre de section avant la liste et descendre d'un seul niveau :\n<h2>Trajets disponibles</h2>\n<ul class=\"trajets\">…\n  <h3><%= t.depart %> → <%= t.arrivee %></h3>",
+    "reference": "RGAA 9.1 / WCAG 1.3.1",
+    "origine": "scanner"
+  },
+  {
+    "axe": "accessibilite",
+    "titre": "Liens « Voir » répétés pour chaque trajet, non compréhensibles hors contexte",
+    "severite": "mineure",
+    "fichier": "views/index.ejs",
+    "lignes": "29",
+    "occurrences": [],
+    "preuve": "          <a href=\"/trajet/<%= t.id %>\">Voir</a>",
+    "langage": "html",
+    "probleme": "Chaque trajet de la liste génère un lien « Voir » identique. Dans la liste des liens d'un lecteur d'écran, l'utilisateur obtient une suite de « Voir, Voir, Voir » sans savoir quel trajet chacun ouvre.",
+    "correction": "Rendre l'intitulé explicite, en texte visible ou complété par du texte masqué :\n<a href=\"/trajet/<%= t.id %>\">Voir le trajet <%= t.depart %> → <%= t.arrivee %></a>\nou <a href=\"/trajet/<%= t.id %>\">Voir<span class=\"sr-only\"> le trajet <%= t.depart %> → <%= t.arrivee %></span></a>",
+    "reference": "RGAA 6.1 / WCAG 2.4.4",
+    "origine": "agent"
+  },
+  {
+    "axe": "accessibilite",
+    "titre": "Titre de page <title> identique sur toutes les pages, y compris la fiche trajet",
+    "severite": "mineure",
+    "fichier": "views/partials/entete.ejs",
+    "lignes": "6",
+    "occurrences": [
+      {
+        "fichier": "views/trajet.ejs",
+        "ligne": 1
+      }
+    ],
+    "preuve": "  <title>Covoit'Campus</title>",
+    "langage": "html",
+    "probleme": "Le titre est figé dans le gabarit commun : l'accueil et chaque fiche trajet portent le même titre « Covoit'Campus ». Les utilisateurs de lecteur d'écran (premier élément annoncé au chargement) et ceux qui ont plusieurs onglets ouverts ne peuvent pas identifier la page ni le trajet consulté.",
+    "correction": "Passer le titre en variable du gabarit :\n<title><%= typeof titre !== \"undefined\" ? titre + \" – \" : \"\" %>Covoit'Campus</title>\net, dans la route, res.render(\"trajet\", { titre: \"Trajet \" + trajet.depart + \" → \" + trajet.arrivee, … }).",
+    "reference": "RGAA 8.6 / WCAG 2.4.2",
+    "origine": "agent"
+  }
+]

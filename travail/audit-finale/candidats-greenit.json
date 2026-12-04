@@ -1,0 +1,122 @@
+[
+  {
+    "axe": "greenit",
+    "regle": "image-lourde",
+    "fichier": "public/img/campus.png",
+    "ligne": null,
+    "extrait": "3.3 Mo",
+    "severite_suggeree": "majeure",
+    "detail": "BP CNUMR « optimiser les images » : redimensionner et compresser (WebP/AVIF), viser < 100-200 Ko.",
+    "id": "C027"
+  },
+  {
+    "axe": "greenit",
+    "regle": "image-lourde",
+    "fichier": "public/img/avatars/membre-1.png",
+    "ligne": null,
+    "extrait": "1.1 Mo",
+    "severite_suggeree": "majeure",
+    "detail": "BP CNUMR « optimiser les images » : redimensionner et compresser (WebP/AVIF), viser < 100-200 Ko.",
+    "id": "C028"
+  },
+  {
+    "axe": "greenit",
+    "regle": "image-lourde",
+    "fichier": "public/img/avatars/membre-2.png",
+    "ligne": null,
+    "extrait": "1.2 Mo",
+    "severite_suggeree": "majeure",
+    "detail": "BP CNUMR « optimiser les images » : redimensionner et compresser (WebP/AVIF), viser < 100-200 Ko.",
+    "id": "C029"
+  },
+  {
+    "axe": "greenit",
+    "regle": "image-lourde",
+    "fichier": "public/img/avatars/membre-3.png",
+    "ligne": null,
+    "extrait": "840 Ko",
+    "severite_suggeree": "majeure",
+    "detail": "BP CNUMR « optimiser les images » : redimensionner et compresser (WebP/AVIF), viser < 100-200 Ko.",
+    "id": "C030"
+  },
+  {
+    "axe": "greenit",
+    "regle": "polling-reseau",
+    "fichier": "public/js/carte.js",
+    "ligne": 7,
+    "extrait": "setInterval(function () {",
+    "severite_suggeree": "majeure",
+    "detail": "Interrogation réseau périodique (setInterval + requête) : préférer un rafraîchissement à la demande, SSE/WebSocket ou un intervalle long avec cache.",
+    "id": "C031"
+  },
+  {
+    "axe": "greenit",
+    "regle": "select-etoile",
+    "fichier": "routes/compte.js",
+    "ligne": 12,
+    "extrait": "db.get(\"SELECT * FROM membres WHERE email = ? AND mot_de_passe = ?\", [req.body.email, hacher(req.body.mdp)],",
+    "severite_suggeree": "mineure",
+    "detail": "SELECT * : ne sélectionner que les colonnes utiles (et paginer avec LIMIT).",
+    "id": "C032"
+  },
+  {
+    "axe": "greenit",
+    "regle": "select-etoile",
+    "fichier": "routes/trajets.js",
+    "ligne": 38,
+    "extrait": "db.all(\"SELECT * FROM commentaires WHERE trajet_id = ?\", [trajet.id], function (err2, commentaires) {",
+    "severite_suggeree": "mineure",
+    "detail": "SELECT * : ne sélectionner que les colonnes utiles (et paginer avec LIMIT).",
+    "id": "C033"
+  },
+  {
+    "axe": "greenit",
+    "regle": "ressources-tierces",
+    "fichier": "views/partials/entete.ejs",
+    "ligne": null,
+    "extrait": "cdnjs.cloudflare.com, unpkg.com",
+    "severite_suggeree": "mineure",
+    "detail": "RGESN 6.x : scripts/feuilles chargés depuis des domaines tiers (requêtes DNS/TLS supplémentaires, pas de contrôle du poids).",
+    "id": "C034"
+  },
+  {
+    "axe": "greenit",
+    "regle": "dependance-obese",
+    "fichier": "package.json",
+    "ligne": 15,
+    "extrait": "\"moment\": \"2.29.3\" (1 usage(s) repéré(s))",
+    "severite_suggeree": "majeure",
+    "detail": "≈ 290 Ko avec les locales ; Intl.DateTimeFormat ou date-fns/dayjs suffisent (BP CNUMR « préférer les librairies légères »).",
+    "id": "C035"
+  },
+  {
+    "axe": "greenit",
+    "regle": "dependance-obese",
+    "fichier": "package.json",
+    "ligne": 10,
+    "extrait": "\"axios\": \"0.27.2\" (1 usage(s) repéré(s))",
+    "severite_suggeree": "majeure",
+    "detail": "fetch natif disponible dans les navigateurs et Node ≥ 18.",
+    "id": "C036"
+  },
+  {
+    "axe": "greenit",
+    "regle": "compression-absente",
+    "fichier": "package.json",
+    "ligne": null,
+    "extrait": "pas de middleware compression",
+    "severite_suggeree": "mineure",
+    "detail": "Réponses HTTP non compressées : ajouter compression (ou la déléguer au reverse proxy).",
+    "id": "C037"
+  },
+  {
+    "axe": "greenit",
+    "regle": "formats-images",
+    "fichier": "(assets)",
+    "ligne": null,
+    "extrait": "4 images PNG/JPEG/GIF, 6.3 Mo au total",
+    "severite_suggeree": "mineure",
+    "detail": "Convertir en WebP/AVIF : -25 à -50 % de poids à qualité égale.",
+    "id": "C038"
+  }
+]

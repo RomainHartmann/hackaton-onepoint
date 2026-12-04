@@ -1,0 +1,156 @@
+[
+  {
+    "axe": "accessibilite",
+    "titre": "Réservation impossible pour tous : « Réserver » redirige vers connexion.html, page absente de public/ (erreur 404)",
+    "severite": "critique",
+    "fichier": "public/js/app.js",
+    "lignes": "40-43",
+    "occurrences": [
+      {
+        "fichier": "src/server.js",
+        "ligne": 29
+      },
+      {
+        "fichier": "src/routes/auth.js",
+        "ligne": 11
+      }
+    ],
+    "preuve": "  const jeton = sessionStorage.getItem(\"jeton\");\n  if (!jeton) {\n    window.location.href = \"connexion.html?retour=\" + encodeURIComponent(\"#creneaux\");\n    return;",
+    "langage": "javascript",
+    "probleme": "public/ ne contient que index.html et mentions.html : connexion.html n'existe pas. Le serveur ne sert que public/ en statique (src/server.js l. 29) et n'a aucune route pour cette page, donc la redirection aboutit à une erreur 404. Aucun code de public/ n'appelle POST /api/auth/connexion (src/routes/auth.js l. 11) ni n'écrit la clé « jeton » dans sessionStorage (aucun setItem dans le dépôt) : le jeton est donc toujours absent, et chaque clic sur « Réserver » envoie sur une page d'erreur. La fonction principale de la section « Réserver un créneau de nage » est impossible pour tout le monde, à la souris, au clavier ou au lecteur d'écran. De plus, le bouton annonce « Réserver le créneau… » mais quitte la page sans prévenir (changement de contexte inattendu). Signalé hors axe par deux auditeurs, confirmé à la relecture.",
+    "correction": "Créer public/connexion.html avec un formulaire accessible : <label for=\"email\">Adresse e-mail</label><input id=\"email\" type=\"email\" autocomplete=\"email\" required>, <label for=\"mdp\">Mot de passe</label><input id=\"mdp\" type=\"password\" autocomplete=\"current-password\" required>, un <p role=\"alert\" id=\"erreur-connexion\"></p> relié aux champs par aria-describedby. À l'envoi, appeler POST /api/auth/connexion, stocker le jeton reçu puis revenir sur index.html#creneaux en n'acceptant comme « retour » qu'une ancre interne. Autre option : intégrer ce formulaire directement dans la section #creneaux, sans changement de page. Tant que la connexion est requise, l'indiquer dans l'intitulé du bouton (« Réserver (connexion requise) »).",
+    "reference": "WCAG 2.2 exigence de conformité 5.2.3 (processus complets) / WCAG 3.2.2 ; RGAA 11.1 et 11.10 pour le formulaire de connexion à créer",
+    "origine": "agent"
+  },
+  {
+    "axe": "accessibilite",
+    "titre": "Plan d'accès (plan.svg) sans attribut alt dans la section « Accès »",
+    "severite": "majeure",
+    "fichier": "public/index.html",
+    "lignes": "68",
+    "occurrences": [],
+    "preuve": "      <img src=\"img/plan.svg\" width=\"480\" height=\"300\">",
+    "langage": "html",
+    "probleme": "L'image n'a pas d'attribut alt : un lecteur d'écran annonce « image » ou le nom de fichier « plan.svg ». Or le plan est informatif : il montre la position de l'arrêt « Piscine » (lignes 21 et 64) par rapport à l'entrée de la piscine, de l'autre côté du carrefour. Le texte de la ligne 67 donne l'adresse et l'arrêt mais pas cette position relative. Les personnes aveugles perdent cette information.",
+    "correction": "Donner une alternative qui décrit le contenu utile du plan, par exemple : <img src=\"img/plan.svg\" width=\"480\" height=\"300\" alt=\"Plan d'accès : l'arrêt de bus Piscine (lignes 21 et 64) est à l'angle sud-ouest du carrefour ; la piscine est de l'autre côté, à l'angle nord-est.\">. On peut aussi compléter le paragraphe de la ligne 67 avec cet itinéraire et garder alt=\"\" sur le plan si le texte suffit.",
+    "reference": "RGAA 1.1 et 1.3 / WCAG 1.1.1",
+    "origine": "scanner"
+  },
+  {
+    "axe": "accessibilite",
+    "titre": "Focus perdu après une réservation : la liste des créneaux est reconstruite et le bouton focalisé est supprimé",
+    "severite": "majeure",
+    "fichier": "public/js/app.js",
+    "lignes": "20-23",
+    "occurrences": [
+      {
+        "fichier": "public/js/app.js",
+        "ligne": 52
+      }
+    ],
+    "preuve": "  const liste = document.getElementById(\"liste-creneaux\");\n  const reponse = await fetch(API + \"?tri=\" + encodeURIComponent(tri));\n  const creneaux = await reponse.json();\n  liste.innerHTML = \"\";",
+    "langage": "javascript",
+    "probleme": "Après un clic sur « Réserver », reserver() appelle chargerCreneaux() (ligne 52), qui vide la liste avec innerHTML = \"\" puis recrée tous les boutons. Le bouton qui avait le focus disparaît du DOM : le focus revient au début du document (body). Un utilisateur clavier doit repasser par toute la page pour revenir aux créneaux. Un utilisateur de lecteur d'écran perd sa position sans savoir où il se trouve. Ce défaut apparaîtra dès que la connexion sera rétablie : aujourd'hui, le parcours s'arrête avant l'appel à l'API (voir le constat sur la page connexion.html absente).",
+    "correction": "Garder le focus à un endroit prévisible après la mise à jour. Par exemple, mémoriser l'identifiant du créneau réservé, puis après la reconstruction remettre le focus sur le bouton correspondant (data-id) ou sur le message de résultat : const cible = liste.querySelector('[data-id=\"' + id + '\"]'); (cible || document.getElementById('resultat-reservation')).focus(); Le message doit alors porter tabindex=\"-1\". Autre option : mettre à jour seulement le nombre de places du créneau au lieu de reconstruire toute la liste.",
+    "reference": "RGAA 7.1 et 12.8 / WCAG 2.4.3, 4.1.2",
+    "origine": "agent"
+  },
+  {
+    "axe": "accessibilite",
+    "titre": "Résultat de la réservation affiché dans la zone « Affluence », loin du bouton et effacé au rafraîchissement suivant",
+    "severite": "majeure",
+    "fichier": "public/js/app.js",
+    "lignes": "50-51",
+    "occurrences": [
+      {
+        "fichier": "public/index.html",
+        "ligne": 47
+      },
+      {
+        "fichier": "public/js/app.js",
+        "ligne": 58
+      }
+    ],
+    "preuve": "  document.getElementById(\"texte-affluence\").textContent =\n    reponse.ok ? \"Créneau réservé.\" : \"Ce créneau n'est plus disponible.\";",
+    "langage": "javascript",
+    "probleme": "Le message « Créneau réservé. » ou « Ce créneau n'est plus disponible. » est écrit dans le paragraphe #texte-affluence, sous le titre « Affluence en ce moment ». Il remplace le nombre de nageurs. 1) Une personne qui utilise une loupe d'écran ou un zoom fort ne voit pas le message : il s'affiche dans une autre section, hors de la zone où elle a cliqué. 2) setInterval(chargerAffluence, 60000) (ligne 58) l'écrase au plus tard une minute après. Une personne de lecteur d'écran qui a manqué l'annonce polite, souvent coupée par la perte de focus décrite dans un autre constat, ne retrouve plus le résultat. 3) Toute réponse non OK (session expirée, erreur serveur) est présentée comme « plus disponible ». Une erreur réseau ne produit aucun message, car le fetch n'est pas dans un try/catch. Ce défaut apparaîtra dès que la connexion sera rétablie : aujourd'hui, le parcours s'arrête avant l'appel à l'API (voir le constat sur la page connexion.html absente).",
+    "correction": "Ajouter une zone de statut propre à la réservation, dans la section #creneaux, juste avant la liste : <p id=\"resultat-reservation\" role=\"status\" tabindex=\"-1\"></p>. Y écrire le résultat en nommant le créneau (« Créneau du lundi 07:00, grand bassin, réservé. »), sans jamais l'écraser par l'affluence. Distinguer les cas 401, 409 et autres. Entourer le fetch d'un try/catch avec un message d'erreur explicite.",
+    "reference": "RGAA 7.5 / WCAG 4.1.3, 3.3.1",
+    "origine": "agent"
+  },
+  {
+    "axe": "accessibilite",
+    "titre": "Indicateur de focus ambre (#f2a900) à 2,01:1 sur fond blanc",
+    "severite": "majeure",
+    "fichier": "public/css/style.css",
+    "lignes": "19-22",
+    "occurrences": [],
+    "preuve": ":focus-visible {\n  outline: 3px solid #f2a900;\n  outline-offset: 2px;\n}",
+    "langage": "css",
+    "probleme": "Le contour de focus #f2a900 a un contraste de 2,01:1 avec le fond blanc (#ffffff) du contenu principal. Il est sous le seuil de 3:1 exigé pour les composants d'interface. Les éléments concernés sont le lien d'évitement, le menu de tri, les boutons « Réserver », le lien du bus 21 et le lien « Mentions légales ». Les personnes malvoyantes qui naviguent au clavier distinguent mal l'élément actif. Dans l'en-tête bleu (#0b4f7c), le même contour atteint 4,31:1 et reste conforme.",
+    "correction": "Choisir une couleur qui atteint au moins 3:1 sur blanc et sur le bleu, ou doubler le contour. Par exemple : :focus-visible { outline: 3px solid #1c1c1c; outline-offset: 2px; box-shadow: 0 0 0 5px #f2a900; }. Autre option : garder l'ambre dans l'en-tête (.entete :focus-visible { outline-color: #f2a900; }) et utiliser #0b4f7c (8,66:1) ou #1c1c1c ailleurs.",
+    "reference": "RGAA 3.3 et 10.7 / WCAG 1.4.11, 2.4.7",
+    "origine": "agent"
+  },
+  {
+    "axe": "accessibilite",
+    "titre": "Zone d'affluence aria-live mise à jour automatiquement chaque minute, sans moyen de mettre en pause",
+    "severite": "mineure",
+    "fichier": "public/js/app.js",
+    "lignes": "58",
+    "occurrences": [
+      {
+        "fichier": "public/index.html",
+        "ligne": 47
+      }
+    ],
+    "preuve": "setInterval(chargerAffluence, 60 * 1000);",
+    "langage": "javascript",
+    "probleme": "#texte-affluence porte aria-live=\"polite\" et son textContent est réécrit toutes les 60 secondes, même si la valeur ne change pas. Selon le couple navigateur et lecteur d'écran, « N nageurs sur 180 places » est réannoncé toutes les minutes, pendant que l'utilisateur lit les horaires ou parcourt les créneaux. Aucune commande ne permet d'arrêter cette mise à jour automatique.",
+    "correction": "Ne réécrire le texte que si la valeur a changé : if (el.textContent !== nouveau) el.textContent = nouveau;. Ajouter un bouton « Mettre en pause l'actualisation » (aria-pressed) qui arrête le setInterval. On peut aussi retirer aria-live de l'affluence et réserver les annonces aux actions de l'utilisateur.",
+    "reference": "RGAA 13.8 / WCAG 2.2.2, 4.1.3",
+    "origine": "agent"
+  },
+  {
+    "axe": "accessibilite",
+    "titre": "Liste des créneaux générée sans état de chargement, d'erreur ou de liste vide, et tri non annoncé",
+    "severite": "mineure",
+    "fichier": "public/js/app.js",
+    "lignes": "55",
+    "occurrences": [
+      {
+        "fichier": "public/index.html",
+        "ligne": 61
+      },
+      {
+        "fichier": "public/js/app.js",
+        "ligne": 23
+      }
+    ],
+    "preuve": "document.getElementById(\"tri\").addEventListener(\"change\", chargerCreneaux);",
+    "langage": "javascript",
+    "probleme": "Le <ul id=\"liste-creneaux\"> est vide au chargement et chargerCreneaux() n'a pas de try/catch. Si l'API échoue ou ne renvoie aucun créneau, la section « Réserver un créneau de nage » reste vide, sans aucun message. Après un changement de tri, la liste est reconstruite sans aucune annonce. Une personne de lecteur d'écran ne sait pas si la liste est en cours de chargement, vide, en erreur ou déjà triée.",
+    "correction": "Ajouter une zone de statut <p id=\"statut-creneaux\" role=\"status\"></p> au-dessus de la liste. Y écrire « Chargement des créneaux… », puis « 12 créneaux, triés par date », « Aucun créneau disponible » ou « Impossible de charger les créneaux, réessayez ». Entourer le fetch d'un try/catch.",
+    "reference": "RGAA 7.5 / WCAG 4.1.3",
+    "origine": "agent"
+  },
+  {
+    "axe": "accessibilite",
+    "titre": "Jauge d'affluence en <progress> avec max fixe à 180 et valeur 0 en cas d'erreur",
+    "severite": "mineure",
+    "fichier": "public/index.html",
+    "lignes": "48",
+    "occurrences": [
+      {
+        "fichier": "public/js/app.js",
+        "ligne": 12
+      }
+    ],
+    "preuve": "      <progress id=\"jauge-affluence\" max=\"180\" value=\"0\" aria-labelledby=\"titre-affluence\"></progress>",
+    "langage": "html",
+    "probleme": "<progress> est exposé comme une « barre de progression » d'une tâche. Ici c'est une mesure de remplissage, et le lecteur d'écran annonce un pourcentage sans unité. max=\"180\" est écrit en dur alors que la capacité vient de l'API (capacite) : si elle diffère, le pourcentage restitué ne correspond pas au texte. Au chargement et en cas d'erreur, la valeur reste à 0. La jauge annonce alors « 0 % » et paraît vide, alors que le texte dit « Affluence indisponible ».",
+    "correction": "Utiliser <meter id=\"jauge-affluence\" min=\"0\" max=\"180\" value=\"0\" aria-labelledby=\"titre-affluence\" aria-describedby=\"texte-affluence\"></meter>. Dans le JS, régler jauge.max = capacite avant jauge.value = presents. En cas d'erreur ou pendant le chargement, masquer la jauge (hidden).",
+    "reference": "RGAA 7.1 / WCAG 1.3.1, 4.1.2",
+    "origine": "agent"
+  }
+]

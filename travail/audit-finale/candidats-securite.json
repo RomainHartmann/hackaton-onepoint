@@ -1,0 +1,172 @@
+[
+  {
+    "axe": "securite",
+    "regle": "env-commite",
+    "fichier": ".env",
+    "ligne": null,
+    "extrait": ".env",
+    "severite_suggeree": "critique",
+    "detail": "A05/A07 : fichier d'environnement commité dans le dépôt.",
+    "id": "C010"
+  },
+  {
+    "axe": "securite",
+    "regle": "dependance-vulnerable",
+    "fichier": "package.json",
+    "ligne": 10,
+    "extrait": "\"axios\": \"0.27.2\"",
+    "severite_suggeree": "majeure",
+    "detail": "A06 Composants vulnérables : axios 0.27.2 — CSRF / SSRF (CVE-2023-45857). Version saine ≥ 1.6.0.",
+    "id": "C011"
+  },
+  {
+    "axe": "securite",
+    "regle": "dependance-vulnerable",
+    "fichier": "package.json",
+    "ligne": 12,
+    "extrait": "\"ejs\": \"3.1.6\"",
+    "severite_suggeree": "majeure",
+    "detail": "A06 Composants vulnérables : ejs 3.1.6 — injection de template / RCE (CVE-2022-29078, CVE-2024-33883). Version saine ≥ 3.1.10.",
+    "id": "C012"
+  },
+  {
+    "axe": "securite",
+    "regle": "dependance-vulnerable",
+    "fichier": "package.json",
+    "ligne": 13,
+    "extrait": "\"express\": \"4.17.1\"",
+    "severite_suggeree": "majeure",
+    "detail": "A06 Composants vulnérables : express 4.17.1 — open redirect (CVE-2024-29041). Version saine ≥ 4.19.2.",
+    "id": "C013"
+  },
+  {
+    "axe": "securite",
+    "regle": "dependance-vulnerable",
+    "fichier": "package.json",
+    "ligne": 15,
+    "extrait": "\"moment\": \"2.29.3\"",
+    "severite_suggeree": "majeure",
+    "detail": "A06 Composants vulnérables : moment 2.29.3 — ReDoS / path traversal (CVE-2022-31129, CVE-2022-24785) — et abandonné. Version saine ≥ 2.29.4.",
+    "id": "C014"
+  },
+  {
+    "axe": "securite",
+    "regle": "dependance-vulnerable",
+    "fichier": "package.json",
+    "ligne": 16,
+    "extrait": "\"sqlite3\": \"5.0.2\"",
+    "severite_suggeree": "majeure",
+    "detail": "A06 Composants vulnérables : sqlite3 5.0.2 — exécution de code via binding (CVE-2022-43441). Version saine ≥ 5.1.5.",
+    "id": "C015"
+  },
+  {
+    "axe": "securite",
+    "regle": "cookie-non-securise",
+    "fichier": "server.js",
+    "ligne": 17,
+    "extrait": "cookie: { secure: false, httpOnly: false },",
+    "severite_suggeree": "majeure",
+    "detail": "A05/A07 : cookie de session sans HttpOnly/Secure.",
+    "id": "C016"
+  },
+  {
+    "axe": "securite",
+    "regle": "cookie-non-securise",
+    "fichier": "server.js",
+    "ligne": 17,
+    "extrait": "cookie: { secure: false, httpOnly: false },",
+    "severite_suggeree": "majeure",
+    "detail": "A05/A07 : cookie de session sans HttpOnly/Secure.",
+    "id": "C017"
+  },
+  {
+    "axe": "securite",
+    "regle": "hash-faible",
+    "fichier": "routes/compte.js",
+    "ligne": 8,
+    "extrait": "return crypto.createHash(\"sha1\").update(mdp).digest(\"hex\");",
+    "severite_suggeree": "majeure",
+    "detail": "A02 : algorithme de hachage faible (MD5/SHA-1), inadapté aux mots de passe.",
+    "id": "C018"
+  },
+  {
+    "axe": "securite",
+    "regle": "eval",
+    "fichier": "routes/trajets.js",
+    "ligne": 23,
+    "extrait": "liste = lignes.filter(function (trajet) { return eval(req.query.filtre); });",
+    "severite_suggeree": "majeure",
+    "detail": "A03 Injection : exécution de code dynamique (eval / new Function).",
+    "id": "C019"
+  },
+  {
+    "axe": "securite",
+    "regle": "redirection-ouverte",
+    "fichier": "routes/trajets.js",
+    "ligne": 47,
+    "extrait": "res.redirect(\"/trajet/\" + req.params.id);",
+    "severite_suggeree": "majeure",
+    "detail": "A01 : redirection vers une URL fournie par l'utilisateur.",
+    "id": "C020"
+  },
+  {
+    "axe": "securite",
+    "regle": "xss-template",
+    "fichier": "views/index.ejs",
+    "ligne": 1,
+    "extrait": "<%- include(\"partials/entete\") %>",
+    "severite_suggeree": "majeure",
+    "detail": "A03 XSS : sortie EJS non échappée (<%- %>) ; utiliser <%= %>.",
+    "id": "C021"
+  },
+  {
+    "axe": "securite",
+    "regle": "xss-template",
+    "fichier": "views/index.ejs",
+    "ligne": 44,
+    "extrait": "<%- include(\"partials/pied\") %>",
+    "severite_suggeree": "majeure",
+    "detail": "A03 XSS : sortie EJS non échappée (<%- %>) ; utiliser <%= %>.",
+    "id": "C022"
+  },
+  {
+    "axe": "securite",
+    "regle": "xss-template",
+    "fichier": "views/trajet.ejs",
+    "ligne": 1,
+    "extrait": "<%- include(\"partials/entete\") %>",
+    "severite_suggeree": "majeure",
+    "detail": "A03 XSS : sortie EJS non échappée (<%- %>) ; utiliser <%= %>.",
+    "id": "C023"
+  },
+  {
+    "axe": "securite",
+    "regle": "xss-template",
+    "fichier": "views/trajet.ejs",
+    "ligne": 22,
+    "extrait": "<p><%- c.texte %></p>",
+    "severite_suggeree": "majeure",
+    "detail": "A03 XSS : sortie EJS non échappée (<%- %>) ; utiliser <%= %>.",
+    "id": "C024"
+  },
+  {
+    "axe": "securite",
+    "regle": "xss-template",
+    "fichier": "views/trajet.ejs",
+    "ligne": 34,
+    "extrait": "<%- include(\"partials/pied\") %>",
+    "severite_suggeree": "majeure",
+    "detail": "A03 XSS : sortie EJS non échappée (<%- %>) ; utiliser <%= %>.",
+    "id": "C025"
+  },
+  {
+    "axe": "securite",
+    "regle": "entetes-http-absents",
+    "fichier": "(serveur Express)",
+    "ligne": null,
+    "extrait": "helmet absent",
+    "severite_suggeree": "mineure",
+    "detail": "A05 : aucun middleware d'en-têtes de sécurité (helmet ou équivalent).",
+    "id": "C026"
+  }
+]

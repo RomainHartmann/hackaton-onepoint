@@ -25,10 +25,17 @@ The system is a harness-driven multi-agent pipeline:
 
 - AI: Claude API (Anthropic) — models `claude-sonnet-5-5` / `claude-opus-5-5` via `@anthropic-ai/sdk` or `anthropic` Python SDK
 - Harness/orchestration: Claude Code (Claude Code SDK or subprocess)
-- Language/framework: TBD during the day
+- Language/framework: Python 3 (scanners déterministes, `tools/`) + agents Claude Code (`.claude/agents/`, orchestrés par `/audit`)
 
 ## Rules
 
 - Push only to this GitHub repo
 - No presentation — the report output IS the deliverable
 - Keep commits clean and meaningful
+
+## Workflow d'audit (implémenté)
+
+- Pour auditer un dépôt : `/audit <chemin-du-depot>` (voir `.claude/commands/audit.md` et `README.md`).
+- Les dépôts à auditer se clonent dans `depots/` (ignoré par git).
+- Fichiers intermédiaires : `travail/<nom>/` ; rapports finaux : `rapports/<nom>.md`.
+- Ne jamais modifier le code des dépôts audités ni lancer leurs scripts (`npm install`, `node`…).

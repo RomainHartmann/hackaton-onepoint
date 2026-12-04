@@ -1,0 +1,50 @@
+[
+  {
+    "regle": "cookie-non-securise",
+    "fichier": "server.js",
+    "ligne": 17,
+    "raison": "Doublon du candidat C016 (même ligne, même problème) : fusionné dans le constat sur le cookie de session."
+  },
+  {
+    "regle": "redirection-ouverte",
+    "fichier": "routes/trajets.js",
+    "ligne": 47,
+    "raison": "Pas de redirection ouverte : la cible est toujours le chemin relatif \"/trajet/\" + req.params.id ; un paramètre de route ne contient pas de « / » brut et même décodé (%2F) l'URL reste sous /trajet/ sur la même origine ; res.redirect encode CR/LF."
+  },
+  {
+    "regle": "xss-template",
+    "fichier": "views/index.ejs",
+    "ligne": 1,
+    "raison": "<%- include(\"partials/entete\") %> est l'usage normal d'EJS pour inclure un partiel (HTML de confiance, nom de fichier constant) ; aucune donnée utilisateur."
+  },
+  {
+    "regle": "xss-template",
+    "fichier": "views/index.ejs",
+    "ligne": 44,
+    "raison": "<%- include(\"partials/pied\") %> : inclusion de partiel à nom constant, aucune donnée utilisateur."
+  },
+  {
+    "regle": "xss-template",
+    "fichier": "views/trajet.ejs",
+    "ligne": 1,
+    "raison": "<%- include(\"partials/entete\") %> : inclusion de partiel à nom constant, aucune donnée utilisateur."
+  },
+  {
+    "regle": "xss-template",
+    "fichier": "views/trajet.ejs",
+    "ligne": 34,
+    "raison": "<%- include(\"partials/pied\") %> : inclusion de partiel à nom constant, aucune donnée utilisateur."
+  },
+  {
+    "regle": "dependance-vulnerable (CVE-2022-24785, moment)",
+    "fichier": "package.json",
+    "ligne": 15,
+    "raison": "Écart partiel du candidat C014 : la traversée de chemin CVE-2022-24785 est corrigée depuis moment 2.29.2, donc 2.29.3 n'est pas concernée. Le candidat reste confirmé pour CVE-2022-31129 (ReDoS, < 2.29.4) dans le constat sur les dépendances."
+  },
+  {
+    "regle": "ssrf (vérification agent A10)",
+    "fichier": "routes/trajets.js",
+    "ligne": 9,
+    "raison": "Pas de SSRF : l'URL appelée vient de process.env.GEOCODAGE_URL, seule l'adresse (trajet.depart, lue en base) est passée en paramètre de requête q. Le risque réel de cet appel (quota, arrêt du processus) est traité en A04."
+  }
+]

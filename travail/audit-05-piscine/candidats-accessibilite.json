@@ -1,0 +1,12 @@
+[
+  {
+    "axe": "accessibilite",
+    "regle": "img-sans-alt",
+    "fichier": "public/index.html",
+    "ligne": 68,
+    "extrait": "<img src=\"img/plan.svg\" width=\"480\" height=\"300\">",
+    "severite_suggeree": "majeure",
+    "detail": "RGAA 1.1 / WCAG 1.1.1 : toute image porteuse d'information a une alternative textuelle.",
+    "id": "C001"
+  }
+]

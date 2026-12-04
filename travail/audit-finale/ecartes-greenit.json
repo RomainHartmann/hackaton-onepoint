@@ -1,0 +1,20 @@
+[
+  {
+    "regle": "css-non-minifie",
+    "fichier": "public/css/style.css",
+    "ligne": null,
+    "raison": "Vérifié par l'agent (hors candidats du scanner) : 1 134 octets. Une minification ne ferait gagner que quelques centaines d'octets ; gain négligeable face aux images (6,65 Mo). Le vrai levier est la compression et le cache (constat dédié)."
+  },
+  {
+    "regle": "js-non-minifie",
+    "fichier": "public/js/carte.js",
+    "ligne": null,
+    "raison": "Vérifié par l'agent (hors candidats du scanner) : 748 octets ; minification sans gain significatif. Le problème réel de ce fichier (polling toutes les 2 s, carte masquée) fait l'objet de constats."
+  },
+  {
+    "regle": "build-ou-dependances-commites",
+    "fichier": ".gitignore",
+    "ligne": 1,
+    "raison": "Vérifié par l'agent : aucun dossier dist/, build/ ni node_modules/ dans le dépôt (node_modules/ est ignoré, inventaire : node_modules_commite = false, dossier_genere_commite vide), aucune source map publiée, pas de Dockerfile ni de CI à auditer."
+  }
+]

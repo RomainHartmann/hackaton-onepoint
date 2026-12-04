@@ -1,0 +1,155 @@
+{
+  "depot": "audit-05-piscine",
+  "nb_fichiers": 19,
+  "tokens_source_estimes": 3920,
+  "repartition": {
+    "configuration": 2,
+    "autre": 2,
+    "dependances": 1,
+    "page": 2,
+    "style": 1,
+    "image": 3,
+    "script": 3,
+    "serveur": 5
+  },
+  "signaux": {
+    "dossier_genere_commite": [],
+    "node_modules_commite": false,
+    "env_commite": [],
+    "lockfile": [],
+    "gitignore": true
+  },
+  "fichiers": [
+    {
+      "fichier": ".env.example",
+      "role": "configuration",
+      "octets": 217,
+      "lignes": 6,
+      "tokens_estimes": 54
+    },
+    {
+      "fichier": ".gitattributes",
+      "role": "autre",
+      "octets": 32
+    },
+    {
+      "fichier": ".gitignore",
+      "role": "configuration",
+      "octets": 25,
+      "lignes": 4,
+      "tokens_estimes": 6
+    },
+    {
+      "fichier": "README.md",
+      "role": "autre",
+      "octets": 374,
+      "lignes": 23,
+      "tokens_estimes": 92
+    },
+    {
+      "fichier": "package.json",
+      "role": "dependances",
+      "octets": 649,
+      "lignes": 28,
+      "tokens_estimes": 161
+    },
+    {
+      "fichier": "public/index.html",
+      "role": "page",
+      "octets": 3005,
+      "lignes": 82,
+      "tokens_estimes": 746
+    },
+    {
+      "fichier": "public/mentions.html",
+      "role": "page",
+      "octets": 623,
+      "lignes": 18,
+      "tokens_estimes": 152
+    },
+    {
+      "fichier": "public/css/style.css",
+      "role": "style",
+      "octets": 1605,
+      "lignes": 117,
+      "tokens_estimes": 401
+    },
+    {
+      "fichier": "public/img/logo.svg",
+      "role": "image",
+      "octets": 283,
+      "lignes": 2,
+      "tokens_estimes": 70
+    },
+    {
+      "fichier": "public/img/plan.svg",
+      "role": "image",
+      "octets": 551,
+      "lignes": 2,
+      "tokens_estimes": 137
+    },
+    {
+      "fichier": "public/img/vague.svg",
+      "role": "image",
+      "octets": 198,
+      "lignes": 2,
+      "tokens_estimes": 49
+    },
+    {
+      "fichier": "public/js/app.js",
+      "role": "script",
+      "octets": 2273,
+      "lignes": 59,
+      "tokens_estimes": 566
+    },
+    {
+      "fichier": "scripts/initialiser.js",
+      "role": "script",
+      "octets": 886,
+      "lignes": 16,
+      "tokens_estimes": 220
+    },
+    {
+      "fichier": "src/db.js",
+      "role": "serveur",
+      "octets": 169,
+      "lignes": 7,
+      "tokens_estimes": 42
+    },
+    {
+      "fichier": "src/server.js",
+      "role": "serveur",
+      "octets": 1175,
+      "lignes": 42,
+      "tokens_estimes": 293
+    },
+    {
+      "fichier": "src/middleware/authentification.js",
+      "role": "serveur",
+      "octets": 508,
+      "lignes": 16,
+      "tokens_estimes": 126
+    },
+    {
+      "fichier": "src/routes/auth.js",
+      "role": "serveur",
+      "octets": 1135,
+      "lignes": 28,
+      "tokens_estimes": 283
+    },
+    {
+      "fichier": "src/routes/creneaux.js",
+      "role": "serveur",
+      "octets": 1699,
+      "lignes": 42,
+      "tokens_estimes": 424
+    },
+    {
+      "fichier": "tests/creneaux.test.js",
+      "role": "script",
+      "octets": 397,
+      "lignes": 14,
+      "tokens_estimes": 98
+    }
+  ]
+}

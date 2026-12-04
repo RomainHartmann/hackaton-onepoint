@@ -1,0 +1,56 @@
+[
+  {
+    "regle": "images-sans-lazy (C004)",
+    "fichier": "public/index.html",
+    "ligne": 14,
+    "raison": "Les 3 images sont des SVG minuscules : logo.svg 283 o (l. 14), vague.svg 198 o (l. 43), plan.svg 551 o (l. 68), soit 1 032 o au total. Le logo est dans l'en-tête, visible dès l'arrivée : un loading=\"lazy\" y serait contre-productif. Les deux images hors écran pèsent 749 o à elles deux : le différé n'apporte pas de gain mesurable."
+  },
+  {
+    "regle": "css-js-non-minifies",
+    "fichier": "public/js/app.js",
+    "ligne": null,
+    "raison": "app.js : 2 273 o (914 o en gzip -9). style.css : 1 605 o (708 o en gzip -9). Les deux sont servis compressés par compression() (src/server.js l. 18). Page d'accueil complète (HTML + CSS + JS + 3 SVG) : 7 915 o avant compression. Une minification ne ferait gagner que quelques centaines d'octets."
+  },
+  {
+    "regle": "dependance-obese / paquets inutilisés",
+    "fichier": "package.json",
+    "ligne": 15,
+    "raison": "7 dépendances de production, toutes importées par le code (require dans src/server.js, src/routes/auth.js, src/routes/creneaux.js, src/middleware/authentification.js, src/db.js). Ni jQuery, ni lodash, ni moment, ni doublon. eslint est bien en devDependencies. Le front n'utilise aucune bibliothèque (JS natif)."
+  },
+  {
+    "regle": "absence-cache-compression",
+    "fichier": "src/server.js",
+    "ligne": 29,
+    "raison": "Conforme : compression() est active (l. 18), les fichiers statiques ont maxAge 7d (l. 29) et l'API pose des Cache-Control (creneaux.js l. 16 et l. 22)."
+  },
+  {
+    "regle": "ressources-tierces",
+    "fichier": "public/index.html",
+    "ligne": 70,
+    "raison": "Aucune police web, aucun CDN, traceur, widget ni iframe. La police est system-ui (style.css l. 9). transports.example n'apparaît que dans un lien hypertexte, qui ne charge rien à l'affichage."
+  },
+  {
+    "regle": "absence-pagination",
+    "fichier": "src/routes/creneaux.js",
+    "ligne": 7,
+    "raison": "Conforme : la liste est bornée par LIMIT 20 (PAR_PAGE l. 7, requête l. 14) et la requête sélectionne des colonnes explicites, sans SELECT *."
+  },
+  {
+    "regle": "objet-couteux-recree-client",
+    "fichier": "public/js/app.js",
+    "ligne": 4,
+    "raison": "formaterHeure crée un Intl.DateTimeFormat à chaque appel : 2 appels par créneau (l. 28 et l. 32), soit 40 instanciations par affichage de 20 créneaux. Le coût CPU est négligeable à cette échelle. Amélioration possible mais non retenue comme constat : créer le formateur une seule fois au niveau du module."
+  },
+  {
+    "regle": "index-manquant-reservations",
+    "fichier": "scripts/initialiser.js",
+    "ligne": 7,
+    "raison": "La table reservations n'a pas d'index sur creneau_id ni sur nageur_id, mais aucune requête du dépôt ne la lit : seul l'INSERT de creneaux.js l. 30 y touche. Un index ajouterait aujourd'hui un coût d'écriture sans bénéfice."
+  },
+  {
+    "regle": "build-ou-node_modules-commite",
+    "fichier": ".gitignore",
+    "ligne": 1,
+    "raison": "Rien de tel n'est commité : pas de dossier dist/ ou build/, pas de node_modules/ (ignoré, .gitignore l. 1), pas de source map. Signaux de l'inventaire : dossier_genere_commite vide et node_modules_commite à false. Pas de Dockerfile ni de CI dans le dépôt."
+  }
+]

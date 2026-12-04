@@ -1,0 +1,22 @@
+[
+  {
+    "axe": "securite",
+    "regle": "xss-dom",
+    "fichier": "public/js/app.js",
+    "ligne": 23,
+    "extrait": "liste.innerHTML = \"\";",
+    "severite_suggeree": "majeure",
+    "detail": "A03 XSS : insertion de HTML non échappé dans le DOM.",
+    "id": "C002"
+  },
+  {
+    "axe": "securite",
+    "regle": "injection-sql",
+    "fichier": "src/routes/creneaux.js",
+    "ligne": 13,
+    "extrait": ".prepare(`SELECT id, bassin, debut, fin, places_restantes FROM creneaux",
+    "severite_suggeree": "critique",
+    "detail": "A03 Injection : requête SQL construite par concaténation/interpolation ; utiliser des requêtes paramétrées.",
+    "id": "C003"
+  }
+]

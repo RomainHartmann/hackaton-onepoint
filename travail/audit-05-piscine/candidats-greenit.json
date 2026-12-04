@@ -1,0 +1,12 @@
+[
+  {
+    "axe": "greenit",
+    "regle": "images-sans-lazy",
+    "fichier": "public/index.html",
+    "ligne": 14,
+    "extrait": "3 <img> sans loading=\"lazy\"",
+    "severite_suggeree": "mineure",
+    "detail": "BP CNUMR : charger en différé les images hors écran (loading=\"lazy\").",
+    "id": "C004"
+  }
+]

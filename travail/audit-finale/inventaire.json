@@ -1,0 +1,156 @@
+{
+  "depot": "audit-finale",
+  "nb_fichiers": 20,
+  "tokens_source_estimes": 2921,
+  "repartition": {
+    "configuration": 2,
+    "autre": 2,
+    "serveur": 4,
+    "dependances": 1,
+    "style": 1,
+    "image": 5,
+    "script": 1,
+    "page": 4
+  },
+  "signaux": {
+    "dossier_genere_commite": [],
+    "node_modules_commite": false,
+    "env_commite": [
+      ".env"
+    ],
+    "lockfile": [],
+    "gitignore": true
+  },
+  "fichiers": [
+    {
+      "fichier": ".env",
+      "role": "configuration",
+      "octets": 155,
+      "lignes": 5,
+      "tokens_estimes": 38
+    },
+    {
+      "fichier": ".gitattributes",
+      "role": "autre",
+      "octets": 32
+    },
+    {
+      "fichier": ".gitignore",
+      "role": "configuration",
+      "octets": 14,
+      "lignes": 2,
+      "tokens_estimes": 3
+    },
+    {
+      "fichier": "README.md",
+      "role": "autre",
+      "octets": 293,
+      "lignes": 16,
+      "tokens_estimes": 72
+    },
+    {
+      "fichier": "db.js",
+      "role": "serveur",
+      "octets": 732,
+      "lignes": 15,
+      "tokens_estimes": 183
+    },
+    {
+      "fichier": "package.json",
+      "role": "dependances",
+      "octets": 407,
+      "lignes": 19,
+      "tokens_estimes": 101
+    },
+    {
+      "fichier": "server.js",
+      "role": "serveur",
+      "octets": 765,
+      "lignes": 31,
+      "tokens_estimes": 190
+    },
+    {
+      "fichier": "public/css/style.css",
+      "role": "style",
+      "octets": 1134,
+      "lignes": 89,
+      "tokens_estimes": 283
+    },
+    {
+      "fichier": "public/img/campus.png",
+      "role": "image",
+      "octets": 3408485
+    },
+    {
+      "fichier": "public/img/logo.svg",
+      "role": "image",
+      "octets": 276,
+      "lignes": 2,
+      "tokens_estimes": 69
+    },
+    {
+      "fichier": "public/img/avatars/membre-1.png",
+      "role": "image",
+      "octets": 1104901
+    },
+    {
+      "fichier": "public/img/avatars/membre-2.png",
+      "role": "image",
+      "octets": 1278621
+    },
+    {
+      "fichier": "public/img/avatars/membre-3.png",
+      "role": "image",
+      "octets": 860522
+    },
+    {
+      "fichier": "public/js/carte.js",
+      "role": "script",
+      "octets": 748,
+      "lignes": 20,
+      "tokens_estimes": 186
+    },
+    {
+      "fichier": "routes/compte.js",
+      "role": "serveur",
+      "octets": 1243,
+      "lignes": 37,
+      "tokens_estimes": 310
+    },
+    {
+      "fichier": "routes/trajets.js",
+      "role": "serveur",
+      "octets": 2126,
+      "lignes": 58,
+      "tokens_estimes": 531
+    },
+    {
+      "fichier": "views/index.ejs",
+      "role": "page",
+      "octets": 1616,
+      "lignes": 45,
+      "tokens_estimes": 401
+    },
+    {
+      "fichier": "views/trajet.ejs",
+      "role": "page",
+      "octets": 1222,
+      "lignes": 35,
+      "tokens_estimes": 304
+    },
+    {
+      "fichier": "views/partials/entete.ejs",
+      "role": "page",
+      "octets": 830,
+      "lignes": 21,
+      "tokens_estimes": 207
+    },
+    {
+      "fichier": "views/partials/pied.ejs",
+      "role": "page",
+      "octets": 177,
+      "lignes": 7,
+      "tokens_estimes": 43
+    }
+  ]
+}

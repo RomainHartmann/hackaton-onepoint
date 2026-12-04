@@ -1,0 +1,91 @@
+[
+  {
+    "axe": "greenit",
+    "titre": "Affluence interrogée toutes les 60 s sans condition : 60 requêtes/h et 1 440/jour par onglet ouvert, même masqué ou piscine fermée",
+    "severite": "majeure",
+    "fichier": "public/js/app.js",
+    "lignes": "58",
+    "occurrences": [
+      {
+        "fichier": "public/js/app.js",
+        "ligne": 9
+      },
+      {
+        "fichier": "src/routes/creneaux.js",
+        "ligne": 21
+      },
+      {
+        "fichier": "src/routes/creneaux.js",
+        "ligne": 22
+      },
+      {
+        "fichier": "scripts/initialiser.js",
+        "ligne": 9
+      }
+    ],
+    "preuve": "app.js l. 58 : « setInterval(chargerAffluence, 60 * 1000); » ; grep « visibilitychange|document.hidden|clearInterval » sur le dépôt : 0 résultat. Serveur (creneaux.js l. 22) : « res.set(\"Cache-Control\", \"public, max-age=30\"); », soit une durée de cache plus courte que l'intervalle de 60 s. Horaires affichés (index.html l. 36-38) : 14 h × 5 + 10 h + 4 h = 84 h d'ouverture sur 168 h par semaine. Aucune écriture de affluence.presents dans src/ ni scripts/ : seule valeur posée par « INSERT OR IGNORE INTO affluence (id, presents, capacite) VALUES (1, 0, 180) » (initialiser.js l. 9).",
+    "langage": "javascript",
+    "probleme": "Le rafraîchissement « affluence en temps réel » tourne indéfiniment tant que la page est ouverte : 60 requêtes HTTP/h, 1 440/jour pour un onglet oublié. Chaque appel déclenche côté serveur une requête SQL, la sérialisation JSON et les en-têtes de helmet. Rien ne suspend le polling quand l'onglet est en arrière-plan (aucune gestion de document.hidden), ni pendant la fermeture de la piscine : 84 h sur 168 h par semaine, soit 50 % des appels d'un onglet resté ouvert portent sur une valeur qui ne peut pas bouger. Le max-age=30 est inférieur à l'intervalle de 60 s, donc le cache navigateur n'évite aucun appel : au mieux un 304 via l'ETag d'Express, calculé après exécution complète du handler. Enfin, dans le code du dépôt, rien n'écrit jamais affluence.presents : tel quel, le polling renvoie toujours la même valeur (0 / 180). Sévérité : majeure (arbitrage du relecteur, conforme à la grille qui classe le polling en majeure). L'intervalle de 60 s et la réponse de quelques dizaines d'octets limitent le coût unitaire, mais le surcoût est récurrent, sans fin tant qu'un onglet reste ouvert, multiplié par le nombre d'onglets, non amorti par le cache (max-age=30 < 60 s), et, en l'état du code, toutes les réponses sont identiques. La correction prend moins d'une heure : elle relève du sprint.",
+    "correction": "Suspendre le polling quand la page est masquée : écouter « visibilitychange », appeler clearInterval si document.hidden, relancer chargerAffluence() puis l'intervalle au retour. Ne pas interroger l'API hors des horaires d'ouverture, déjà connus de la page : afficher « Piscine fermée » et planifier le prochain appel à l'ouverture. Aligner le cache sur la fréquence réelle de mise à jour de la donnée (max-age ≥ intervalle, ou intervalle porté à la fréquence de mise à jour du compteur une fois la source d'écriture identifiée). Gain estimé : -50 % d'appels pour un onglet laissé ouvert une semaine (heures de fermeture), et la quasi-totalité des appels des onglets en arrière-plan.",
+    "reference": "RGESN 6.x (Frontend : limiter les requêtes et rafraîchissements automatiques) / CNUMR : éviter les requêtes périodiques inutiles",
+    "origine": "agent"
+  },
+  {
+    "axe": "greenit",
+    "titre": "Liste des créneaux filtrée et triée sur « debut » sans index ni purge : parcours complet de la table à chaque appel, coût croissant avec l'historique",
+    "severite": "mineure",
+    "fichier": "scripts/initialiser.js",
+    "lignes": "6",
+    "occurrences": [
+      {
+        "fichier": "src/routes/creneaux.js",
+        "ligne": 13
+      },
+      {
+        "fichier": "src/routes/creneaux.js",
+        "ligne": 14
+      },
+      {
+        "fichier": "public/js/app.js",
+        "ligne": 52
+      },
+      {
+        "fichier": "public/js/app.js",
+        "ligne": 55
+      }
+    ],
+    "preuve": "Schéma (initialiser.js l. 6) : « CREATE TABLE IF NOT EXISTS creneaux (id INTEGER PRIMARY KEY, bassin TEXT, debut TEXT, fin TEXT, places_restantes INTEGER); » ; grep -i « create index » sur le dépôt : 0 résultat. Requête (creneaux.js l. 13-14) : « WHERE debut >= datetime('now') ORDER BY ${colonne} LIMIT ? OFFSET ? ». Aucun DELETE dans src/ ni scripts/ (grep : 0).",
+    "langage": "sql",
+    "probleme": "La requête est exécutée à chaque chargement de page (app.js l. 57), à chaque changement de tri (l. 55) et après chaque réservation (l. 52). Sans index sur debut, SQLite ne peut que parcourir toute la table creneaux, puis trier en table temporaire les lignes futures, avant d'en garder 20. Les créneaux passés ne sont jamais supprimés ni archivés : la table, et donc le coût de chaque appel, croît indéfiniment alors que seules les lignes futures sont utiles. La pagination par OFFSET relit en plus les lignes sautées. Le Cache-Control max-age=60 (l. 16) amortit les appels d'un même client mais pas ceux des autres visiteurs. Sévérité mineure à l'échelle d'une piscine municipale (quelques milliers de lignes par an), mais le coût est récurrent et non borné. Revers de ce cache : après une réservation, reserver() relance chargerCreneaux() (app.js l. 52) sur la même URL. Pendant 60 s, le navigateur (ou un cache partagé, puisque la réponse est « public ») peut resservir la liste en cache : le nageur voit le nombre de places d'avant sa réservation, et les autres visiteurs voient des places déjà prises.",
+    "correction": "Ajouter dans initialiser.js « CREATE INDEX IF NOT EXISTS idx_creneaux_debut ON creneaux(debut); » : avec le tri par défaut (ORDER BY debut LIMIT 20), SQLite lit alors 20 entrées d'index au lieu de toute la table. Purger ou archiver régulièrement les créneaux passés (et leurs réservations) pour borner la taille de la table. Préférer une pagination par curseur (« WHERE debut > ? ORDER BY debut LIMIT 20 ») à OFFSET. Gain : coût par appel constant au lieu de proportionnel à l'historique. Pour le cache de la liste : garder max-age=60 pour les affichages ordinaires, mais après une réservation recharger avec fetch(url, { cache: \"no-cache\" }) (revalidation) ou mettre à jour localement le compteur du créneau réservé. Si la fraîcheur prime, passer la liste en « Cache-Control: no-cache » avec l'ETag d'Express.",
+    "reference": "RGESN 7.x (Backend : optimiser les requêtes et la conservation des données) / CNUMR : indexer les colonnes filtrées, supprimer les données inutiles",
+    "origine": "agent"
+  },
+  {
+    "axe": "greenit",
+    "titre": "Requêtes SQL recompilées à chaque appel API (4 db.prepare dans les handlers), y compris pour le polling d'affluence",
+    "severite": "mineure",
+    "fichier": "src/routes/creneaux.js",
+    "lignes": "21",
+    "occurrences": [
+      {
+        "fichier": "src/routes/creneaux.js",
+        "ligne": 13
+      },
+      {
+        "fichier": "src/routes/creneaux.js",
+        "ligne": 27
+      },
+      {
+        "fichier": "src/routes/creneaux.js",
+        "ligne": 30
+      }
+    ],
+    "preuve": "creneaux.js l. 21, dans le handler GET /affluence : « db.prepare(\"SELECT presents, capacite FROM affluence WHERE id = 1\").get(); ». grep « .prepare( » : 4 appels dans creneaux.js, tous dans un handler ou dans la transaction reserver, contre 1 seul dans auth.js (l. 9), préparé une fois au chargement du module.",
+    "langage": "javascript",
+    "probleme": "Avec better-sqlite3, chaque db.prepare analyse et compile la requête SQL. Ici la compilation est refaite à chaque requête HTTP : à chaque appel de polling (1/min par onglet ouvert), à chaque affichage ou tri de la liste, et deux fois par réservation. Le coût unitaire est faible (CPU serveur), mais il est payé à chaque appel alors que le résultat est identique. auth.js montre déjà la bonne pratique.",
+    "correction": "Préparer les instructions une fois au chargement du module, comme auth.js l. 9 : une constante pour l'affluence, deux pour l'UPDATE et l'INSERT de reserver, et trois pour la liste (une par colonne autorisée de TRI, par exemple un objet { debut: db.prepare(...), bassin: ..., places_restantes: ... }). Gain : une compilation SQL en moins par requête API, gain modeste mais gratuit.",
+    "reference": "RGESN 7.x (Backend) / CNUMR : mettre en cache les traitements réutilisables plutôt que de les refaire à chaque requête",
+    "origine": "agent"
+  }
+]

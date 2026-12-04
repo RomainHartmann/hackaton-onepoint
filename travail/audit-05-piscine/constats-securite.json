@@ -1,0 +1,184 @@
+[
+  {
+    "axe": "securite",
+    "titre": "Dépendances avec vulnérabilités connues exploitables à distance : compression 1.7.5 et express 4.21.2 (body-parser 1.20.3, qs 6.13.0)",
+    "severite": "majeure",
+    "fichier": "package.json",
+    "lignes": "18-19",
+    "occurrences": [
+      {
+        "fichier": "src/server.js",
+        "ligne": 18
+      },
+      {
+        "fichier": "src/server.js",
+        "ligne": 19
+      }
+    ],
+    "preuve": "    \"compression\": \"1.7.5\",\n    \"express\": \"4.21.2\",",
+    "langage": "json",
+    "probleme": "Versions vérifiées sur l'index d'avis de sécurité du registre npm (requête bulk du 04/12/2026). 1) compression 1.7.5 est dans la plage vulnérable <1.8.2 de GHSA-vc2v-76pw-4v95 (CVSS 7.5) : quand un client coupe la connexion pendant l'envoi d'une réponse compressée, le flux zlib n'est jamais détruit. compression() est appliqué à toutes les réponses (src/server.js:18) : un attaquant sans compte qui enchaîne des requêtes GET interrompues épuise la mémoire du processus (déni de service). compression 1.7.5 tire aussi on-headers ~1.0.2, vulnérable à CVE-2025-7339 (gravité faible). 2) express 4.21.2 fige body-parser 1.20.3, vulnérable à GHSA-27r3-jxmh-p828 (<1.20.9, CVSS 7.5) : déni de service via des octets superflus après un corps de requête compressé. express.json() (src/server.js:19) accepte les corps gzip/deflate par défaut, et POST /api/auth/connexion est joignable sans compte. express 4.21.2 fige aussi qs 6.13.0 (GHSA-6rw7-vpxm-498p, contournement d'arrayLimit en notation crochets, déni de service par consommation mémoire via req.query). Le ReDoS de path-to-regexp 0.1.12 (GHSA-37ch-88jc-xwx2) n'est pas atteignable : aucune route n'a trois paramètres dans un même segment.",
+    "correction": "Monter les versions puis régénérer et commiter le lockfile : \"compression\": \"1.8.2\" (tire on-headers ~1.1.0) et \"express\": \"4.22.3\" (body-parser ~1.20.5, qs ~6.16.0, path-to-regexp ~0.1.13). Lancer ensuite npm audit et vérifier que body-parser est résolu en ≥ 1.20.9. Ajouter npm audit --omit=dev (ou Dependabot/Renovate) en CI. Si le service passe derrière un reverse proxy, y déléguer la compression et retirer compression().",
+    "reference": "OWASP A06:2021 Composants vulnérables et obsolètes",
+    "origine": "agent"
+  },
+  {
+    "axe": "securite",
+    "titre": "Compte de démonstration à mot de passe connu créé par le script d'initialisation (scripts/initialiser.js)",
+    "severite": "majeure",
+    "fichier": "scripts/initialiser.js",
+    "lignes": "1, 12-13",
+    "occurrences": [
+      {
+        "fichier": "README.md",
+        "ligne": 12
+      }
+    ],
+    "preuve": "// Crée le schéma et un compte de démonstration (mot de passe : demo****, à changer)\ndb.prepare(\"INSERT OR IGNORE INTO nageurs (email, mot_de_passe) VALUES (?, ?)\")\n  .run(\"demo@tilleuls.example\", \"$2b$****\");",
+    "langage": "js",
+    "probleme": "Le README (ligne 12) fait lancer node scripts/initialiser.js à chaque installation : le compte demo@tilleuls.example est donc toujours créé, et son mot de passe est écrit en clair dans le commentaire du dépôt. Rien ne force à le changer et rien ne bloque le script en production. N'importe qui ayant lu le dépôt envoie POST /api/auth/connexion avec ces identifiants, reçoit un JWT valable 30 jours et réserve des créneaux. Combiné à l'absence de limite de réservations (constat suivant), ce seul compte suffit à vider tous les créneaux. Je n'ai pas pu vérifier que le hachage commité correspond bien au mot de passe du commentaire (le code n'a pas été exécuté) ; le risque d'identifiants par défaut documentés demeure.",
+    "correction": "Ne pas créer de compte par défaut dans le script d'initialisation. Si un compte de démonstration est nécessaire en développement, le créer seulement hors production, avec un mot de passe aléatoire affiché une seule fois. Exemple : if (process.env.NODE_ENV === \"production\") throw new Error(\"Pas de compte démo en production\"); const mdp = require(\"crypto\").randomBytes(12).toString(\"base64url\"); const hache = require(\"bcrypt\").hashSync(mdp, 12); … console.log(\"Mot de passe démo : \" + mdp);. Retirer le mot de passe du commentaire et supprimer le compte des bases déjà initialisées.",
+    "reference": "OWASP A07:2021 Identification et authentification de mauvaise qualité (identifiants par défaut)",
+    "origine": "agent"
+  },
+  {
+    "axe": "securite",
+    "titre": "Réservation sans limite par nageur : un seul compte peut vider tous les créneaux (POST /api/creneaux/:id/reservation)",
+    "severite": "majeure",
+    "fichier": "src/routes/creneaux.js",
+    "lignes": "27-30",
+    "occurrences": [
+      {
+        "fichier": "src/routes/creneaux.js",
+        "ligne": 34
+      },
+      {
+        "fichier": "scripts/initialiser.js",
+        "ligne": 7
+      }
+    ],
+    "preuve": "  const maj = db.prepare(\"UPDATE creneaux SET places_restantes = places_restantes - 1 WHERE id = ? AND places_restantes > 0\")\n    .run(creneauId);\n  if (maj.changes === 0) return false;\n  db.prepare(\"INSERT INTO reservations (creneau_id, nageur_id) VALUES (?, ?)\").run(creneauId, nageurId);",
+    "langage": "js",
+    "probleme": "L'authentification est bien vérifiée et le nageur vient du jeton (pas d'IDOR), mais la logique de réservation n'a aucun garde-fou. La table reservations n'a pas de contrainte UNIQUE(creneau_id, nageur_id) (scripts/initialiser.js:7), le code ne vérifie pas si le nageur a déjà réservé ce créneau, aucun quota par nageur n'existe, aucun limiteur de débit ne protège la route (ligne 34), et un créneau déjà passé reste réservable (pas de contrôle debut > maintenant). Un utilisateur authentifié (par exemple avec le compte de démonstration) boucle sur POST /api/creneaux/1..N/reservation jusqu'à la réponse 409 : places_restantes tombe à 0 sur tous les créneaux, et les autres nageurs ne peuvent plus réserver (déni de service métier, scénario type d'OWASP A04).",
+    "correction": "Ajouter une contrainte en base : CREATE UNIQUE INDEX IF NOT EXISTS ux_resa ON reservations(creneau_id, nageur_id);. Dans la transaction, vérifier le créneau et le quota avant de décrémenter : const c = db.prepare(\"SELECT debut FROM creneaux WHERE id = ? AND debut > datetime('now')\").get(creneauId); if (!c) return \"invalide\"; const n = db.prepare(\"SELECT COUNT(*) AS n FROM reservations r JOIN creneaux c ON c.id = r.creneau_id WHERE r.nageur_id = ? AND c.debut > datetime('now')\").get(nageurId).n; if (n >= 3) return \"quota\";. Placer l'INSERT avant l'UPDATE pour que la contrainte UNIQUE annule la transaction en cas de doublon. Ajouter un rateLimit({ windowMs: 60_000, limit: 10, keyGenerator: (req) => String(req.utilisateur.id) }) sur la route, après authentifier.",
+    "reference": "OWASP A04:2021 Conception non sécurisée",
+    "origine": "agent"
+  },
+  {
+    "axe": "securite",
+    "titre": "JWT_SECRET contrôlé seulement sur sa présence : la valeur d'exemple publique de .env.example est acceptée (src/server.js)",
+    "severite": "majeure",
+    "fichier": "src/server.js",
+    "lignes": "9-12",
+    "occurrences": [
+      {
+        "fichier": ".env.example",
+        "ligne": 4
+      },
+      {
+        "fichier": "src/routes/auth.js",
+        "ligne": 20
+      },
+      {
+        "fichier": "src/middleware/authentification.js",
+        "ligne": 8
+      }
+    ],
+    "preuve": "if (!process.env.JWT_SECRET) {\n  console.error(\"JWT_SECRET manquant : voir .env.example\");\n  process.exit(1);\n}",
+    "langage": "js",
+    "probleme": "La procédure du README commence par cp .env.example .env : le serveur démarre alors avec la phrase d'exemple publique comme clé HMAC des jetons, puisque seule la présence de la variable est vérifiée. Rien ne contrôle la longueur, l'entropie ou le fait que la valeur soit encore celle d'exemple. Si l'exploitant oublie de la remplacer, un attaquant qui lit le dépôt forge un jeton HS256 {\"id\": <n'importe quel id>} signé avec cette valeur. authentifier l'accepte (middleware ligne 8), et l'attaquant réserve des créneaux au nom de n'importe quel nageur : contournement complet de l'authentification, sous la condition d'une configuration oubliée.",
+    "correction": "Refuser au démarrage les secrets faibles ou d'exemple : const s = process.env.JWT_SECRET || \"\"; if (Buffer.byteLength(s) < 32 || /remplacer|exemple|changeme/i.test(s)) { console.error(\"JWT_SECRET absent, trop court ou égal à la valeur d'exemple\"); process.exit(1); }. Dans .env.example, laisser JWT_SECRET= vide et documenter la génération : node -e \"console.log(require('crypto').randomBytes(32).toString('base64url'))\".",
+    "reference": "OWASP A02:2021 Défaillances cryptographiques",
+    "origine": "agent"
+  },
+  {
+    "axe": "securite",
+    "titre": "Énumération des comptes par mesure du temps de réponse à la connexion (src/routes/auth.js)",
+    "severite": "mineure",
+    "fichier": "src/routes/auth.js",
+    "lignes": "17-19",
+    "occurrences": [],
+    "preuve": "    const nageur = parEmail.get(email.trim().toLowerCase());\n    const valide = nageur && (await bcrypt.compare(motDePasse, nageur.mot_de_passe));\n    if (!valide) return res.status(401).json({ erreur: \"Identifiants incorrects\" });",
+    "langage": "js",
+    "probleme": "Le message d'erreur est bien identique, mais l'évaluation court-circuitée (nageur && …) n'appelle bcrypt.compare que si l'e-mail existe. Avec un coût de 12, la réponse prend plusieurs centaines de millisecondes pour un e-mail inscrit et quelques millisecondes sinon. En mesurant le temps de réponse, un attaquant sait si une adresse est inscrite à la piscine (donnée personnelle) et cible ensuite ses essais de mot de passe. Le limiteur (10 essais / 15 min) ralentit l'attaque depuis une seule adresse IP, mais ne l'empêche pas avec plusieurs adresses.",
+    "correction": "Toujours exécuter une comparaison bcrypt, même pour un e-mail inconnu : const HACHE_FACTICE = bcrypt.hashSync(\"factice\", 12); // au chargement du module … const valide = await bcrypt.compare(motDePasse, nageur ? nageur.mot_de_passe : HACHE_FACTICE) && !!nageur;",
+    "reference": "OWASP A07:2021 Identification et authentification de mauvaise qualité",
+    "origine": "agent"
+  },
+  {
+    "axe": "securite",
+    "titre": "Limiteur de la connexion indexé sur l'IP du reverse proxy : verrouillage de tous les utilisateurs en 10 requêtes (src/routes/auth.js)",
+    "severite": "mineure",
+    "fichier": "src/routes/auth.js",
+    "lignes": "8",
+    "occurrences": [
+      {
+        "fichier": "src/server.js",
+        "ligne": 39
+      }
+    ],
+    "preuve": "const limiteur = rateLimit({ windowMs: 15 * 60 * 1000, limit: 10, standardHeaders: \"draft-7\", legacyHeaders: false });",
+    "langage": "js",
+    "probleme": "Le serveur n'écoute que sur 127.0.0.1 (src/server.js:39) : en production il est donc forcément derrière un reverse proxy. Or app.set(\"trust proxy\", …) n'est jamais appelé, donc req.ip vaut l'adresse du proxy pour tous les visiteurs, et le compteur de express-rate-limit est partagé par tous. N'importe qui envoie 10 POST /api/auth/connexion en 15 minutes et bloque la connexion pour tous les nageurs, en répétant toutes les 15 minutes (déni de service). De plus, les connexions réussies sont aussi décomptées (pas de skipSuccessfulRequests), ce qui accélère le blocage.",
+    "correction": "Dans src/server.js, déclarer le nombre exact de proxys de confiance : app.set(\"trust proxy\", 1);. Dans le limiteur, ajouter skipSuccessfulRequests: true et un second limiteur indexé sur l'e-mail visé : rateLimit({ windowMs: 15 * 60 * 1000, limit: 5, keyGenerator: (req) => String(req.body?.email || \"\").toLowerCase() }).",
+    "reference": "OWASP A04:2021 Conception non sécurisée",
+    "origine": "agent"
+  },
+  {
+    "axe": "securite",
+    "titre": "Jeton JWT valable 30 jours sans révocation possible (src/routes/auth.js)",
+    "severite": "mineure",
+    "fichier": "src/routes/auth.js",
+    "lignes": "20",
+    "occurrences": [
+      {
+        "fichier": "public/js/app.js",
+        "ligne": 40
+      }
+    ],
+    "preuve": "    const jeton = jwt.sign({ id: nageur.id }, process.env.JWT_SECRET, { algorithm: \"HS256\", expiresIn: \"30d\" });",
+    "langage": "js",
+    "probleme": "Un jeton volé (poste partagé, journal de proxy, extension de navigateur lisant sessionStorage, cf. public/js/app.js:40) reste utilisable 30 jours. Rien côté serveur ne permet de l'invalider : pas de déconnexion, pas de liste de révocation, et le jeton reste valide même après un changement de mot de passe. Le jeton ne porte pas non plus d'iss ni d'aud.",
+    "correction": "Réduire la durée de vie (expiresIn: \"1h\") et renouveler la session par un jeton de rafraîchissement en cookie HttpOnly; Secure; SameSite=Strict. Ajouter une colonne version_jeton dans nageurs, l'inclure dans le JWT ({ id, v }) et la comparer dans authentifier pour pouvoir révoquer. Ajouter issuer et audience au sign, puis les vérifier dans jwt.verify.",
+    "reference": "OWASP A07:2021 Identification et authentification de mauvaise qualité",
+    "origine": "agent"
+  },
+  {
+    "axe": "securite",
+    "titre": "Paramètre tri résolu sur les propriétés héritées de l'objet TRI : erreur 500 provoquée à volonté (GET /api/creneaux)",
+    "severite": "mineure",
+    "fichier": "src/routes/creneaux.js",
+    "lignes": "6, 10, 14",
+    "occurrences": [
+      {
+        "fichier": "src/server.js",
+        "ligne": 34
+      }
+    ],
+    "preuve": "const TRI = { date: \"debut\", bassin: \"bassin\", places: \"places_restantes\" };\n  const colonne = TRI[req.query.tri] || \"debut\";\n              WHERE debut >= datetime('now') ORDER BY ${colonne} LIMIT ? OFFSET ?`)",
+    "langage": "js",
+    "probleme": "La liste blanche est un objet littéral : TRI[req.query.tri] renvoie aussi ses propriétés héritées. GET /api/creneaux?tri=constructor (ou toString, __proto__, valueOf…) place « function Object() { [native code] } » ou « [object Object] » dans ORDER BY. db.prepare lève alors une erreur SQL (erreur de syntaxe pour constructor ou toString ; « no such column » pour __proto__, car SQLite lit [object Object] comme un identifiant entre crochets), et le gestionnaire renvoie 500 en journalisant la pile complète (src/server.js:34). Ce n'est pas une injection SQL, car l'attaquant ne contrôle pas le texte inséré, mais un client anonyme peut provoquer à volonté des erreurs et remplir les journaux. page n'a pas non plus de borne supérieure.",
+    "correction": "Ne retenir que les clés propres : const tri = String(req.query.tri || \"\"); const colonne = Object.hasOwn(TRI, tri) ? TRI[tri] : \"debut\"; (ou const TRI = new Map([[\"date\", \"debut\"], …])). Borner la pagination : const page = Math.min(500, Math.max(0, parseInt(req.query.page, 10) || 0));.",
+    "reference": "OWASP A04:2021 Conception non sécurisée (validation des entrées)",
+    "origine": "agent"
+  },
+  {
+    "axe": "securite",
+    "titre": "Aucun lockfile commité : dépendances transitives non figées et procédure npm ci inopérante",
+    "severite": "mineure",
+    "fichier": "README.md",
+    "lignes": "10-11",
+    "occurrences": [
+      {
+        "fichier": "package.json",
+        "ligne": 15
+      }
+    ],
+    "preuve": "cp .env.example .env    # puis renseigner JWT_SECRET\nnpm ci",
+    "langage": "bash",
+    "probleme": "Les dépendances directes sont figées dans package.json, mais aucun package-lock.json n'est présent (inventaire : lockfile vide). npm ci échoue sans lockfile, donc en pratique on lance npm install, qui résout les dépendances transitives à des versions différentes à chaque installation, sans contrôle d'intégrité (champ integrity). Une version malveillante ou vulnérable publiée dans une plage acceptée (par exemple on-headers ~1.0.2) peut ainsi entrer sans que personne le voie.",
+    "correction": "Générer package-lock.json (npm install --package-lock-only), le commiter, utiliser npm ci partout (CI, déploiement) et vérifier en CI avec npm audit signatures.",
+    "reference": "OWASP A08:2021 Défaillances d'intégrité des logiciels et des données",
+    "origine": "agent"
+  }
+]

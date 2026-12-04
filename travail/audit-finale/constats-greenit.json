@@ -1,0 +1,309 @@
+[
+  {
+    "axe": "greenit",
+    "titre": "Image d'accroche campus.png de 3,4 Mo en PNG (photo 1700×900) chargée sur la page d'accueil",
+    "severite": "majeure",
+    "fichier": "public/img/campus.png",
+    "lignes": null,
+    "occurrences": [
+      {
+        "fichier": "views/index.ejs",
+        "ligne": 4
+      },
+      {
+        "fichier": "public/css/style.css",
+        "ligne": 26
+      }
+    ],
+    "preuve": "campus.png : 3 408 485 octets (wc -c), « PNG image data, 1700 x 900, 8-bit/color RGB » (file) ; appelée sans srcset ni sizes : <img src=\"/public/img/campus.png\" alt=\"Parking du campus de Beaulieu au petit matin\"> (index.ejs l. 4), affichée en width: 100% (style.css l. 26-29).",
+    "langage": "html",
+    "probleme": "Une photographie stockée en PNG (format sans perte, sans couche alpha utile ici) pèse 3,4 Mo à elle seule. Elle est la première image de la page d'accueil, donc téléchargée à chaque premier chargement de la page la plus visitée, y compris sur mobile où l'écran fait 360 à 430 px de large : la même image de 1700 px est envoyée à tous les terminaux. C'est l'essentiel du poids de la page (style.css, carte.js et logo.svg totalisent 2 158 octets). Sévérité ramenée de « critique » à « majeure » par la relecture : surcoût réel et fréquent, mais ni exploitable ni bloquant (échelle commune).",
+    "correction": "Convertir en WebP ou AVIF avec perte (qualité 70-80) et générer plusieurs largeurs (par ex. 480, 960, 1600 px) servies via <img srcset=\"… 480w, … 960w, … 1600w\" sizes=\"100vw\" width=\"1700\" height=\"900\">. Ordre de grandeur attendu : 150 à 250 Ko en 1600 px et moins de 60 Ko en 480 px, soit plus de 90 % d'octets en moins par visite (estimation, à vérifier après conversion).",
+    "reference": "CNUMR « Optimiser les images » et « Adapter les images au contexte d'affichage » / RGESN thématique 5 (Contenus)",
+    "origine": "scanner"
+  },
+  {
+    "axe": "greenit",
+    "titre": "Avatars PNG de 0,86 à 1,28 Mo (700×700) affichés en 48×48 px : jusqu'à 3,24 Mo par page d'accueil",
+    "severite": "majeure",
+    "fichier": "public/img/avatars/membre-2.png",
+    "lignes": null,
+    "occurrences": [
+      {
+        "fichier": "public/img/avatars/membre-1.png",
+        "ligne": null
+      },
+      {
+        "fichier": "public/img/avatars/membre-3.png",
+        "ligne": null
+      },
+      {
+        "fichier": "views/index.ejs",
+        "ligne": 25
+      },
+      {
+        "fichier": "public/css/style.css",
+        "ligne": 38
+      },
+      {
+        "fichier": "views/trajet.ejs",
+        "ligne": 4
+      }
+    ],
+    "preuve": "membre-1.png : 1 104 901 o ; membre-2.png : 1 278 621 o ; membre-3.png : 860 522 o (total 3 244 044 o), toutes « PNG image data, 700 x 700, 8-bit/color RGB ». Liste d'accueil : <img src=\"/public/img/avatars/<%= t.avatar %>\" class=\"avatar\"> avec .avatar { width: 48px; height: 48px; } (style.css l. 38-42). Page trajet : class=\"avatar-grand\", classe sans aucune règle CSS (grep : 0 occurrence dans style.css), donc affichée à sa taille native.",
+    "langage": "html",
+    "probleme": "Dans la liste des trajets, chaque avatar est envoyé en 700×700 px (490 000 pixels) pour un affichage en 48×48 (2 304 pixels), soit environ 213 fois trop de pixels (53 fois sur écran haute densité). Une ligne de trajet coûte donc environ 1 Mo d'image ; avec les trois conducteurs présents, la page d'accueil charge 3,24 Mo d'avatars en plus des 3,4 Mo de campus.png, soit 6,65 Mo d'images pour une page dont le contenu utile tient en quelques Ko. Sur la page d'un trajet, l'avatar de 0,86 à 1,28 Mo est en plus affiché sans dimension. Sévérité ramenée de « critique » à « majeure » par la relecture : surcoût réel et fréquent, mais ni exploitable ni bloquant (échelle commune).",
+    "correction": "Générer à l'enregistrement de l'avatar deux vignettes WebP/AVIF : 96×96 px (liste, densité 2x) et 240×240 px (page trajet), servies avec srcset et des attributs width/height ; définir une règle CSS pour .avatar-grand. Une vignette de 96×96 en WebP pèse typiquement quelques Ko : gain estimé de plus de 99 % sur la liste (environ 3,2 Mo économisés par affichage de la page d'accueil avec trois conducteurs).",
+    "reference": "CNUMR « Ne pas redimensionner les images côté navigateur » et « Optimiser les images » / RGESN thématique 5 (Contenus)",
+    "origine": "scanner"
+  },
+  {
+    "axe": "greenit",
+    "titre": "Géocodage externe appelé une fois par trajet (N+1 séquentiel) à chaque affichage de l'accueil, résultat jamais utilisé",
+    "severite": "majeure",
+    "fichier": "routes/trajets.js",
+    "lignes": "8-13, 25-28",
+    "occurrences": [
+      {
+        "fichier": "routes/trajets.js",
+        "ligne": 9
+      },
+      {
+        "fichier": "routes/trajets.js",
+        "ligne": 26
+      }
+    ],
+    "preuve": "for (const trajet of liste) {\n      trajet.position = await coordonnees(trajet.depart);\n      … }\navec coordonnees() = await axios.get(process.env.GEOCODAGE_URL, { params: { q: adresse, … } }). grep « position » dans views/ : 0 occurrence.",
+    "langage": "js",
+    "probleme": "Pour chaque requête GET / , le serveur effectue un appel HTTP vers une API de géocodage tierce par trajet listé, l'un après l'autre (await dans la boucle). La liste n'est pas bornée (voir constat pagination) : 50 trajets = 50 requêtes externes et 50 allers-retours réseau à chaque visite et à chaque recherche. Les mêmes villes de départ sont géocodées encore et encore, et la valeur trajet.position n'est utilisée par aucune vue : 100 % de ces appels sont perdus (réseau, CPU chez le fournisseur, quota de clé, temps de réponse). Ces appels non protégés peuvent en outre arrêter le serveur en cas d'erreur de l'API (risque de disponibilité traité dans le constat sécurité dédié) : la même correction règle les deux.",
+    "correction": "Supprimer l'appel tant que la position n'est pas affichée. Si elle devient nécessaire, la calculer une seule fois à la création du trajet et la stocker en base (colonnes lat/lng), ou au minimum mettre en cache par ville de départ. Gain : N requêtes HTTP externes en moins par affichage de l'accueil (N = nombre de trajets), et une page servie sans attente réseau.",
+    "reference": "CNUMR « Mettre en cache les données calculées souvent utilisées » et « Éviter les requêtes dans une boucle » / RGESN thématique 7 (Backend)",
+    "origine": "agent"
+  },
+  {
+    "axe": "greenit",
+    "titre": "Polling toutes les 2 s de /api/places : 1 800 requêtes par heure et par onglet ouvert sur une page trajet",
+    "severite": "majeure",
+    "fichier": "public/js/carte.js",
+    "lignes": "6-15",
+    "occurrences": [
+      {
+        "fichier": "routes/trajets.js",
+        "ligne": 51
+      },
+      {
+        "fichier": "public/js/carte.js",
+        "ligne": 18
+      }
+    ],
+    "preuve": "setInterval(function () {\n    fetch(\"/api/places/\" + zonePlaces.dataset.trajet) … \n  }, 2000);",
+    "langage": "js",
+    "probleme": "Dès qu'une page trajet est ouverte, le navigateur interroge le serveur toutes les 2 secondes, sans fin, même onglet en arrière-plan et sans tenir compte de la visibilité : 30 requêtes/minute, 1 800/heure par onglet. Chaque appel traverse le middleware de session (resave: true, donc réécriture de session) et exécute une requête SQLite, alors que le nombre de places ne change qu'au moment d'une réservation. En plus, reserver() recharge toute la page (location.reload(), l. 18), ce qui rejoue tous les chargements.",
+    "correction": "Supprimer le polling : afficher les places au rendu serveur et les mettre à jour seulement après une réservation (réponse du POST). Si le temps réel est vraiment requis, utiliser Server-Sent Events, ou un intervalle d'au moins 30-60 s suspendu quand document.visibilityState vaut « hidden ». Remplacer location.reload() par la mise à jour des pastilles. Gain : de 1 800 requêtes/h/onglet à 0 (ou 60 au plus avec un intervalle de 60 s).",
+    "reference": "CNUMR « Limiter le nombre de requêtes HTTP » et « Éviter les rafraîchissements automatiques » / RGESN thématique 6 (Frontend)",
+    "origine": "scanner"
+  },
+  {
+    "axe": "greenit",
+    "titre": "Leaflet (CSS + JS bloquant) chargé sur toutes les pages pour une carte masquée par display: none",
+    "severite": "majeure",
+    "fichier": "views/partials/entete.ejs",
+    "lignes": "7, 10, 20",
+    "occurrences": [
+      {
+        "fichier": "public/css/style.css",
+        "ligne": 22
+      },
+      {
+        "fichier": "public/js/carte.js",
+        "ligne": 2
+      },
+      {
+        "fichier": "public/js/carte.js",
+        "ligne": 3
+      },
+      {
+        "fichier": "views/partials/pied.ejs",
+        "ligne": 4
+      }
+    ],
+    "preuve": "<link rel=\"stylesheet\" href=\"https://unpkg.com/leaflet@1.9.4/dist/leaflet.css\"> et <script src=\"https://unpkg.com/leaflet@1.9.4/dist/leaflet.js\"></script> dans le <head> commun ; <div id=\"carte-fond\" class=\"carte-fond\"></div> avec .carte-fond { display: none; height: 400px; } ; carte.js : L.map(\"carte-fond\").setView(…) puis L.tileLayer(\"https://tile.openstreetmap.org/{z}/{x}/{y}.png\").addTo(carte). Poids des fichiers unpkg non mesuré : le CDN est inaccessible depuis l'environnement d'audit.",
+    "langage": "html",
+    "probleme": "Chaque page (accueil, trajet, erreur de connexion) télécharge et exécute la bibliothèque Leaflet complète (2 requêtes vers unpkg.com, avec résolution DNS et connexion TLS dédiées), puis instancie une carte et une couche de tuiles dans un conteneur que le CSS rend invisible. Rien n'est jamais montré à l'utilisateur : c'est du code mort chargé à chaque page. Le <script> est placé dans le <head> sans defer, il bloque l'affichage. La page trajet affiche par ailleurs sa propre carte via une iframe OpenStreetMap : la cartographie est donc chargée deux fois sur cette page.",
+    "correction": "Retirer leaflet.css, leaflet.js, le div #carte-fond et les lignes 2-3 de carte.js tant que la carte de fond n'est pas affichée. Si une carte est utile, la charger uniquement sur la page qui l'affiche, avec defer, en auto-hébergeant Leaflet, et ne garder qu'une carte (Leaflet ou iframe, pas les deux). Gain : 2 requêtes tierces et le poids complet de Leaflet en moins sur toutes les pages.",
+    "reference": "CNUMR « Supprimer les fonctionnalités non essentielles » et « Limiter le nombre de requêtes HTTP » / RGESN thématique 6 (Frontend)",
+    "origine": "agent"
+  },
+  {
+    "axe": "greenit",
+    "titre": "Ni compression HTTP ni cache navigateur : express.static sans maxAge, aucun middleware compression",
+    "severite": "majeure",
+    "fichier": "server.js",
+    "lignes": "12",
+    "occurrences": [
+      {
+        "fichier": "package.json",
+        "ligne": 9
+      }
+    ],
+    "preuve": "app.use(express.static(__dirname)); (aucune option maxAge/immutable) ; aucune dépendance « compression » dans package.json (l. 9-17) ; grep -i « compression|Cache-Control|maxAge » sur les sources : 0 occurrence.",
+    "langage": "js",
+    "probleme": "Par défaut, express.static envoie Cache-Control: public, max-age=0 : à chaque navigation, le navigateur redemande style.css, carte.js, logo.svg, campus.png et les avatars (au mieux réponses 304, soit une requête réseau par ressource et par page). Les réponses texte (HTML de la liste des trajets non bornée, CSS, JS, JSON du polling) partent sans gzip ni brotli. Aucun reverse proxy n'est fourni dans le dépôt pour compenser.",
+    "correction": "Ajouter le middleware compression (app.use(compression()) avant les routes) ou déléguer gzip/brotli au reverse proxy, et servir les ressources statiques avec un cache long et des noms versionnés : express.static(path.join(__dirname, \"public\"), { maxAge: \"30d\", immutable: true }). Gain : environ 6 requêtes conditionnelles en moins par navigation sur l'accueil et 60 à 80 % d'octets en moins sur le HTML/CSS/JS (ordre de grandeur habituel du gzip sur du texte).",
+    "reference": "CNUMR « Compresser les ressources » et « Mettre en cache les ressources statiques (Cache-Control/Expires) » / RGESN thématique 8 (Hébergement)",
+    "origine": "scanner"
+  },
+  {
+    "axe": "greenit",
+    "titre": "Liste des trajets sans LIMIT ni pagination, trajets passés inclus, rendue en entier à chaque visite",
+    "severite": "majeure",
+    "fichier": "routes/trajets.js",
+    "lignes": "17-18",
+    "occurrences": [
+      {
+        "fichier": "views/index.ejs",
+        "ligne": 23
+      }
+    ],
+    "preuve": "const sql = \"SELECT t.*, m.prenom, m.telephone, m.email, m.avatar FROM trajets t JOIN membres m ON m.id = t.conducteur_id \" + \"WHERE t.depart LIKE '%\" + ville + \"%' ORDER BY t.date\"; puis trajets.forEach(…) dans index.ejs.",
+    "langage": "sql",
+    "probleme": "La page d'accueil renvoie tous les trajets de la base, sans LIMIT et sans filtre sur la date : la liste grossit indéfiniment avec les trajets passés. Chaque ligne ajoute un appel de géocodage externe (constat N+1) et un avatar d'environ 1 Mo (constat avatars) : le coût de chaque visite croît sans borne avec l'historique.",
+    "correction": "Filtrer les trajets à venir (WHERE t.date >= date('now')), ajouter LIMIT 20 OFFSET ? et une pagination (ou « voir plus »). Gain : volume de la page, du rendu et des requêtes associées plafonné à 20 trajets quelle que soit la taille de la base.",
+    "reference": "CNUMR « Paginer les listes / limiter le nombre de résultats » / RGESN thématique 7 (Backend)",
+    "origine": "agent"
+  },
+  {
+    "axe": "greenit",
+    "titre": "Font Awesome complet chargé depuis cdnjs pour 2 icônes (fa-car, fa-user), sur toutes les pages",
+    "severite": "mineure",
+    "fichier": "views/partials/entete.ejs",
+    "lignes": "8, 16-17",
+    "occurrences": [
+      {
+        "fichier": "views/partials/entete.ejs",
+        "ligne": 7
+      },
+      {
+        "fichier": "views/partials/entete.ejs",
+        "ligne": 10
+      }
+    ],
+    "preuve": "<link rel=\"stylesheet\" href=\"https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.css\"> ; grep « fa- » dans views/ et public/ : 2 icônes utilisées (<i class=\"fa-solid fa-car\"></i>, <i class=\"fa-solid fa-user\"></i>). Poids des fichiers cdnjs non mesuré : le CDN est inaccessible depuis l'environnement d'audit.",
+    "langage": "html",
+    "probleme": "La feuille all.css déclare l'ensemble des styles d'icônes de la bibliothèque et entraîne le téléchargement de sa police d'icônes, depuis un domaine tiers (requête DNS et connexion TLS supplémentaires, poids non maîtrisé), pour n'afficher que deux pictogrammes dans l'en-tête de chaque page. Avec Leaflet, le <head> commun fait appel à deux domaines tiers (cdnjs.cloudflare.com, unpkg.com).",
+    "correction": "Remplacer les deux <i> par deux SVG inline (quelques centaines d'octets chacun, avec un libellé accessible) et supprimer le lien vers all.css. Gain : la feuille all.css, sa police d'icônes et un domaine tiers en moins sur chaque page.",
+    "reference": "CNUMR « Limiter le recours aux polices de caractères / préférer les icônes SVG » et « Limiter les services tiers » / RGESN thématique 6 (Frontend)",
+    "origine": "scanner"
+  },
+  {
+    "axe": "greenit",
+    "titre": "moment (4,2 Mo installé) et axios (0,45 Mo) embarqués côté serveur pour un seul appel chacun",
+    "severite": "mineure",
+    "fichier": "package.json",
+    "lignes": "10, 15",
+    "occurrences": [
+      {
+        "fichier": "routes/trajets.js",
+        "ligne": 9
+      },
+      {
+        "fichier": "routes/trajets.js",
+        "ligne": 27
+      }
+    ],
+    "preuve": "\"axios\": \"0.27.2\", \"moment\": \"2.29.3\" ; grep : un seul usage de chacun (axios.get l. 9, moment(trajet.date).format(\"dddd D MMMM [à] HH[h]mm\") l. 27). Registre npm (dist.unpackedSize) : moment 2.29.3 = 4 229 297 o / 533 fichiers ; axios 0.27.2 = 445 714 o / 52 fichiers.",
+    "langage": "json",
+    "probleme": "Les deux bibliothèques ne sont utilisées que côté serveur (routes/trajets.js) : elles ne sont pas envoyées au navigateur, d'où une sévérité ramenée à mineure (le surcoût par visite suggéré par le scanner ne s'applique pas). Elles alourdissent néanmoins chaque installation, image de déploiement et la mémoire du processus pour un formatage de date et une requête GET. moment est en outre en mode maintenance.",
+    "correction": "Formater la date avec new Intl.DateTimeFormat(\"fr-FR\", { weekday: \"long\", day: \"numeric\", month: \"long\", hour: \"2-digit\", minute: \"2-digit\" }) et remplacer axios.get par fetch natif (Node ≥ 18, à fixer dans \"engines\"), ou supprimer l'appel de géocodage (voir constat N+1). Gain : environ 4,7 Mo de dépendances installées en moins.",
+    "reference": "CNUMR « Préférer les bibliothèques légères / limiter les dépendances » / RGESN thématique 3 (Architecture)",
+    "origine": "scanner"
+  },
+  {
+    "axe": "greenit",
+    "titre": "SELECT * et colonnes chargées sans usage (membres, commentaires, email du conducteur)",
+    "severite": "mineure",
+    "fichier": "routes/compte.js",
+    "lignes": "12",
+    "occurrences": [
+      {
+        "fichier": "routes/trajets.js",
+        "ligne": 38
+      },
+      {
+        "fichier": "routes/trajets.js",
+        "ligne": 17
+      },
+      {
+        "fichier": "routes/compte.js",
+        "ligne": 16
+      }
+    ],
+    "preuve": "compte.js l. 12 : db.get(\"SELECT * FROM membres WHERE email = ? AND mot_de_passe = ?\", …) puis l. 16 : req.session.membre = membre; ; trajets.js l. 38 : db.all(\"SELECT * FROM commentaires WHERE trajet_id = ?\", …) alors que trajet.ejs n'utilise que c.auteur et c.texte ; trajets.js l. 17 : m.email sélectionné, absent de index.ejs.",
+    "langage": "sql",
+    "probleme": "Les requêtes ramènent des colonnes inutiles : la ligne membre entière (mot_de_passe, jeton_reinit, telephone, avatar…) est copiée dans la session, qui est réécrite à chaque requête (resave: true) ; id et trajet_id de chaque commentaire et l'email de chaque conducteur de la liste sont lus puis ignorés. Le surcoût unitaire est faible mais se répète à chaque requête.",
+    "correction": "Lister les colonnes utiles : SELECT id, prenom, avatar FROM membres … (et ne mettre que id et prenom en session) ; SELECT auteur, texte FROM commentaires … ; retirer m.email de la requête d'accueil.",
+    "reference": "CNUMR « Ne se connecter à la base de données que si nécessaire / ne récupérer que les données utiles » / RGESN thématique 7 (Backend)",
+    "origine": "scanner"
+  },
+  {
+    "axe": "greenit",
+    "titre": "Aucun index secondaire : commentaires.trajet_id et recherche LIKE '%…%' en parcours complet de table, commentaires sans LIMIT",
+    "severite": "mineure",
+    "fichier": "db.js",
+    "lignes": "8-11",
+    "occurrences": [
+      {
+        "fichier": "routes/trajets.js",
+        "ligne": 38
+      },
+      {
+        "fichier": "routes/trajets.js",
+        "ligne": 18
+      }
+    ],
+    "preuve": "db.js : CREATE TABLE IF NOT EXISTS commentaires (id INTEGER PRIMARY KEY, trajet_id INTEGER, auteur TEXT, texte TEXT) ; aucun CREATE INDEX dans le dépôt (grep : 0). Filtres : WHERE trajet_id = ? (trajets.js l. 38, sans LIMIT) et WHERE t.depart LIKE '%\" + ville + \"%' (l. 18).",
+    "langage": "sql",
+    "probleme": "Chaque affichage d'une page trajet parcourt toute la table commentaires pour trouver ceux du trajet, et renvoie tous les commentaires sans limite. La recherche par ville avec un joker en tête (LIKE '%x%') ne peut utiliser aucun index et lit toute la table trajets à chaque visite de l'accueil. Le coût CPU/disque croît avec le volume de données.",
+    "correction": "Ajouter CREATE INDEX IF NOT EXISTS idx_commentaires_trajet ON commentaires(trajet_id) (et idx_trajets_date ON trajets(date) pour le tri/filtre par date), paginer les commentaires (LIMIT 20), et rechercher par préfixe (LIKE ? avec ville + '%', paramétré) ou via une liste de villes normalisée indexée.",
+    "reference": "CNUMR « Créer des index sur les colonnes filtrées » / RGESN thématique 7 (Backend)",
+    "origine": "agent"
+  },
+  {
+    "axe": "greenit",
+    "titre": "Sessions réécrites à chaque requête et créées pour chaque visiteur anonyme (resave et saveUninitialized à true)",
+    "severite": "mineure",
+    "fichier": "server.js",
+    "lignes": "13-18",
+    "occurrences": [
+      {
+        "fichier": "public/js/carte.js",
+        "ligne": 7
+      }
+    ],
+    "preuve": "app.use(session({ secret: …, resave: true, saveUninitialized: true, cookie: { … } })); sans option store (MemoryStore par défaut).",
+    "langage": "js",
+    "probleme": "resave: true réenregistre la session à chaque requête dynamique même sans modification, dont les 1 800 appels/heure du polling par onglet ; saveUninitialized: true crée et conserve une session (et pose un cookie) pour chaque visiteur ou robot qui n'en a pas besoin. Le MemoryStore par défaut garde tout en mémoire du processus, avec en plus la ligne membre complète (constat SELECT *).",
+    "correction": "Passer resave: false et saveUninitialized: false, utiliser un store persistant avec expiration (par ex. connect-sqlite3 avec TTL) et ne stocker en session que l'identifiant du membre. Gain : plus d'écriture de session sur les requêtes qui ne la modifient pas, plus de session créée pour les visiteurs non connectés.",
+    "reference": "CNUMR « Limiter les données stockées en session / stocker côté serveur le strict nécessaire » / RGESN thématique 7 (Backend)",
+    "origine": "agent"
+  },
+  {
+    "axe": "greenit",
+    "titre": "Pas de chargement différé : avatars de la liste et iframe OpenStreetMap chargés immédiatement hors écran",
+    "severite": "mineure",
+    "fichier": "views/trajet.ejs",
+    "lignes": "16",
+    "occurrences": [
+      {
+        "fichier": "views/index.ejs",
+        "ligne": 25
+      }
+    ],
+    "preuve": "<iframe src=\"https://www.openstreetmap.org/export/embed.html?bbox=-1.66,48.10,-1.62,48.13\" width=\"100%\" height=\"300\"></iframe> (trajet.ejs l. 16) ; <img src=\"/public/img/avatars/<%= t.avatar %>\" class=\"avatar\"> (index.ejs l. 25) ; grep « loading= » sur les vues : 0 occurrence.",
+    "langage": "html",
+    "probleme": "L'iframe OpenStreetMap, située sous l'avatar, les places et le bouton, charge une page cartographique complète (scripts et tuiles d'un domaine tiers) même si l'utilisateur ne fait pas défiler jusqu'à elle. Les avatars de la liste, placés sous l'image d'accroche pleine largeur, sont tous téléchargés au chargement, même ceux que l'utilisateur ne verra jamais.",
+    "correction": "Ajouter loading=\"lazy\" sur l'iframe et sur les avatars de la liste (avec width et height), ou remplacer l'iframe par une image statique de la zone (ou un lien « Voir sur la carte »). Gain : la page cartographique tierce et les avatars hors écran ne sont plus chargés si l'utilisateur ne défile pas.",
+    "reference": "CNUMR « Charger les ressources à la demande (lazy loading) » / RGESN thématique 6 (Frontend)",
+    "origine": "agent"
+  }
+]
