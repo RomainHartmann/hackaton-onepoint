@@ -112,11 +112,8 @@ En mode `ollama`, les relecteurs ont besoin d'outils d'exploration : ils sont sa
 
 ### CI/CD (GitHub Actions)
 
-- **CI** (`.github/workflows/ci.yml`) : à chaque push sur `main` et chaque pull request, compilation et tests hors ligne (`tests/test_agent.py`), sans appel au modèle.
-- **Audit** (`.github/workflows/audit.yml`) : onglet *Actions* > *Audit* > *Run workflow*. Entrées : dépôts cibles (par défaut `audit-05-piscine audit-finale`), propriétaire GitHub, plafond de rounds, mode de publication. Le job clone les cibles dans `targets/`, lance `agent/improve.py`, met le tableau des notes dans le résumé du run, dépose `reports/` en artefact, puis pousse une branche `audit/run-<id>` et ouvre une pull request vers `main`.
-  - Secret requis : `CLAUDE_CODE_OAUTH_TOKEN` (obtenu par `claude setup-token`) ou `ANTHROPIC_API_KEY`.
-  - Pour la pull request automatique : Settings > Actions > General > *Allow GitHub Actions to create and approve pull requests*. Sans ce réglage, la branche est poussée quand même.
-  - Variable facultative `SECURITY_MODEL` (Settings > Variables), sinon Mythos 5.2 avec repli sur `opus`.
+- **Audit nightly de n'importe quel dépôt** : un autre dépôt copie [`ci/nightly-audit.yml`](ci/nightly-audit.yml) dans ses `.github/workflows/` et ajoute le secret `CLAUDE_CODE_OAUTH_TOKEN` (ou `ANTHROPIC_API_KEY`). Chaque nuit, notre agent l'audite et publie le rapport (résumé du run, artefact, issue). Il peut aussi faire échouer le job au-delà d'un seuil de sévérité. Mode d'emploi : [`ci/README.md`](ci/README.md). La logique est dans le workflow réutilisable `.github/workflows/audit-reusable.yml`.
+- **CI de l'agent** (`.github/workflows/ci.yml`) : tests hors ligne à chaque push sur `main` et chaque pull request.
 
 ## Extras
 
