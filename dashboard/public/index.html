@@ -97,7 +97,10 @@
   <section id="report" class="report" hidden role="dialog" aria-modal="true" aria-labelledby="report-title">
     <div class="report-head">
       <p class="label" id="report-title">Rapport</p>
-      <button id="close" class="ghost" aria-keyshortcuts="Escape">Fermer <span aria-hidden="true">· Échap</span></button>
+      <div class="report-head-actions">
+        <button id="report-building" class="ghost">Retour au bâtiment</button>
+        <button id="close" class="ghost" aria-keyshortcuts="Escape">Fermer <span aria-hidden="true">· Échap</span></button>
+      </div>
     </div>
     <article id="report-body" class="md" tabindex="0" aria-label="Contenu du rapport"></article>
   </section>
@@ -120,6 +123,7 @@
     <ol id="axes" class="axes" aria-label="Scores par axe"></ol>
     <div class="results-actions">
       <button id="results-report" class="primary">Lire le rapport complet</button>
+      <button id="results-building" class="ghost">Retour au bâtiment</button>
     </div>
     <section id="top-block" class="top-findings" aria-labelledby="findings-title">
       <h3 id="findings-title" class="label">Constats, du plus grave au plus léger</h3>
