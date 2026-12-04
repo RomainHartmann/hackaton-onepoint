@@ -2,6 +2,12 @@
 
 Hackathon Epitech × onepoint. Un workflow d'agents qui audite seul un dépôt de code et produit un rapport classé par axe et par sévérité, avec `fichier:ligne` et une piste de correction.
 
+## Démo
+
+![Démo du dashboard : choix du dépôt, audit en direct, scores par étage du siège onepoint, visite des salles](docs/demo/demo.gif)
+
+Vidéo : [docs/demo/demo.mp4](docs/demo/demo.mp4) (dashboard en mode `?demo`, audit simulé, accéléré ×2).
+
 ## Rapports
 
 | Dépôt | Rapport | Journal d'auto-amélioration |
