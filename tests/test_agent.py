@@ -54,46 +54,73 @@ class T(unittest.TestCase):
     def test_agent_cli_runs_the_whole_pipeline_with_stub_subagents(self):
         import tempfile
         import tools
-        out, saved = tempfile.mkdtemp(), prescan.npm_audit
+        out, saved = tempfile.mkdtemp(), (prescan.npm_audit, audit.LEARNED)
         prescan.npm_audit = lambda *a, **k: None
         dump = lambda path, obj: tools._write(path, json.dumps(obj))
+        state = lambda: json.load(open(os.path.join(out, "state.json")))
         try:
             tools.prepare(FIX, out)
-            st = json.load(open(os.path.join(out, "state.json")))
+            stale = state()["jobs"][0]["answer"]
+            dump(stale, {"findings": []})
+            tools.prepare(FIX, out)  # a new run never reads the previous run's answers
+            self.assertFalse(os.path.exists(stale))
+            st = state()
             jobs = {(j["file"], j["axis"]): j for j in st["jobs"]}
-            self.assertTrue(all(os.path.isfile(j["prompt"]) for j in st["jobs"]))
             ok = {"rule_id": "SEC-05", "severity": "critique", "line": 1, "snippet": "exec('ping -c 1 ' + req.query.host",
                   "description": "injection de commande", "fix": "execFile"}
             dump(jobs[("server/app.js", "security")]["answer"], {"findings": [ok, dict(ok, snippet="nowhere(in.this.file)")]})
+            bad = ("public/index.html", "green")
+            dump(jobs[bad]["answer"], {"findings": [dict(ok, severity="haute")]})  # out of schema: a failed call, not a crash
             for k, j in jobs.items():
-                if k not in {("server/app.js", "security"), ("public/app.js", "green")}:  # one answer missing on purpose
+                if k not in {("server/app.js", "security"), ("public/app.js", "green"), bad}:  # public/app.js: no answer
                     dump(j["answer"], {"findings": []})
             if st["coherence"]:
-                dump(st["coherence"]["answer"], {"findings": []})
+                dump(st["coherence"]["answer"], "pas du JSON")
             tools.collect(out)
-            st = json.load(open(os.path.join(out, "state.json")))
+            st = state()
             self.assertEqual(st["stats"]["dropped_unverified"], 1)  # the invented snippet is rejected
-            self.assertTrue(any(f.get("rule_id") == "SEC-05" and f["line"] == 14 for f in st["findings"]))  # line snapped
-            miss = {"rule_id": "SEC-04", "severity": "critique", "file": "server/app.js", "line": 11,
+            self.assertEqual(st["failed"], 2 + bool(st["coherence"]))  # missing + out of schema (+ garbage) are counted
+            sec05 = next(f for f in st["findings"] if f["rule_id"] == "SEC-05")
+            self.assertEqual(sec05["line"], 14)  # snapped to where the snippet really is
+            miss = {"rule_id": "SEC-04", "severity": "critique", "file": os.path.join(FIX, "server/app.js"), "line": 11,
                     "snippet": "SELECT * FROM users WHERE id = '\" + req.query.id", "description": "injection SQL", "fix": "requête paramétrée"}
+            rule = {"severity": "mineure", "rule": "Toujours vérifier une chose générique dans un fichier."}
+            answers = {1: {"security": {"misses": [miss], "false_positives": [{"id": sec05["id"], "reason": "test"}], "new_rules": [rule]},
+                           "a11y": {"misses": [], "false_positives": [], "new_rules": [dict(rule, rule="Règle a11y générique.")]}},
+                       2: {"security": {"misses": [dict(ok, file="server/app.js", line=14)], "false_positives": [], "new_rules": [rule]},
+                           "a11y": {"misses": [], "false_positives": [], "new_rules": [dict(rule, rule="Règle a11y générique.")]}}}
             for rnd in (1, 2):
                 tools.review(out)
-                st = json.load(open(os.path.join(out, "state.json")))
+                tools.review(out)  # asked twice before merge: same round, nothing lost
+                st = state()
+                self.assertEqual(st["round"], rnd)
                 for r in st["reviews"]:
-                    dump(r["answer"], {"misses": [miss] if rnd == 1 and r["axis"] == "security" else [], "false_positives": [],
-                                       "new_rules": [], "score": 7})
+                    a = answers[rnd].get(r["axis"], {"misses": [], "false_positives": [], "new_rules": []})
+                    dump(r["answer"], dict(a, score=7))
                 tools.merge(out)
-            st = json.load(open(os.path.join(out, "state.json")))
-            self.assertEqual((st["round"], st["added"], st["active"]), (2, 1, []))  # round 2 brought nothing: dry
+                if rnd == 1:
+                    with self.assertRaises(SystemExit):
+                        tools.merge(out)  # nothing pending: refusing beats re-applying stale F-ids
+                    st = state()
+                    added = [f for f in st["findings"] if f["rule_id"] == "SEC-04" and f["source"] == "critic"]
+                    self.assertEqual([f["file"] for f in added], ["server/app.js"])  # absolute path normalised
+                    self.assertFalse(any(f["rule_id"] == "SEC-05" for f in st["findings"]))  # the targeted id was removed
+            st = state()
+            self.assertEqual((st["round"], st["active"], len(st["rules"])), (2, [], 2))  # removed miss and duplicate rules: dry
             tools.consolidate(out)
-            dump(os.path.join(out, "answers", "consolidation.json"), {"groups": [], "severity_changes": [], "not_findings": []})
+            n = len(state()["findings"])
+            dump(os.path.join(out, "answers", "consolidation.json"), {"groups": [{"ids": ["C001", "C002"], "axis": "security",
+                 "severity": "critique", "description": "groupe", "fix": "f"}], "severity_changes": [], "not_findings": []})
             tools.finish(out)
+            self.assertEqual(len(json.load(open(os.path.join(out, "findings.json")))["findings"]), n - 1)
             report = open(os.path.join(out, "report.md"), encoding="utf-8").read()
             self.assertIn("2 round(s), arrêt : plus aucune information nouvelle", report)
-            self.assertIn("dont 1 en échec", report)  # the missing answer is counted, not hidden
-            self.assertNotIn("hunter2pass", report)  # fixture secret masked by value
+            for f in ("report.md", "findings.json", "state.json"):
+                text = open(os.path.join(out, f), encoding="utf-8").read()
+                for secret in ("hunter2pass", "9f8Kd2LmQx7R", "abcdefghijklmnop1234"):
+                    self.assertNotIn(secret, text, f)  # fixture secrets masked everywhere, state included
         finally:
-            prescan.npm_audit = saved
+            prescan.npm_audit, audit.LEARNED = saved
 
     def test_prompt_renderer_is_strict_and_verbatim(self):
         with self.assertRaises(ValueError):

@@ -45,6 +45,7 @@ dashboard/        extra : dashboard 3D qui liste les projets du poste et lance l
 docs/             extra : résumé du sujet (hackathon.md) et page explicative du workflow (workflow.html)
 tests/            extra : tests hors ligne et dépôt piégé de test
 .claude/commands/audit.md   commande /audit de Claude Code : le même workflow orchestré par des sous-agents
+.claude/agents/   sous-agents dédiés de /audit : auditeur et relecteur, variantes sécurité sur Mythos 5.2, outils minimaux
 targets/          dépôts cibles clonés (ignoré par git) · runs/ : sorties de /audit (ignoré par git)
 ```
 

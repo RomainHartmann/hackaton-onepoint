@@ -179,7 +179,7 @@ def review_until_dry(root, findings, stats, name, out, max_rounds, prof=None):
         rules = learn(crit["new_rules"])
         moved_before = {f["id"]: f["axis"] for f in findings}
         findings, fp, added, moved = merge(root, findings, crit, rejected)
-        removed.update(fp)
+        removed.update({key(f): (f, why) for f, why in fp.values()})  # F-ids are renumbered each round: key on the location
         added_all += added
         moved_all += moved
         news = news_by_axis(active, added, fp, moved_before, byid, rules)
