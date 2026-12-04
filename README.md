@@ -105,6 +105,7 @@ python3 tests/test_agent.py                                     # tests hors lig
 | `AUDIT_MODEL` | `sonnet` | modèle de l'auditeur |
 | `CRITIC_MODEL` | `opus` | modèle des relecteurs accessibilité et green IT, et de la consolidation |
 | `SECURITY_MODEL` | `claude-mythos-5-2` | Mythos 5.2 : auditeur et relecteur de l'axe sécurité |
+| `FALLBACK_MODEL` | `opus` | Utilisé automatiquement, pour tout le run, à la place d'un modèle inaccessible au compte (erreur 404/403, par ex. Mythos sans accès). Le rapport le signale. |
 | `AUDIT_WORKERS` | `6` | appels en parallèle |
 
 En mode `ollama`, les relecteurs ont besoin d'outils d'exploration : ils sont sautés (l'erreur est explicite), et l'audit vérifié et consolidé reste produit. `npm audit` est utilisé s'il est installé. Ce mode n'a pas été retesté sur la version actuelle : à vérifier avant de s'en servir.

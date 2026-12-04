@@ -2,7 +2,7 @@
 name: audit-auditeur-securite
 description: "Auditeur sécurité de /audit sur Mythos 5.2 : une consigne fichier × axe, réponse JSON écrite dans un fichier."
 tools: Read, Write
-model: claude-mythos-5-2
+model: inherit
 omitClaudeMd: true
 ---
 
