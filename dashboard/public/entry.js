@@ -292,21 +292,28 @@ export function createEntry({ scene, camera, model, bands, front, facade }) {
           const tuck = Math.sin(Math.PI * Math.min(1, u / T));
           legL.rotation.x = legR.rotation.x = -1.6 * tuck; armL.rotation.x = armR.rotation.x = -2.2 * tuck - 0.4;
         } else {
-          // Réception : flexion puis redressement, bras ouverts.
+          // Réception « super-héros » façon Spider-Man : il s'écrase en douceur en posture basse (un genou à terre,
+          // une main au sol, l'autre bras tendu en arrière), tient la pose, puis se relève. Tout est interpolé
+          // depuis la fin du vol : aucune position ne saute d'une image à l'autre.
           const u = t - 0.45 - T;
-          flip.rotation.x = 0;
-          const squat = Math.sin(Math.PI * Math.min(1, u / 0.5)) * 0.35;
-          flip.position.set(x, 0.9 - squat, landZ);
-          legL.rotation.x = legR.rotation.x = 0; armL.rotation.x = armR.rotation.x = 0;
-          armL.rotation.z = Math.min(1, u * 3) * 1.2; armR.rotation.z = -armL.rotation.z;
-          if (u > 1.1) this.finish();
+          const down = ease(u / 0.28);                 // 0 → 1 : descente dans la pose
+          const up = ease((u - 1.0) / 0.55);           // 0 → 1 : relevé
+          const k = down * (1 - up);                   // poids de la pose au sol
+          // Accroupi bas, jambes écartées, une main plaquée au sol devant lui, l'autre bras levé en arrière.
+          flip.rotation.x = 0.6 * k;                   // buste très penché vers l'avant
+          flip.position.set(x, 0.9 - 0.58 * k, landZ + 0.2 * k);
+          legL.rotation.x = -1.9 * k; legL.rotation.z = -0.4 * k;    // cuisses relevées devant, écartées
+          legR.rotation.x = -1.7 * k; legR.rotation.z = 0.4 * k;
+          armR.rotation.x = -1.25 * k; armR.rotation.z = 0.1 * k;    // main droite au sol, devant, entre les pieds
+          armL.rotation.x = 2.1 * k; armL.rotation.z = 0.7 * k;      // bras gauche tendu en arrière, vers le haut
+          if (u > 1.7) this.finish();
         }
         stepShards(dt);
       },
       end() {
         actor.visible = false; ladder.visible = true; sash.visible = true; hole.visible = true; shards.visible = false;
         flip.position.set(0, 0, 0); flip.rotation.set(0, 0, 0); person.position.set(0, 0, 0);
-        armL.rotation.z = armR.rotation.z = 0; hinge.rotation.y = 0;
+        armL.rotation.z = armR.rotation.z = legL.rotation.z = legR.rotation.z = 0; hinge.rotation.y = 0;
       },
     };
   }
