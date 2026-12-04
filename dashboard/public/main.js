@@ -372,6 +372,8 @@ async function runAudit() {
   };
   setProgress(0);
   sound.start();
+  // Bâtiment de fin préchargé pendant l'audit : la transition vers le rapport est immédiate.
+  import('./building.js').then((m) => m.preloadBuilding()).catch(() => {});
   // Effets indisponibles (WebGL limité…) : l'audit continue sans animation.
   if (!reduceMotion && fit) await loadEffects().catch((e) => console.warn('Effets indisponibles', e));
   if (fx && !reduceMotion) { fx.start(active % FOLDERS, clock.getElapsedTime()); post.enable(fit.center); night(true); kick(); }
@@ -454,7 +456,7 @@ function settle(ok, reason) {
   // Sur mobile le journal (panneau latéral) est masqué : le motif d'échec doit rester visible dans le statut.
   $('status').textContent = ok ? 'Audit terminé' : `Audit échoué${reason ? ' · ' + reason : ''}`;
   announce(ok ? `Audit de ${projects[active].name} terminé, ouverture du rapport` : `Audit échoué${reason ? ' : ' + reason : ''}`);
-  if (ok) showResults();
+  if (ok) showResults({ building: true });
   else { sound.fail(); $('run').focus(); }
 }
 
@@ -472,12 +474,17 @@ const animate = (el, to, ms, fmt = (v) => String(Math.round(v))) => {
   requestAnimationFrame(step);
 };
 
-async function showResults() {
+async function showResults({ building = false } = {}) {
   const p = projects[active];
   let data = null;
   try { const r = await fetch(`/api/results?id=${p.id}${demo ? '&demo' : ''}`); if (r.ok) data = await r.json(); } catch { /* rapport sans synthèse */ }
   // Rapport sans note (ancien agent audit.sh) : on ouvre directement le rapport complet.
   if (!data) return openReport($('open'));
+  // Juste après un audit, avant le rapport : le siège onepoint de face, un étage par axe (building.js).
+  if (building) {
+    const { playBuilding } = await import('./building.js');
+    await playBuilding(data, { reduceMotion, onFloor: (i) => sound.blip(0.3 + i * 0.3) });
+  }
   const box = $('results');
   $('results-title').textContent = p.name;
   const grade = $('grade');
