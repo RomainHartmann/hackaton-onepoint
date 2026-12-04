@@ -1,0 +1,143 @@
+// Serveur local du trieur : liste les projets git du poste et lance l'agent d'audit (../audit.sh).
+// Écoute uniquement sur 127.0.0.1 : il expose des chemins locaux et lance des commandes.
+import { createServer } from 'node:http';
+import { readdir, readFile, stat } from 'node:fs/promises';
+import { existsSync } from 'node:fs';
+import { spawn, execFile } from 'node:child_process';
+import { homedir } from 'node:os';
+import { join, extname, dirname, basename } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { promisify } from 'node:util';
+
+const run = promisify(execFile);
+const here = dirname(fileURLToPath(import.meta.url));
+const agentDir = join(here, '..');
+const repoRoot = join(agentDir, '..');
+// L'analyse utilise l'agent de l'équipe (agent/audit.py, branche main) ; rapports des projets du poste rangés à part.
+const AUDIT = join(repoRoot, 'agent', 'audit.py');
+const reportPath = (name) => join(agentDir, 'rapports', name, 'report.md');
+const PORT = Number(process.env.PORT ?? 4173);
+// Dossiers parcourus, surchargeables : PROJECT_ROOTS="~/code:~/TEK"
+const ROOTS = (process.env.PROJECT_ROOTS ?? '~/code:~/TEK')
+  .split(':').map((p) => p.replace(/^~/, homedir()));
+const MAX_DEPTH = 4;
+const SKIP = new Set(['node_modules', '.git', 'dist', 'build', 'vendor', '.next', 'Library', 'targets']);
+
+const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css',
+  '.glb': 'model/gltf-binary', '.woff2': 'font/woff2', '.woff': 'font/woff', '.json': 'application/json', '.png': 'image/png' };
+
+async function findRepos(dir, depth, out) {
+  if (depth > MAX_DEPTH) return;
+  let entries;
+  try { entries = await readdir(dir, { withFileTypes: true }); } catch { return; }
+  if (entries.some((e) => e.name === '.git')) { out.push(dir); return; }
+  await Promise.all(entries
+    .filter((e) => e.isDirectory() && !e.name.startsWith('.') && !SKIP.has(e.name))
+    .map((e) => findRepos(join(dir, e.name), depth + 1, out)));
+}
+
+async function describe(path) {
+  const has = (f) => existsSync(join(path, f));
+  const stack = [];
+  if (has('package.json')) {
+    try {
+      const pkg = JSON.parse(await readFile(join(path, 'package.json'), 'utf8'));
+      const deps = { ...pkg.dependencies, ...pkg.devDependencies };
+      for (const [k, label] of [['next', 'Next'], ['react', 'React'], ['vue', 'Vue'], ['express', 'Express'],
+        ['@nestjs/core', 'NestJS'], ['vite', 'Vite'], ['three', 'Three']]) if (deps[k]) stack.push(label);
+      if (!stack.length) stack.push('Node');
+    } catch { stack.push('Node'); }
+  }
+  if (has('requirements.txt') || has('pyproject.toml')) stack.push('Python');
+  if (has('Cargo.toml')) stack.push('Rust');
+  if (has('go.mod')) stack.push('Go');
+  if (has('Dockerfile') || has('docker-compose.yml')) stack.push('Docker');
+  if (has('index.html') && !stack.length) stack.push('HTML');
+  let lastCommit = null;
+  try {
+    const { stdout } = await run('git', ['-C', path, 'log', '-1', '--format=%cI'], { timeout: 3000 });
+    lastCommit = stdout.trim() || null;
+  } catch { /* dépôt sans commit */ }
+  return { name: basename(path), path: path.replace(homedir(), '~'), stack, lastCommit, hasReport: existsSync(reportPath(basename(path))) };
+}
+
+let projects = [];
+let scanning = null;
+async function scan() {
+  const found = [];
+  await Promise.all(ROOTS.map((r) => findRepos(r, 0, found)));
+  const list = await Promise.all(found.map(async (p) => ({ ...(await describe(p)), abs: p })));
+  list.sort((a, b) => (b.lastCommit ?? '').localeCompare(a.lastCommit ?? ''));
+  projects = list.map((p, id) => ({ id, ...p }));
+  return projects;
+}
+
+// Un seul audit à la fois : chaque audit consomme le quota de l'abonnement Claude.
+let job = null;
+
+function send(res, code, body, type = 'application/json') {
+  res.writeHead(code, { 'Content-Type': type });
+  res.end(typeof body === 'string' || Buffer.isBuffer(body) ? body : JSON.stringify(body));
+}
+
+async function serveFile(res, file) {
+  try {
+    if (!(await stat(file)).isFile()) throw new Error();
+    send(res, 200, await readFile(file), MIME[extname(file)] ?? 'application/octet-stream');
+  } catch { send(res, 404, 'Not found', 'text/plain'); }
+}
+
+createServer(async (req, res) => {
+  const url = new URL(req.url, 'http://localhost');
+  const p = decodeURIComponent(url.pathname);
+  if (p.includes('..')) return send(res, 400, 'Bad path', 'text/plain');
+
+  if (p === '/api/projects') {
+    // Le parcours disque + un `git log` par dépôt coûte plusieurs centaines de ms : on garde le résultat en mémoire
+    // et ?refresh=1 force un nouveau scan. La promesse partagée évite deux scans concurrents.
+    if (!scanning || url.searchParams.has('refresh')) scanning = scan().catch((e) => { scanning = null; throw e; });
+    return send(res, 200, (await scanning).map(({ abs, ...rest }) => rest));
+  }
+
+  if (p === '/api/report') {
+    const proj = projects[Number(url.searchParams.get('id'))];
+    if (!proj) return send(res, 404, { error: 'Projet inconnu' });
+    return serveFile(res, reportPath(proj.name));
+  }
+
+  if (p === '/api/audit' && req.method === 'POST') {
+    const proj = projects[Number(url.searchParams.get('id'))];
+    if (!proj) return send(res, 404, { error: 'Projet inconnu' });
+    if (job) return send(res, 409, { error: `Audit déjà en cours sur ${job.name}` });
+    // Flux SSE : le front affiche la progression puis charge le rapport.
+    res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache', Connection: 'keep-alive' });
+    const emit = (event, data) => res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
+    // Variables d'un Claude Code parent (app desktop) : elles détournent l'auth du CLI claude lancé par l'agent.
+    const env = Object.fromEntries(Object.entries(process.env)
+      .filter(([k]) => !/^(CLAUDECODE|CLAUDE_CODE_|CLAUDE_AGENT_SDK_|ANTHROPIC_BASE_URL$)/.test(k)));
+    const child = spawn('python3', ['-u', AUDIT, proj.abs, '--out', join(agentDir, 'rapports', proj.name)],
+      { cwd: repoRoot, env: { ...env, PYTHONUNBUFFERED: '1' } });
+    job = { name: proj.name, child };
+    const started = Date.now();
+    const tick = setInterval(() => emit('tick', { elapsed: Date.now() - started }), 1000);
+    const forward = (buf) => buf.toString().split('\n').filter(Boolean).forEach((line) => emit('log', line));
+    child.stdout.on('data', forward);
+    child.stderr.on('data', forward);
+    child.on('close', (code) => {
+      clearInterval(tick);
+      job = null;
+      if (code === 0) proj.hasReport = true;
+      emit('done', { code, elapsed: Date.now() - started });
+      res.end();
+    });
+    // Onglet fermé pendant l'audit : on arrête l'agent pour ne pas consommer le quota pour rien.
+    res.on('close', () => { if (!res.writableEnded && job?.child === child) child.kill(); });
+    return;
+  }
+
+  if (p.startsWith('/vendor/three/')) return serveFile(res, join(here, 'node_modules/three', p.slice('/vendor/three/'.length)));
+  if (p === '/vendor/marked.js') return serveFile(res, join(here, 'node_modules/marked/lib/marked.esm.js'));
+  if (p.startsWith('/vendor/fonts/plex/')) return serveFile(res, join(here, 'node_modules/@fontsource/ibm-plex-mono/files', basename(p)));
+  if (p.startsWith('/vendor/fonts/archivo/')) return serveFile(res, join(here, 'node_modules/@fontsource-variable/archivo/files', basename(p)));
+  return serveFile(res, join(here, 'public', p === '/' ? 'index.html' : p));
+}).listen(PORT, '127.0.0.1', () => console.log(`Trieur : http://127.0.0.1:${PORT}`));

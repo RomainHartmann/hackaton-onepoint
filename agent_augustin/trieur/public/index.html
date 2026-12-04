@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Trieur d'audit</title>
+  <link rel="icon" href="/lingot.png">
+  <!-- Polices préchargées : le nom du projet et les étiquettes 3D (CanvasTexture) attendent document.fonts.ready. -->
+  <link rel="preload" href="/vendor/fonts/plex/ibm-plex-mono-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/vendor/fonts/plex/ibm-plex-mono-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/vendor/fonts/archivo/archivo-latin-wdth-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/trieur.glb" as="fetch" crossorigin>
+  <link rel="stylesheet" href="/style.css">
+  <script type="importmap">
+    { "imports": {
+      "three": "/vendor/three/build/three.module.js",
+      "three/addons/": "/vendor/three/examples/jsm/",
+      "marked": "/vendor/marked.js"
+    } }
+  </script>
+</head>
+<body>
+  <canvas id="scene" aria-hidden="true"></canvas>
+  <div class="dots" aria-hidden="true"></div>
+
+  <header id="top" class="top">
+    <div class="brand">
+      <img src="/lingot.png" alt="" width="28" height="28">
+      <div>
+        <h1>Trieur<br>d'audit</h1>
+        <p class="muted">Accessibilité<br>Sécurité<br>Green IT</p>
+      </div>
+    </div>
+    <dl class="meta">
+      <div><dt>Source</dt><dd id="roots">~/code · ~/TEK</dd></div>
+      <div><dt>Projets</dt><dd id="counter">— / —</dd></div>
+      <div><dt>Agent</dt><dd>Claude Code · Sonnet</dd></div>
+    </dl>
+  </header>
+
+  <aside id="side" class="side" aria-label="Détails du projet">
+    <p class="label"><span aria-hidden="true">//</span> <span id="side-title">Dossier</span></p>
+    <dl class="facts">
+      <div><dt>Chemin</dt><dd id="path">—</dd></div>
+      <div><dt>Stack</dt><dd id="stack">—</dd></div>
+      <div><dt>Dernier commit</dt><dd id="last">—</dd></div>
+      <div><dt>Rapport</dt><dd id="report-state">—</dd></div>
+    </dl>
+    <ol class="log" id="log"></ol>
+  </aside>
+
+  <main id="frame" class="frame">
+    <span class="corner tl"></span><span class="corner tr"></span><span class="corner bl"></span><span class="corner br"></span>
+    <div class="frame-head">
+      <p class="label"><span class="sq" aria-hidden="true"></span> <span id="status">Chargement des projets</span></p>
+      <p class="label right">Année</p>
+    </div>
+    <div class="frame-body">
+      <h2 id="name" class="display">Chargement…</h2>
+      <p id="year" class="year">—</p>
+    </div>
+  </main>
+
+  <!-- Le trieur 3D est décoratif : cette liste est l'équivalent clavier / lecteur d'écran du survol des onglets.
+       Masquée visuellement, elle réapparaît dès qu'elle reçoit le focus clavier. -->
+  <div class="picker">
+    <label for="picker">Projet</label>
+    <select id="picker" disabled><option>Chargement…</option></select>
+  </div>
+  <p id="hint" class="hint" aria-hidden="true">Survole un onglet</p>
+  <!-- Annonces courtes pour les lecteurs d'écran (projet choisi, étapes de l'audit), jamais le flux de log. -->
+  <p id="announce" class="sr-only" aria-live="polite" aria-atomic="true"></p>
+
+  <nav class="actions" aria-label="Actions">
+    <button id="prev" class="ghost icon" disabled aria-label="Projet précédent">↑</button>
+    <button id="next" class="ghost icon" disabled aria-label="Projet suivant">↓</button>
+    <button id="run" class="primary" disabled>Lancer l'audit</button>
+    <button id="open" class="ghost" disabled>Voir le rapport</button>
+  </nav>
+
+  <section id="report" class="report" hidden role="dialog" aria-modal="true" aria-labelledby="report-title">
+    <div class="report-head">
+      <p class="label" id="report-title">Rapport</p>
+      <button id="close" class="ghost" aria-keyshortcuts="Escape">Fermer <span aria-hidden="true">· Échap</span></button>
+    </div>
+    <article id="report-body" class="md" tabindex="0" aria-label="Contenu du rapport"></article>
+  </section>
+
+  <p id="error" class="error" role="alert" hidden></p>
+  <script type="module" src="/main.js"></script>
+</body>
+</html>
