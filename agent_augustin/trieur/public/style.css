@@ -218,9 +218,6 @@ body.is-auditing .display { color: #fff; text-shadow: 0 0 24px var(--accent-glow
 .grade[data-grade="D"] { color: #b6480a; }
 .grade[data-grade="E"] { color: #8f1616; }
 
-/* Battement de cœur pendant l'audit : --beat (0..1) est écrit par main.js à chaque image. */
-body.is-auditing #name { transform-origin: left bottom; scale: calc(1 + var(--beat, 0) * .05); }
-body.is-auditing .corner { animation: none; scale: calc(1 + var(--beat, 0) * .8); }
 
 /* « Renvoi » du résultat par le trou noir : le panneau jaillit du centre. */
 .results { animation: results-out-of-hole .7s cubic-bezier(.2, 1.4, .4, 1) both; }

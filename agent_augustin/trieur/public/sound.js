@@ -1,6 +1,6 @@
 // Sons synthétisés en direct (Web Audio) : aucun fichier audio, aucune dépendance.
 // Direction « cinéma spatial » : nappe grave qui accompagne l'audit, cloches douces en gamme pentatonique,
-// battement sub, aspiration du trou noir puis impact grave + scintillement réverbéré pour le résultat.
+// aspiration du trou noir puis impact grave + scintillement réverbéré pour le résultat.
 // Tout passe par une réverbération (réponse impulsionnelle générée) pour un rendu ample et feutré.
 let ctx = null, master = null, dry = null, wet = null;
 let muted = localStorage.getItem('trieur-muted') === '1';
@@ -143,8 +143,6 @@ export const sound = {
     const i = Math.min(PENTA.length - 1, Math.floor(p * PENTA.length * 0.9 + Math.random() * 2));
     bell(PENTA[i], { vol: 0.035, dur: 1.8 });
   },
-  // Battement : sub feutré (sinus qui plonge), 2e coup plus léger.
-  thump(second) { note(second ? 48 : 56, { vol: second ? 0.22 : 0.32, dur: 0.35, glide: 0.55, send: 0.15, cutoff: 180 }); },
   // Trou noir : la nappe plonge d'une octave pendant qu'un souffle est aspiré (montée de volume, coupure qui descend).
   hole() {
     if (drone) {

@@ -61,7 +61,7 @@ async function loadEffects() {
   const [{ createPost }, { createAuditFx }] = await loadFxModules();
   post = createPost(renderer, scene, camera);
   post.setSize(innerWidth, innerHeight);
-  fx = createAuditFx({ scene, sliders, center: fit.center, palette: tabs.map((tab) => tab.color) });
+  fx = createAuditFx({ scene, camera, sliders, center: fit.center, palette: tabs.map((tab) => tab.color) });
 }
 const rig = new THREE.Group();   // tourne lentement + suit la souris
 rig.rotation.y = BASE_YAW;
@@ -708,11 +708,8 @@ function frame() {
   });
   if (post?.on) {
     if (boost?.collapse) { post.shock(); sound.boom(); }
-    if (boost?.thump) sound.thump(boost.thump === 2);
     if (boost?.hole) sound.hole();
     post.render(t, dt, fx.level, fx.beat, boost?.flash ?? 0);
-    // Le pourcentage bat avec la scène (variable CSS lue par #name pendant l'audit).
-    document.body.style.setProperty('--beat', fx.beat.toFixed(3));
   } else renderer.render(scene, camera);
   const after = rig.rotation.y + rig.rotation.x + lift.reduce((a, b) => a + b, 0);
   // Le balancement lent ne s'arrête jamais sauf en mouvement réduit : on ne boucle que s'il reste du mouvement.

@@ -1,19 +1,14 @@
 // Animation pendant l'audit (scène en mode nuit, voir post.js pour le bloom et les effets d'image) :
 // vortex de particules aux couleurs des onglets, aspirées par le trieur ; intercalaires qui ondulent ;
-// battement de cœur ; à la fin, un trou noir se forme, absorbe le trieur et s'effondre en flash
+// vaisseaux en hyperespace ; à la fin, un trou noir se forme, absorbe le trieur et s'effondre en flash
 // (échec : les particules retombent). Couleurs > 1 (HDR) : ce sont elles que le bloom fait briller.
 import * as THREE from 'three';
+import { createShips } from './ships.js';
 
 const COUNT = 2200;
-// Battement de cœur : « poum-poum » toutes les 0,85 s (≈ 70 bpm), deuxième coup plus faible.
-const BEAT_PERIOD = 0.85;
-export function heartbeat(t) {
-  const x = t % BEAT_PERIOD;
-  const bump = (c, w) => Math.exp(-(((x - c) / w) ** 2));
-  return Math.min(1, bump(0.05, 0.045) + 0.6 * bump(0.24, 0.05));
-}
 
-export function createAuditFx({ scene, sliders, center, palette }) {
+
+export function createAuditFx({ scene, camera, sliders, center, palette }) {
   const group = new THREE.Group();
   group.visible = false;
   scene.add(group);
@@ -60,7 +55,8 @@ export function createAuditFx({ scene, sliders, center, palette }) {
   group.add(halo, core);
   const DISK_TILT = 0.35;   // disque légèrement incliné vers la caméra
 
-  let beat = 0, lastPhase = 0, holeHeard = false;
+  const ships = createShips({ scene, camera, center, palette });
+  let beat = 0, holeHeard = false;
   let state = 'idle';   // idle | run | burst
   let t0 = 0, burstT = 0, activeK = 0, intensity = 0, progress = 0, onBurstEnd = null, ok = true, collapsed = false;
   const ease = (x) => Math.min(1, Math.max(0, x)) ** 2 * (3 - 2 * Math.min(1, Math.max(0, x)));
@@ -79,9 +75,11 @@ export function createAuditFx({ scene, sliders, center, palette }) {
       activeK = k; t0 = now; state = 'run'; progress = 0; intensity = 0;
       seed.forEach((s) => spawn(s, false));
       group.visible = true;
+      ships.start();
     },
     progress(p) { progress = p; },
     stop(success, now, done) {
+      ships.stop();
       ok = success; state = success ? 'hole' : 'burst'; burstT = now; onBurstEnd = done; collapsed = false; holeHeard = false;
       if (success) {
         // Chaque particule rejoint une orbite du disque d'accrétion.
@@ -96,6 +94,7 @@ export function createAuditFx({ scene, sliders, center, palette }) {
     },
     // Appelé à chaque image ; renvoie les décalages à appliquer au trieur.
     update(now, dt) {
+      ships.update(dt);
       if (state === 'idle') return null;
       const t = now - t0;
       intensity = Math.min(1, intensity + dt * 0.6);
@@ -119,15 +118,8 @@ export function createAuditFx({ scene, sliders, center, palette }) {
             : Math.max(0, Math.sin(t * 5 - i * 0.7)) ** 3 * 0.02 * intensity;
         });
         out.yaw = Math.sin(t * 0.5) * 0.35 * intensity;
-        beat = heartbeat(t) * intensity;
-        // Signale chaque coup du battement (pour le son) quand la phase passe sur un pic.
-        const phase = t % BEAT_PERIOD;
-        if (lastPhase < 0.05 && phase >= 0.05) out.thump = 1;
-        if (lastPhase < 0.24 && phase >= 0.24) out.thump = 2;
-        lastPhase = phase;
-        out.scale = 1 + beat * 0.03;
-        // Les particules se dilatent à chaque battement.
-        dots.material.size = 0.011 * (1 + beat * 0.8);
+        // Battement de cœur retiré (rendu trop proche d'un glitch) : échelle et particules restent stables.
+        beat = 0;
       } else if (state === 'hole') {
         // 0 → 1 s : le trou noir se forme ; 1 → 2,3 s : il absorbe le trieur ; 2,3 → 2,7 s : effondrement et flash.
         const b = now - burstT;
