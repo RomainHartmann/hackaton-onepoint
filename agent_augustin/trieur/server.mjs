@@ -193,6 +193,7 @@ createServer(async (req, res) => {
   }
 
   if (p.startsWith('/vendor/three/')) return serveFile(res, join(here, 'node_modules/three', p.slice('/vendor/three/'.length)));
+  if (p === '/vendor/postprocessing.js') return serveFile(res, join(here, 'node_modules/postprocessing/build/index.js'));
   if (p === '/vendor/marked.js') return serveFile(res, join(here, 'node_modules/marked/lib/marked.esm.js'));
   if (p.startsWith('/vendor/fonts/plex/')) return serveFile(res, join(here, 'node_modules/@fontsource/ibm-plex-mono/files', basename(p)));
   if (p.startsWith('/vendor/fonts/archivo/')) return serveFile(res, join(here, 'node_modules/@fontsource-variable/archivo/files', basename(p)));

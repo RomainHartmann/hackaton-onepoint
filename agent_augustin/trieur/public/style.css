@@ -3,12 +3,19 @@
 @font-face { font-family: 'Archivo'; src: url('/vendor/fonts/archivo/archivo-latin-wdth-normal.woff2') format('woff2-variations');
   font-weight: 100 900; font-stretch: 62% 125%; font-display: swap; }
 
-/* Duotone piloté par le dossier actif : main.js réécrit --ink et --bg avec la couleur de l'onglet. */
+/* Palette : papier chaud + encre neutre, et les couleurs des onglets du trieur en accents.
+   main.js réécrit --accent (couleur de l'onglet actif, foncée jusqu'à 4.5:1 sur --bg). */
 :root {
-  --ink: #2f6fe0;
-  --bg: #dbe6f7;
+  --ink: #17191e;
+  --bg: #f3efe7;
+  --accent: #c2410c;
+  --on-accent: #fff;
+  /* Une couleur par axe, prises dans les onglets : bleu, rouge, vert du trieur. */
+  --axis-a11y: #2563c9;
+  --axis-security: #c8322a;
+  --axis-green: #2f7d3a;
   /* 78 % d'encre : ≥ 4.5:1 sur --bg pour toutes les teintes d'onglet (55 % tombait vers 2.5:1). */
-  --ink-soft: color-mix(in srgb, var(--ink) 78%, var(--bg));
+  --ink-soft: color-mix(in srgb, var(--ink) 72%, var(--bg));
   --ink-faint: color-mix(in srgb, var(--ink) 18%, var(--bg));
   --on-ink: #fff;
   --mono: 'Plex', ui-monospace, 'SF Mono', Menlo, monospace;
@@ -32,13 +39,13 @@ body {
 #scene { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
 /* Trame de points du site de référence */
 .dots { position: fixed; inset: 0; pointer-events: none; opacity: .35;
-  background-image: radial-gradient(var(--ink-soft) .6px, transparent .8px); background-size: 4px 4px; mix-blend-mode: multiply; }
+  background-image: radial-gradient(var(--ink-faint) .7px, transparent .9px); background-size: 5px 5px; }
 
 dl, dt, dd { margin: 0; }
 .label { display: flex; gap: 8px; align-items: center; }
 .label.right { justify-content: flex-end; }
 .muted { color: var(--ink-soft); }
-.sq { width: 5px; height: 5px; background: var(--ink); display: inline-block; }
+.sq { width: 5px; height: 5px; background: var(--accent); display: inline-block; }
 
 .top { position: fixed; top: var(--pad); left: var(--pad); right: var(--pad); display: flex; justify-content: space-between; gap: 16px; z-index: 2; }
 .brand { display: flex; gap: 12px; align-items: flex-start; }
@@ -72,7 +79,7 @@ dl, dt, dd { margin: 0; }
 @media (min-width: 768px) { .side { display: grid; } }
 
 .frame { position: fixed; z-index: 2; left: var(--pad); right: var(--pad); bottom: calc(var(--pad) + 68px); padding: 10px 12px 6px; pointer-events: none; }
-.corner { position: absolute; width: 10px; height: 10px; border-color: var(--ink); border-style: solid; border-width: 0; }
+.corner { position: absolute; width: 10px; height: 10px; border-color: var(--accent); border-style: solid; border-width: 0; }
 .tl { top: 0; left: 0; border-top-width: 1px; border-left-width: 1px; }
 .tr { top: 0; right: 0; border-top-width: 1px; border-right-width: 1px; }
 .bl { bottom: 0; left: 0; border-bottom-width: 1px; border-left-width: 1px; }
@@ -94,7 +101,7 @@ button {
   border: 1px solid var(--ink); min-height: 44px; padding: 0 16px; cursor: pointer;
   transition: background-color .2s var(--ease), color .2s var(--ease), opacity .2s;
 }
-button.primary { background: var(--ink); color: var(--on-ink); flex: 1; }
+button.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); flex: 1; }
 button.ghost { background: color-mix(in srgb, var(--bg) 70%, transparent); }
 button.icon { width: 44px; padding: 0; font-size: 14px; }
 button:hover:not(:disabled) { background: var(--ink); color: var(--on-ink); }
@@ -132,7 +139,7 @@ button:focus-visible, .md:focus-visible { outline: 2px solid var(--ink); outline
 /* ---------- Audit en cours ---------- */
 .timer { font-variant-numeric: tabular-nums; }
 body.is-auditing .year-label, body.is-auditing #year { visibility: hidden; }
-body.is-auditing .dots { animation: dots-pulse 1.2s ease-in-out infinite; }
+body.is-auditing .dots { opacity: .12; }
 body.is-auditing #name { font-variant-numeric: tabular-nums; animation: glitch 2.4s steps(1) infinite; }
 body.is-auditing .corner { animation: corner-pulse .9s ease-in-out infinite alternate; }
 @keyframes dots-pulse { 50% { opacity: .7; background-size: 6px 6px; } }
@@ -172,7 +179,7 @@ body.is-auditing .corner { animation: corner-pulse .9s ease-in-out infinite alte
   animation: row-in .5s calc(.5s + var(--i) * .12s) var(--ease) both;
 }
 .axes .bar { grid-column: 1 / -1; height: 10px; background: var(--ink-faint); position: relative; overflow: hidden; }
-.axes .bar span { position: absolute; inset: 0 auto 0 0; width: var(--w); background: var(--ink); animation: bar-in 1.2s calc(.6s + var(--i) * .15s) var(--ease) both; }
+.axes .bar span { position: absolute; inset: 0 auto 0 0; width: var(--w); background: var(--axis, var(--accent)); animation: bar-in 1.2s calc(.6s + var(--i) * .15s) var(--ease) both; }
 .axes .axis-score { font-variant-numeric: tabular-nums; }
 .axes .sev { grid-column: 1 / -1; display: flex; gap: 12px; }
 .axes .sev b { font-weight: 400; }
@@ -183,13 +190,14 @@ body.is-auditing .corner { animation: corner-pulse .9s ease-in-out infinite alte
 .top-findings[hidden] { display: none; }
 .top-findings ol { list-style: none; display: grid; gap: 10px; }
 .top-findings li {
-  border-left: 2px solid var(--ink); padding-left: 10px; display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: baseline;
+  border-left: 2px solid var(--axis, var(--accent)); padding-left: 10px; display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: baseline;
   animation: row-in .5s calc(1s + var(--i) * .1s) var(--ease) both;
 }
 .top-findings p { flex-basis: 100%; text-transform: none; font-size: 12px; letter-spacing: 0; line-height: 1.5; }
 .top-findings code { text-transform: none; word-break: break-all; }
 .tag { padding: 1px 6px; border: 1px solid var(--ink); }
-.tag.critique { background: var(--ink); color: var(--on-ink); }
+.tag.critique { background: var(--axis-security); border-color: var(--axis-security); color: #fff; }
+.tag.majeure { border-color: var(--accent); color: var(--accent); }
 .axis-tag { color: var(--ink-soft); }
 .results-actions { padding: 0 16px; display: flex; }
 .results-actions .primary { flex: 1; }
@@ -198,3 +206,12 @@ body.is-auditing .corner { animation: corner-pulse .9s ease-in-out infinite alte
   body.is-auditing .dots, body.is-auditing #name, body.is-auditing .corner,
   .results, .grade, .axes li, .axes .bar span, .top-findings li { animation: none; }
 }
+
+/* Nom du projet et note : couleur de l'onglet actif. */
+.display, .grade { color: var(--accent); }
+.axis-tag { color: var(--axis, var(--ink-soft)); }
+
+/* Pendant l'audit : la page passe en mode nuit, le rendu 3D active ses effets (bloom, aberration, grain). */
+body.is-auditing { --bg: #0c0e13; --ink: #ece8df; --ink-soft: color-mix(in srgb, var(--ink) 75%, var(--bg)); }
+body.is-auditing .side { background: color-mix(in srgb, var(--bg) 70%, transparent); }
+body.is-auditing .display { color: #fff; text-shadow: 0 0 24px var(--accent-glow, transparent); }

@@ -3,6 +3,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { marked } from 'marked';
 import { createAuditFx } from './fx.js';
+import { createPost } from './post.js';
 
 const $ = (id) => document.getElementById(id);
 const FOLDERS = 10;           // intercalaires dans le modèle (Folder1..Folder10)
@@ -37,9 +38,20 @@ room.traverse((o) => { if (o.isMesh) { o.geometry.dispose(); [o.material].flat()
 scene.environmentIntensity = 0.9;
 const key = new THREE.DirectionalLight(0xffffff, 1.6);
 key.position.set(0.6, 1.2, 1);
-scene.add(key, new THREE.AmbientLight(0xffffff, 0.35));
+scene.add(key);
 
 const camera = new THREE.PerspectiveCamera(28, 1, 0.01, 20);
+// Mode nuit : on baisse l'éclairage d'ambiance pour que seuls le scanner et les particules brillent
+// (le papier en pleine lumière dépassait le seuil du bloom et tout devenait blanc).
+const ambient = new THREE.AmbientLight(0xffffff, 0.35);
+function night(on) {
+  scene.environmentIntensity = on ? 0.18 : 0.9;
+  key.intensity = on ? 0.5 : 1.6;
+  ambient.intensity = on ? 0.05 : 0.35;
+}
+scene.add(ambient);
+// Effets d'image (bloom, aberration, ondes de choc) : actifs seulement pendant l'audit.
+const post = createPost(renderer, scene, camera);
 const rig = new THREE.Group();   // tourne lentement + suit la souris
 rig.rotation.y = BASE_YAW;
 scene.add(rig);
@@ -59,6 +71,7 @@ const VIEW_DIR = new THREE.Vector3(-0.15, 0.31, 1.05).normalize();
 function resize() {
   const w = innerWidth, h = innerHeight;
   renderer.setSize(w, h, false);
+  post.setSize(w, h);
   camera.aspect = w / h;
   // Zone libre réelle entre l'en-tête et le cadre du titre (et à gauche du panneau latéral en desktop) :
   // les valeurs codées en dur coupaient le trieur à 390 px.
@@ -168,23 +181,22 @@ function contrast(a, b) {
 }
 const srgb = (c) => { const o = {}; c.getRGB(o, THREE.SRGBColorSpace); return [o.r, o.g, o.b]; };
 
+// Fond papier fixe ; seule la couleur d'accent suit l'onglet actif. On la fonce jusqu'à 4.5:1 sur le papier
+// (texte en accent) et avec le blanc (bouton plein), sans changer sa teinte.
+const PAPER = [0xf3 / 255, 0xef / 255, 0xe7 / 255];
 function applyTheme(hex) {
   const c = new THREE.Color(hex);
-  const hsl = {}; c.getHSL(hsl);
-  // Duotone : encre saturée, fond très clair de la même teinte (comme le site de référence).
-  const bg = new THREE.Color().setHSL(hsl.h, 0.55, 0.9);
-  // L fixe donnait 1.5:1 sur les teintes jaune/vert : on fonce jusqu'à ce que --ink-soft (78 % d'encre,
-  // donc le texte le plus pâle) atteigne 4.5:1 sur --bg ; l'encre pleine et le blanc sur encre suivent.
-  const ink = new THREE.Color();
-  // HSL exprimé en sRGB : setHSL travaille sinon en linéaire et la boucle ne fonçait pas assez.
-  for (let l = 0.5; l > 0.05; l -= 0.01) {
-    ink.setHSL(hsl.h, Math.max(0.55, hsl.s), l, THREE.SRGBColorSpace);
-    const i = srgb(ink), k = srgb(bg);
-    const soft = i.map((v, n) => v * 0.78 + k[n] * 0.22);   // même mélange que color-mix(in srgb)
-    if (contrast(soft, k) >= 4.5 && contrast(i, [1, 1, 1]) >= 4.5) break;
+  const hsl = {}; c.getHSL(hsl, THREE.SRGBColorSpace);
+  const accent = new THREE.Color();
+  for (let l = Math.min(hsl.l, 0.5); l > 0.05; l -= 0.01) {
+    accent.setHSL(hsl.h, Math.max(0.6, hsl.s), l, THREE.SRGBColorSpace);
+    const a = srgb(accent);
+    if (contrast(a, PAPER) >= 4.5 && contrast(a, [1, 1, 1]) >= 4.5) break;
   }
-  document.documentElement.style.setProperty('--ink', '#' + ink.getHexString());
-  document.documentElement.style.setProperty('--bg', '#' + bg.getHexString());
+  const root = document.documentElement.style;
+  root.setProperty('--accent', '#' + accent.getHexString(THREE.SRGBColorSpace));
+  // Lueur du titre en mode nuit : la couleur d'origine de l'onglet, plus vive que l'accent foncé.
+  root.setProperty('--accent-glow', hex);
 }
 
 function labelTabs() {
@@ -279,7 +291,7 @@ async function runAudit() {
     fx?.progress(p);
   };
   setProgress(0);
-  if (fx && !reduceMotion) { fx.start(getComputedStyle(document.documentElement).getPropertyValue('--ink').trim(), active % FOLDERS, clock.getElapsedTime()); kick(); }
+  if (fx && !reduceMotion) { fx.start(active % FOLDERS, clock.getElapsedTime()); post.enable(fit.center); night(true); kick(); }
   announce(`Audit de ${p.name} lancé, cela peut prendre plusieurs minutes`);
   // scrollIntoView ferait défiler la page entière : on ne fait défiler que la liste.
   const log = (text, error = false) => {
@@ -313,7 +325,7 @@ async function runAudit() {
         if (total) calls = Number(total[1]);
         else if (/\[(a11y|security|green)\]/.test(data) && calls) {
           checked++;
-          fx?.shock();
+          if (post.on) post.shock();
           $('status').textContent = data.trim().replace(/ \d+\/\d+ vérifiés$/, '');
           // Les appels par fichier font 90 % ; cohérence et consolidation se partagent la fin.
           setProgress(Math.min(0.9, (checked / calls) * 0.9));
@@ -335,7 +347,13 @@ async function runAudit() {
 
 function finish(ok, reason = '') {
   // L'explosion finale joue d'abord ; l'écran de résultats s'ouvre quand elle se termine.
-  if (fx?.running) { fx.stop(ok, clock.getElapsedTime(), () => settle(ok, reason)); kick(); return; }
+  if (fx?.running) {
+    const now = clock.getElapsedTime();
+    post.glitch(now, ok ? 0.3 : 0.8);
+    fx.stop(ok, now, () => { post.disable(); night(false); settle(ok, reason); });
+    kick();
+    return;
+  }
   settle(ok, reason);
 }
 
@@ -355,7 +373,7 @@ function settle(ok, reason) {
 }
 
 // ---------- Résultats ----------
-const AXIS_ICON = { Accessibilité: 'A11Y', Sécurité: 'SEC', 'Green IT': 'GREEN' };
+const AXIS_VAR = { Accessibilité: 'a11y', Sécurité: 'security', 'Green IT': 'green' };
 const AXIS_KEY = { a11y: 'Accessibilité', security: 'Sécurité', green: 'Green IT' };
 const animate = (el, to, ms, fmt = (v) => String(Math.round(v))) => {
   if (reduceMotion) { el.textContent = fmt(to); return; }
@@ -385,6 +403,7 @@ async function showResults() {
     li.style.setProperty('--i', i);
     li.innerHTML = `<span class="axis-name"></span><span class="bar"><span style="--w:${a.score}%"></span></span>
       <span class="axis-score"></span><span class="sev"><b class="c"></b><b class="m"></b><b class="n"></b></span>`;
+    li.style.setProperty('--axis', `var(--axis-${AXIS_VAR[a.label]})`);
     li.querySelector('.axis-name').textContent = a.label;
     li.querySelector('.c').textContent = `${a.critique} crit.`;
     li.querySelector('.m').textContent = `${a.majeure} maj.`;
@@ -396,6 +415,7 @@ async function showResults() {
   $('top-list').replaceChildren(...data.top.map((f, i) => {
     const li = document.createElement('li');
     li.style.setProperty('--i', i);
+    li.style.setProperty('--axis', `var(--axis-${f.axis})`);
     const tag = document.createElement('span'); tag.className = `tag ${f.severity}`; tag.textContent = f.severity;
     const where = document.createElement('code'); where.textContent = f.line ? `${f.file}:${f.line}` : f.file;
     const desc = document.createElement('p'); desc.textContent = f.description;
@@ -551,7 +571,7 @@ function frame() {
     s.position.y = s.userData.y0;
     s.position.x = lift[i];
   });
-  renderer.render(scene, camera);
+  if (post.on) post.render(t, dt, fx.level); else renderer.render(scene, camera);
   const after = rig.rotation.y + rig.rotation.x + lift.reduce((a, b) => a + b, 0);
   // Le balancement lent ne s'arrête jamais sauf en mouvement réduit : on ne boucle que s'il reste du mouvement.
   if (!reduceMotion || fx?.running || Math.abs(after - before) > 1e-5) kick();
@@ -597,7 +617,7 @@ new GLTFLoader().load('/trieur.glb', (gltf) => {
   const corners = [];
   for (let i = 0; i < 8; i++) corners.push(new THREE.Vector3(i & 1 ? frameBox.max.x : frameBox.min.x, i & 2 ? frameBox.max.y : frameBox.min.y, i & 4 ? frameBox.max.z : frameBox.min.z).applyMatrix4(rig.matrixWorld));
   fit = { center: frameBox.getCenter(new THREE.Vector3()).applyMatrix4(rig.matrixWorld), corners };
-  fx = createAuditFx({ scene, rig, sliders, center: fit.center });
+  fx = createAuditFx({ scene, sliders, center: fit.center, palette: tabs.map((tab) => tab.color) });
   if (projects.length) select(active, { silent: true });
   resize();
 }, undefined, () => showError('Modèle 3D introuvable'));
