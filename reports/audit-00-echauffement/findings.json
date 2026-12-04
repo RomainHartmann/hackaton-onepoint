@@ -4,63 +4,135 @@
     "files": 9,
     "llm_calls": 8,
     "llm_failed": 0,
-    "dropped_unverified": 0,
+    "dropped_unverified": 1,
     "regex_hints": 9,
     "discarded": [
       {
         "line": 24,
+        "reason": "Piste heading-skip retenue (A11Y-06), pas écartée.",
         "rule": "heading-skip",
-        "reason": "Retenu comme constat A11Y-06 (h1 -> h4).",
         "file": "index.html",
         "axis": "a11y"
       },
       {
         "line": 13,
-        "rule": "img-no-lazy",
-        "reason": "Le logo est dans le <header>, au-dessus de la ligne de flottaison : pas de loading=\"lazy\" à exiger.",
+        "rule": "GREEN-03",
+        "reason": "Le logo est dans le header, au-dessus de la ligne de flottaison : pas de loading=\"lazy\" à exiger.",
         "file": "index.html",
         "axis": "green"
       },
       {
-        "line": 13,
-        "reason": "Piste confirmée : retenue comme constat SEC-06 (XSS via ?prenom).",
-        "rule": "xss-sink",
-        "file": "script.js",
-        "axis": "security"
-      },
-      {
         "line": 64,
         "rule": "outline-none",
-        "reason": "Retenu comme vrai problème (A11Y-09) : aucun style de remplacement n'est défini.",
+        "reason": "Piste retenue (pas écartée) : confirmée comme vrai problème, signalée ci-dessus.",
         "file": "style.css",
         "axis": "a11y"
       },
       {
         "line": 28,
         "rule": "low-contrast-inherited-bg",
-        "reason": "Retenu : le parent `header` n'a pas de fond propre, donc le fond hérité #fffaf2 est correct.",
+        "reason": "Piste retenue : header sans background, le fond réel est bien #fffaf2, constat confirmé.",
         "file": "style.css",
         "axis": "a11y"
       },
       {
         "line": 78,
         "rule": "low-contrast-inherited-bg",
-        "reason": "Retenu : le parent `footer` n'a pas de fond propre, donc le fond hérité #fffaf2 est correct.",
+        "reason": "Piste retenue : footer sans background, le fond réel est bien #fffaf2, constat confirmé.",
         "file": "style.css",
         "axis": "a11y"
       }
     ],
     "functional": [],
+    "profile": {
+      "langages": [
+        "CSS",
+        "HTML",
+        "JavaScript"
+      ],
+      "frameworks": [],
+      "gabarits": [],
+      "données": [],
+      "sécurité déjà en place": [],
+      "outillage déclaré": [],
+      "conventions (fichiers)": [],
+      "node": null,
+      "langue du site": [
+        "non déclarée"
+      ],
+      "contexte README": [
+        "pédagogique / démo",
+        "ne pas déployer"
+      ],
+      "référentiels": {
+        "a11y": [
+          [
+            "RGAA 4.1",
+            "https://accessibilite.numerique.gouv.fr/"
+          ],
+          [
+            "WCAG 2.2 (A/AA)",
+            "https://www.w3.org/TR/WCAG22/"
+          ],
+          [
+            "MDN Accessibilité",
+            "https://developer.mozilla.org/fr/docs/Web/Accessibility"
+          ]
+        ],
+        "security": [
+          [
+            "OWASP Top 10:2025",
+            "https://top10.owasp.org/2025/"
+          ],
+          [
+            "gitleaks (secrets)",
+            "https://github.com/gitleaks/gitleaks"
+          ],
+          [
+            "Semgrep (règles du langage)",
+            "https://semgrep.dev/docs/"
+          ],
+          [
+            "OWASP Cheat Sheet Cross Site Scripting Prevention",
+            "https://cheatsheetseries.owasp.org/cheatsheets/Cross_Site_Scripting_Prevention_Cheat_Sheet.html"
+          ],
+          [
+            "OWASP Cheat Sheet Content Security Policy",
+            "https://cheatsheetseries.owasp.org/cheatsheets/Content_Security_Policy_Cheat_Sheet.html"
+          ],
+          [
+            "OWASP Cheat Sheet Secrets Management",
+            "https://cheatsheetseries.owasp.org/cheatsheets/Secrets_Management_Cheat_Sheet.html"
+          ]
+        ],
+        "green": [
+          [
+            "RGESN",
+            "https://ecoresponsable.numerique.gouv.fr/publications/referentiel-general-ecoconception/"
+          ],
+          [
+            "115 bonnes pratiques CNUMR",
+            "https://github.com/cnumr/best-practices"
+          ],
+          [
+            "EcoIndex (pages web)",
+            "https://www.ecoindex.fr/"
+          ]
+        ]
+      }
+    },
     "consolidation": {
-      "groups": 6,
-      "severity_changes": 0,
+      "groups": 7,
+      "severity_changes": 1,
       "dropped": []
     },
     "critic_removed": 1,
-    "critic_added": 1,
+    "critic_added": 5,
     "critic_moved": 0,
-    "seconds": 56.93050169944763,
-    "cost_usd": 0.8454847
+    "rounds": 2,
+    "stop": "plus aucune information nouvelle sur aucun axe",
+    "seconds": 86.03361201286316,
+    "cost_usd": 1.9412809
   },
   "findings": [
     {
@@ -68,11 +140,12 @@
       "severity": "critique",
       "line": 40,
       "snippet": "<div class=\"bouton\" onclick=\"ouvrirCommande()\">Commander</div>",
-      "description": "Le bouton « Commander » est un <div> cliquable sans role, sans tabindex et sans gestion clavier, donc inutilisable au clavier et au lecteur d'écran.",
-      "fix": "Remplacer le <div class=\"bouton\"> par <button type=\"button\" onclick=\"ouvrirCommande()\"> et conserver la classe pour le style.",
+      "description": "Le bouton « Commander » est un <div> avec onclick sans role, sans tabindex et sans gestion clavier, donc inutilisable au clavier et non annoncé comme bouton.",
+      "fix": "Remplacer le <div class=\"bouton\"> par <button type=\"button\" class=\"bouton\" onclick=\"ouvrirCommande()\"> avec aria-expanded et aria-controls=\"panneau-commande\" mis à jour par ouvrirCommande().",
       "axis": "a11y",
       "file": "index.html",
       "source": "llm",
+      "reference": "RGAA 7.1, WCAG 2.1.1",
       "id": "F001"
     },
     {
@@ -80,8 +153,9 @@
       "severity": "critique",
       "line": 64,
       "snippet": "outline: none;",
-      "description": "La règle `input:focus, button:focus { outline: none; }` supprime l'indicateur de focus des champs et boutons sans style de remplacement, ce qui bloque la navigation au clavier.",
-      "fix": "Supprimer `outline: none` ou ajouter un style `:focus-visible` de remplacement, par exemple `outline: 3px solid #8b4513; outline-offset: 2px;`.",
+      "description": "La règle `input:focus, button:focus` supprime l'outline sans aucun style de remplacement, donc le focus clavier n'est plus visible sur les champs et boutons.",
+      "fix": "Retirer `outline: none` ou définir un indicateur de remplacement, par exemple `input:focus-visible, button:focus-visible { outline: 3px solid #8b4513; outline-offset: 2px; }`.",
+      "reference": "WCAG 2.4.7 / RGAA 10.7",
       "axis": "a11y",
       "file": "style.css",
       "source": "llm",
@@ -97,6 +171,7 @@
       "description": "`<html>` sans attribut `lang`.",
       "fix": "Ajouter `lang=\"fr\"`.",
       "source": "scanner",
+      "reference": "RGAA 8.3, WCAG 3.1.1",
       "id": "F003"
     },
     {
@@ -109,6 +184,7 @@
       "description": "Image sans attribut `alt`.",
       "fix": "Ajouter un `alt` descriptif (ou `alt=\"\"` si décorative).",
       "source": "scanner",
+      "reference": "RGAA 1.1, WCAG 1.1.1",
       "id": "F004"
     },
     {
@@ -116,11 +192,12 @@
       "severity": "majeure",
       "line": 49,
       "snippet": "<input type=\"email\" name=\"email\" placeholder=\"Votre e-mail\">",
-      "description": "Le champ e-mail de la newsletter n'a pour seul label que son placeholder, sans <label>, aria-label ni aria-labelledby.",
-      "fix": "Ajouter <label for=\"email\">Votre e-mail</label> avec id=\"email\" sur l'input, ou un aria-label.",
+      "description": "Le champ e-mail de la newsletter n'a ni <label>, ni aria-label, et le placeholder est son seul intitulé.",
+      "fix": "Ajouter <label for=\"email\">Votre e-mail</label> avec id=\"email\" sur l'input, et autocomplete=\"email\".",
       "axis": "a11y",
       "file": "index.html",
       "source": "llm",
+      "reference": "RGAA 11.1, WCAG 1.3.1",
       "id": "F005"
     },
     {
@@ -128,8 +205,9 @@
       "severity": "majeure",
       "line": 28,
       "snippet": "color: #c9bfb3;",
-      "description": "Deux textes gris clair sont posés sur le fond de page #fffaf2 avec un contraste très inférieur à 4,5:1 : .slogan (#c9bfb3, environ 1,74:1, style.css:28) et .mentions (#d8d0c6, environ 1,47:1, style.css:78).",
-      "fix": "Foncer les couleurs de .slogan et de .mentions pour atteindre au moins 4,5:1 sur #fffaf2, par exemple #6b5f53 ou plus foncé.",
+      "description": "Les textes gris clair `.slogan` (#c9bfb3, style.css:28) et `.mentions` (#d8d0c6, style.css:78) sont affichés sur le fond de page #fffaf2, avec des contrastes d'environ 1,74:1 et 1,47:1, très en dessous de 4,5:1.",
+      "fix": "Assombrir les deux couleurs pour atteindre au moins 4,5:1 sur #fffaf2 (par exemple #6b5f52 ou plus foncé), puis vérifier les valeurs avec un outil de mesure du contraste.",
+      "reference": "WCAG 1.4.3 / RGAA 3.2",
       "axis": "a11y",
       "file": "style.css",
       "source": "llm",
@@ -152,11 +230,12 @@
       "severity": "mineure",
       "line": 24,
       "snippet": "<h4>Bienvenue</h4>",
-      "description": "Saut de niveau de titre : le h1 est suivi directement d'un h4 pour « Bienvenue ».",
-      "fix": "Remplacer <h4> par <h2> pour rester cohérent avec les autres sections.",
+      "description": "Le titre « Bienvenue » est un <h4> placé directement après le <h1>, ce qui saute des niveaux de titre.",
+      "fix": "Remplacer <h4> par <h2> pour la section #bienvenue.",
       "axis": "a11y",
       "file": "index.html",
       "source": "llm",
+      "reference": "RGAA 9.1",
       "id": "F007"
     },
     {
@@ -164,7 +243,7 @@
       "severity": "mineure",
       "line": 33,
       "snippet": "<p id=\"statut-ouverture\">Chargement…</p>",
-      "description": "Le statut d'ouverture est modifié par JS après chargement, mais l'élément n'a ni role=\"status\" ni aria-live, donc le changement n'est pas annoncé.",
+      "description": "Le statut d'ouverture #statut-ouverture est modifié par JS après le chargement sans role=\"status\" ni aria-live, donc le changement n'est pas annoncé.",
       "fix": "Ajouter role=\"status\" sur <p id=\"statut-ouverture\">.",
       "axis": "a11y",
       "file": "index.html",
@@ -172,27 +251,29 @@
       "id": "F008"
     },
     {
-      "rule_id": "LEARNED-02",
       "severity": "mineure",
+      "file": "index.html",
       "line": 40,
       "snippet": "<div class=\"bouton\" onclick=\"ouvrirCommande()\">Commander</div>",
-      "description": "Le contrôle qui révèle #panneau-commande n'expose ni aria-expanded ni aria-controls.",
-      "fix": "Utiliser un <button> avec aria-controls=\"panneau-commande\" et aria-expanded mis à jour dans ouvrirCommande().",
+      "description": "Le contrôle « Commander » affiche le bloc #panneau-commande (ouvrirCommande() retire l'attribut hidden). Il n'expose ni aria-expanded ni aria-controls, donc le lecteur d'écran n'annonce pas que du contenu vient d'apparaître. WCAG 4.1.2 (Nom, rôle, valeur) est en échec. C'est un problème distinct de F001, qui porte sur le div non focusable.",
+      "fix": "<button type=\"button\" aria-expanded=\"false\" aria-controls=\"panneau-commande\">Commander</button>, et passer aria-expanded à true dans ouvrirCommande().",
+      "rule_id": "LEARNED-02",
+      "reference": "WCAG 2.2 – 4.1.2 Nom, rôle et valeur (A) ; MDN aria-expanded",
       "axis": "a11y",
-      "file": "index.html",
-      "source": "llm",
+      "source": "critic",
       "id": "F009"
     },
     {
-      "rule_id": "LEARNED-46",
       "severity": "mineure",
+      "file": "index.html",
       "line": 49,
       "snippet": "<input type=\"email\" name=\"email\" placeholder=\"Votre e-mail\">",
-      "description": "Le champ e-mail collecte une donnée personnelle sans attribut autocomplete.",
-      "fix": "Ajouter autocomplete=\"email\" sur l'input.",
+      "description": "Le champ e-mail de la newsletter collecte une donnée personnelle sans attribut autocomplete=\"email\". La finalité du champ n'est donc pas identifiable par programme. WCAG 1.3.5 (Identifier la finalité de la saisie) est en échec.",
+      "fix": "Ajouter autocomplete=\"email\" (en plus du label demandé par F005).",
+      "rule_id": "LEARNED-46",
+      "reference": "WCAG 2.2 – 1.3.5 Identifier la finalité de la saisie (AA) ; RGAA 4.1 critère 11.13",
       "axis": "a11y",
-      "file": "index.html",
-      "source": "llm",
+      "source": "critic",
       "id": "F010"
     },
     {
@@ -200,8 +281,8 @@
       "severity": "mineure",
       "line": 56,
       "snippet": "<div id=\"carte\"></div>",
-      "description": "Le conteneur de carte rempli par un script n'a ni nom accessible ni alternative textuelle (adresse ou lien) à proximité.",
-      "fix": "Ajouter role=\"region\" avec aria-label=\"Plan d'accès\" sur #carte, et un paragraphe avec l'adresse ou un lien vers la carte.",
+      "description": "Le conteneur #carte, rempli par un script, n'a ni nom accessible ni alternative textuelle (adresse ou lien) à côté.",
+      "fix": "Ajouter role=\"region\" et aria-label=\"Plan d'accès\" sur #carte, et une adresse en texte ou un lien vers le plan juste à côté.",
       "axis": "a11y",
       "file": "index.html",
       "source": "llm",
@@ -212,21 +293,23 @@
       "severity": "critique",
       "line": 13,
       "snippet": "document.getElementById(\"message-accueil\").innerHTML =",
-      "description": "Le paramètre d'URL `prenom` est concaténé sans échappement puis injecté via innerHTML, ce qui permet une XSS réfléchie avec un lien du type index.html?prenom=<img src=x onerror=...>.",
-      "fix": "Remplacer innerHTML par `textContent` pour affecter \"Bonjour \" + prenom dans #message-accueil.",
+      "description": "Le paramètre d'URL `prenom` (lu ligne 11 via `params.get(\"prenom\")`) est concaténé sans échappement dans `innerHTML` (lignes 13-14), ce qui permet une XSS réfléchie par simple lien du type `index.html?prenom=<img src=x onerror=...>`.",
+      "fix": "Remplacer `innerHTML` par `textContent` pour l'élément `message-accueil` (et borner la longueur de `prenom`).",
+      "reference": "OWASP A05:2025 Injection / OWASP Cheat Sheet Cross Site Scripting Prevention (Rule #1 : encodage HTML, sinks sûrs comme textContent)",
       "axis": "security",
       "file": "script.js",
       "source": "llm",
       "id": "F012"
     },
     {
-      "severity": "mineure",
+      "severity": "majeure",
       "file": "README.md",
       "line": 10,
       "snippet": "python -m http.server 8080",
-      "description": "La commande de lancement sert la racine du dépôt en statique, donc /.git/ (config, objets, historique), README.md et tous les fichiers du projet sont téléchargeables par quiconque atteint le port. Avec http.server, tout l'historique git peut être reconstruit. Le README précise bien « ne pas déployer », d'où la sévérité mineure.",
-      "fix": "Servir un dossier de sortie dédié (par ex. public/) qui ne contient pas .git, ou ajouter --bind 127.0.0.1 --directory <dossier_public> ; en production, utiliser un serveur web qui refuse les fichiers cachés.",
+      "description": "La commande de lancement documentée sert la racine du dépôt en statique. Tout le dossier `.git/` (config, packed-refs, pack d'objets) et les fichiers de projet deviennent téléchargeables : l'historique complet peut être reconstruit par quiconque atteint le port. `http.server` écoute par défaut sur toutes les interfaces (0.0.0.0), donc aussi depuis le réseau local, et il active le listage des répertoires.",
+      "fix": "Déplacer les fichiers publics dans un sous-dossier dédié (par exemple `public/`) et servir uniquement celui-ci, en liant à la boucle locale : `python -m http.server 8080 --bind 127.0.0.1 --directory public`.",
       "rule_id": "LEARNED-68",
+      "reference": "OWASP Top 10:2025 A02 Security Misconfiguration",
       "axis": "security",
       "source": "critic",
       "id": "F013"
@@ -241,18 +324,20 @@
       "description": "Script tiers chargé depuis un CDN sans `integrity` (SRI).",
       "fix": "Ajouter `integrity` + `crossorigin`, ou héberger le script localement.",
       "source": "scanner",
+      "reference": "OWASP A08:2025",
       "id": "F014"
     },
     {
-      "rule_id": "LEARNED-04",
       "severity": "mineure",
-      "line": 9,
-      "snippet": "<script src=\"https://code.jquery.com/jquery-3.7.1.js\"></script>",
-      "description": "La page charge jQuery depuis un CDN tiers et des polices Google, et exécute un gestionnaire inline (onclick), sans aucune Content-Security-Policy (meta http-equiv) : rien ne limite l'impact d'un script tiers compromis ou d'une XSS.",
-      "fix": "Ajouter dans le <head> une balise <meta http-equiv=\"Content-Security-Policy\"> limitant script-src et style-src à 'self', code.jquery.com et fonts.googleapis.com, et remplacer l'onclick de la ligne 40 par un addEventListener dans script.js.",
-      "axis": "security",
       "file": "index.html",
-      "source": "llm",
+      "line": 64,
+      "snippet": "<script src=\"script.js\"></script>",
+      "description": "La page charge script.js, qui contient un sink XSS alimenté par l'URL (innerHTML avec le paramètre `prenom`), ainsi que des scripts tiers (jQuery depuis un CDN, Google Maps injecté dynamiquement). Elle ne déclare aucune Content-Security-Policy, ni en balise meta ni en en-tête (aucune config serveur dans le dépôt). Rien ne limite donc l'impact de la XSS réfléchie F012 : script inline, exfiltration vers n'importe quel domaine.",
+      "fix": "Ajouter une CSP restrictive, par exemple `<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'self'; script-src 'self' https://code.jquery.com https://maps.googleapis.com; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: https://*.googleapis.com https://*.gstatic.com; object-src 'none'; base-uri 'self'\">`, ou mieux l'envoyer en en-tête serveur. Remplacer aussi le `onclick` inline par un addEventListener pour éviter 'unsafe-inline'.",
+      "rule_id": "LEARNED-72",
+      "reference": "OWASP Cheat Sheet Content Security Policy",
+      "axis": "security",
+      "source": "critic",
       "id": "F015"
     },
     {
@@ -262,8 +347,8 @@
       "file": "img/devanture.png",
       "line": null,
       "snippet": "",
-      "description": "La photo de devanture img/devanture.png, affichée dans index.html:20, pèse 4,0 Mo parce qu'elle est servie en PNG, un format inadapté à une photographie.",
-      "fix": "Convertir la photo en WebP ou AVIF, la redimensionner à sa taille d'affichage réelle et proposer des variantes via srcset/sizes, pour viser moins de 200 Ko.",
+      "description": "La photo de devanture img/devanture.png (4,0 Mo), affichée dans index.html:20, est servie en PNG, un format inadapté à une photographie, sans dimensions ni srcset.",
+      "fix": "Convertir la photo en WebP/AVIF (ou JPEG) redimensionnée à la taille d'affichage, proposer plusieurs tailles via srcset/sizes et ajouter width/height.",
       "source": "llm+scanner",
       "id": "F016",
       "locations": [
@@ -284,8 +369,9 @@
       "severity": "majeure",
       "line": 9,
       "snippet": "<script src=\"https://code.jquery.com/jquery-3.7.1.js\"></script>",
-      "description": "jQuery 3.7.1 est chargé en version non minifiée et bloquante dans le <head> d'index.html (ligne 9), alors que script.js ne s'en sert que pour trois appels triviaux (.text, .removeAttr, .on) dans rafraichirStatut, ouvrirCommande et le handler de #form-newsletter.",
-      "fix": "Supprimer la balise <script> jQuery d'index.html et remplacer les trois appels de script.js par leurs équivalents natifs : textContent, removeAttribute et addEventListener.",
+      "description": "jQuery 3.7.1, en version non minifiée, est chargé en bloquant dans le <head> (index.html:9) pour seulement trois appels triviaux (`.text`, `.removeAttr`, `.on('submit')`) dans script.js, alors que le reste du code utilise déjà le DOM natif.",
+      "fix": "Remplacer ces trois appels par `textContent`, `removeAttribute` et `addEventListener('submit', …)`, puis supprimer la balise <script> jQuery.",
+      "reference": "RGESN 4.1",
       "axis": "green",
       "file": "index.html",
       "source": "llm",
@@ -304,16 +390,24 @@
       ]
     },
     {
-      "rule_id": "GREEN-12",
       "severity": "majeure",
+      "file": "script.js",
       "line": 59,
       "snippet": "setInterval(rafraichirStatut, 1000);",
-      "description": "rafraichirStatut() refait un fetch de horaires.json chaque seconde, y compris onglet masqué, alors que les horaires d'ouverture changent très rarement.",
-      "fix": "Supprimer le setInterval (ou passer à au moins 5 min avec arrêt via document.visibilityState) et calculer le statut localement à partir de HORAIRES.",
+      "description": "`setInterval(rafraichirStatut, 1000)` (script.js:59) relance chaque seconde, sans fin, un fetch de horaires.json, même quand l'onglet est masqué. Le texte de #statut-ouverture est aussi réécrit en continu sans aucun moyen de mettre en pause (WCAG 2.2.2).",
+      "fix": "Supprimer le polling et calculer le statut ouvert/fermé côté client à partir de HORAIRES et de l'horloge, en le recalculant au plus à chaque changement d'horaire ou toutes les minutes, et le suspendre via `visibilitychange` quand l'onglet est masqué.",
+      "rule_id": "LEARNED-70",
+      "reference": "WCAG 2.2 – 2.2.2 Pause, arrêt, masquage (A) ; RGAA 4.1 critère 13.8",
       "axis": "green",
-      "file": "script.js",
-      "source": "llm",
-      "id": "F018"
+      "source": "critic+llm",
+      "id": "F018",
+      "locations": [
+        {
+          "file": "script.js",
+          "line": 59,
+          "snippet": "setInterval(rafraichirStatut, 1000);"
+        }
+      ]
     },
     {
       "rule_id": "GREEN-01",
@@ -322,8 +416,8 @@
       "file": "img/logo.png",
       "line": null,
       "snippet": "",
-      "description": "Le logo img/logo.png pèse environ 0,8 Mo alors que la règle .logo de style.css:24 ne l'affiche qu'à 120 px de large.",
-      "fix": "Fournir le logo en SVG, ou en WebP redimensionné à 120 px (et 240 px pour les écrans haute densité), pour qu'il pèse quelques Ko.",
+      "description": "img/logo.png pèse environ 0,8 Mo alors que la règle `.logo` (style.css:24) ne l'affiche qu'à 120 px de large.",
+      "fix": "Fournir le logo en SVG, ou en WebP/PNG redimensionné à 240 px (pour le 2x), soit quelques Ko seulement.",
       "source": "llm+scanner",
       "id": "F019",
       "locations": [
@@ -340,35 +434,49 @@
       ]
     },
     {
-      "rule_id": "GREEN-08",
-      "axis": "green",
+      "rule_id": "LEARNED-47",
       "severity": "mineure",
-      "file": "index.html",
       "line": 7,
-      "snippet": "<link rel=\"stylesheet\" href=\"https://fonts.googleapis.com/css2?family=Playfair+Display:wght@100..900&family=Lobster&family=Roboto:wght@100;300;400;500;700;900&d",
-      "description": "index.html:7 charge depuis Google Fonts trois familles de polices, dont Playfair Display sur toute la plage 100..900 et Roboto en 6 graisses. Cela ajoute des requêtes tierces et multiplie les fichiers de police téléchargés.",
-      "fix": "Héberger les polices localement en WOFF2, ne garder que les familles et graisses réellement utilisées (ou passer à une pile de polices système) et ajouter font-display: swap.",
+      "snippet": "<link rel=\"stylesheet\" href=\"https://fonts.googleapis.com/css2?family=Playfair+Display:wght@100..900&family=Lobster&family=Roboto:wght@100;300;400;500;700;900&display=swap\">",
+      "description": "Le chargement de Google Fonts (index.html:7) génère des requêtes tierces à chaque ouverture de page et transmet l'IP des visiteurs à Google sans consentement.",
+      "fix": "Auto-héberger les polices en WOFF2 dans le dépôt (avec `font-display: swap`) ou passer à une pile de polices système, puis supprimer le lien vers fonts.googleapis.com.",
+      "axis": "green",
+      "file": "index.html",
       "source": "llm+scanner",
       "id": "F020",
       "locations": [
         {
           "file": "index.html",
           "line": 7,
-          "snippet": "family=Playfair+Display:wght@100..900&family=Lobster&family=Roboto:wght@100;300;400;500;700;900"
+          "snippet": "<link rel=\"stylesheet\" href=\"https://fonts.googleapis.com/css2?family=Playfair+Display:wght@100..900&family=Lobster&family=Roboto:wght@100;300;400;500;700;900&d"
         }
       ]
+    },
+    {
+      "rule_id": "LEARNED-67",
+      "severity": "mineure",
+      "line": 7,
+      "snippet": "family=Playfair+Display:wght@100..900&family=Lobster&family=Roboto:wght@100;300;400;500;700;900",
+      "description": "L'URL demande trois familles dont Playfair Display sur toute la plage 100..900 et Roboto en six graisses, chaque graisse étant un fichier téléchargé en plus.",
+      "fix": "Limiter à 1-2 familles et 2-3 graisses réellement utilisées (ex. Roboto:wght@400;700) ou utiliser des polices système.",
+      "reference": "115 bonnes pratiques CNUMR (polices : limiter le nombre de graisses et de familles)",
+      "axis": "green",
+      "file": "index.html",
+      "source": "llm",
+      "id": "F021"
     },
     {
       "rule_id": "LEARNED-47",
       "severity": "mineure",
       "line": 60,
       "snippet": "chargerCarte();",
-      "description": "chargerCarte() est appelée automatiquement au chargement (script.js:60). Elle injecte le SDK Google Maps pour une carte située hors du haut de page, et transmet au passage l'IP du visiteur à Google sans clic ni consentement.",
-      "fix": "Charger le SDK seulement au clic sur un bouton « Afficher la carte » ou quand le conteneur #carte devient visible (IntersectionObserver), et afficher en attendant l'adresse en texte avec un lien vers la carte.",
+      "description": "`chargerCarte()` (script.js:60) est appelée automatiquement au chargement. Elle injecte le SDK Google Maps sans vérifier que #carte existe ni attendre qu'il soit visible, et sans clic ni consentement, ce qui envoie aussi l'IP des visiteurs à Google.",
+      "fix": "Charger la carte à la demande : afficher d'abord l'adresse en texte et un bouton « Afficher la carte », ou utiliser un IntersectionObserver sur #carte, et ne pas injecter le script si le conteneur est absent.",
+      "reference": "OWASP A03:2025 Software Supply Chain Failures",
       "axis": "green",
       "file": "script.js",
       "source": "llm",
-      "id": "F021",
+      "id": "F022",
       "locations": [
         {
           "file": "script.js",
