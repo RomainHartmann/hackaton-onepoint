@@ -349,7 +349,7 @@ function finish(ok, reason = '') {
   // L'explosion finale joue d'abord ; l'écran de résultats s'ouvre quand elle se termine.
   if (fx?.running) {
     const now = clock.getElapsedTime();
-    post.glitch(now, ok ? 0.3 : 0.8);
+    if (!ok) post.glitch(now, 0.8);   // succès : le glitch part à l'effondrement du trou noir
     fx.stop(ok, now, () => { post.disable(); night(false); settle(ok, reason); });
     kick();
     return;
@@ -562,7 +562,10 @@ function frame() {
   const before = rig.rotation.y + rig.rotation.x + lift.reduce((a, b) => a + b, 0);
   const target = BASE_YAW + (boost ? boost.yaw : 0) + (reduceMotion ? 0 : Math.sin(t * 0.25) * 0.08 + mouse.x * 0.15);
   rig.rotation.y += (target - rig.rotation.y) * (boost ? 0.12 : 0.05);
-  rig.scale.setScalar(boost ? boost.scale : 1);
+  // Absorption par le trou noir : le trieur rétrécit vers le centre de la scène, puis regrandit une fois fini.
+  const sc = boost ? boost.scale : rig.scale.x + (1 - rig.scale.x) * 0.08;
+  rig.scale.setScalar(sc);
+  if (fit) rig.position.copy(fit.center).multiplyScalar(1 - sc);
   rig.rotation.x += ((reduceMotion ? 0 : mouse.y * 0.06) - rig.rotation.x) * 0.05;
   const k = active % FOLDERS;
   sliders.forEach((s, i) => {
@@ -572,7 +575,8 @@ function frame() {
     s.position.x = lift[i];
   });
   if (post.on) {
-    post.render(t, dt, fx.level, fx.beat);
+    if (boost?.collapse) { post.shock(); post.glitch(t, 0.35); }
+    post.render(t, dt, fx.level, fx.beat, boost?.flash ?? 0);
     // Le pourcentage bat avec la scène (variable CSS lue par #name pendant l'audit).
     document.body.style.setProperty('--beat', fx.beat.toFixed(3));
   } else renderer.render(scene, camera);

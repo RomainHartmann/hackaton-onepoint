@@ -1,9 +1,8 @@
 // Animation pendant l'audit (scène en mode nuit, voir post.js pour le bloom et les effets d'image) :
 // vortex de particules aux couleurs des onglets, aspirées par le trieur ; intercalaires qui ondulent ;
-// lumière de scanner qui balaie la page analysée (RectAreaLight, sans barre visible) ;
-// explosion finale. Couleurs > 1 (HDR) : ce sont elles que le bloom fait briller.
+// battement de cœur ; à la fin, un trou noir se forme, absorbe le trieur et s'effondre en flash
+// (échec : les particules retombent). Couleurs > 1 (HDR) : ce sont elles que le bloom fait briller.
 import * as THREE from 'three';
-import { RectAreaLightUniformsLib } from 'three/addons/lights/RectAreaLightUniformsLib.js';
 
 const COUNT = 2200;
 // Battement de cœur : « poum-poum » toutes les 0,85 s (≈ 70 bpm), deuxième coup plus faible.
@@ -13,7 +12,6 @@ export function heartbeat(t) {
   const bump = (c, w) => Math.exp(-(((x - c) / w) ** 2));
   return Math.min(1, bump(0.05, 0.045) + 0.6 * bump(0.24, 0.05));
 }
-RectAreaLightUniformsLib.init();
 
 export function createAuditFx({ scene, sliders, center, palette }) {
   const group = new THREE.Group();
@@ -43,18 +41,29 @@ export function createAuditFx({ scene, sliders, center, palette }) {
   const dots = new THREE.Points(geo, new THREE.PointsMaterial({ size: 0.011, map: dotTex, vertexColors: true, ...additive }));
   group.add(dots);
 
-  // ---- Lumière de scanner : seule la lumière rectangulaire tournée vers la page reste (barre retirée à la demande).
-  // Elle avance lentement puis revient vite, comme un scanner à plat.
-  const head = new THREE.Group();
-  const SCAN = new THREE.Color(0.75, 0.9, 1);
-  const light = new THREE.RectAreaLight(SCAN, 60, 0.23, 0.012);
-  light.position.z = 0.012;
-  light.lookAt(0, 0, 0);
-  head.add(light);
+  // ---- Trou noir de fin : cœur noir + halo HDR derrière (le bloom en fait un anneau de lumière) ;
+  // les particules deviennent son disque d'accrétion.
+  const core = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 32), new THREE.MeshBasicMaterial({ color: 0x000000 }));
+  core.visible = false;
+  const haloTex = (() => {
+    const c = document.createElement('canvas'); c.width = c.height = 128;
+    const g = c.getContext('2d');
+    // Anneau de photons : centre vide (le cœur noir s'y place), bord fin et brillant, fondu vers l'extérieur.
+    const grad = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+    grad.addColorStop(0, 'rgba(255,255,255,0)'); grad.addColorStop(0.3, 'rgba(255,255,255,0)');
+    grad.addColorStop(0.36, 'rgba(255,240,220,1)'); grad.addColorStop(0.45, 'rgba(255,170,90,.08)'); grad.addColorStop(1, 'rgba(255,120,40,0)');
+    g.fillStyle = grad; g.fillRect(0, 0, 128, 128);
+    return new THREE.CanvasTexture(c);
+  })();
+  const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: haloTex, color: new THREE.Color(1.6, 1.15, 0.85), ...additive }));
+  halo.visible = false;
+  group.add(halo, core);
+  const DISK_TILT = 0.35;   // disque légèrement incliné vers la caméra
 
   let beat = 0;
   let state = 'idle';   // idle | run | burst
-  let t0 = 0, burstT = 0, activeK = 0, intensity = 0, progress = 0, onBurstEnd = null, ok = true;
+  let t0 = 0, burstT = 0, activeK = 0, intensity = 0, progress = 0, onBurstEnd = null, ok = true, collapsed = false;
+  const ease = (x) => Math.min(1, Math.max(0, x)) ** 2 * (3 - 2 * Math.min(1, Math.max(0, x)));
 
   function spawn(s, far) {
     s.r = (far ? 0.35 : 0.05) + Math.random() * 0.45;
@@ -70,17 +79,20 @@ export function createAuditFx({ scene, sliders, center, palette }) {
       activeK = k; t0 = now; state = 'run'; progress = 0; intensity = 0;
       seed.forEach((s) => spawn(s, false));
       group.visible = true;
-      sliders[k].add(head);
     },
     progress(p) { progress = p; },
     stop(success, now, done) {
-      ok = success; state = 'burst'; burstT = now; onBurstEnd = done;
+      ok = success; state = success ? 'hole' : 'burst'; burstT = now; onBurstEnd = done; collapsed = false;
+      if (success) {
+        // Chaque particule rejoint une orbite du disque d'accrétion.
+        seed.forEach((s) => { s.v.set(0.07 + Math.random() * 0.25, 0, 0); });
+        return;
+      }
       seed.forEach((s, i) => {
         s.v.set(pos[i * 3] - center.x, pos[i * 3 + 1] - center.y, pos[i * 3 + 2] - center.z)
           .normalize().multiplyScalar(success ? 0.5 + Math.random() * 1.8 : 0.1);
         if (!success) s.v.y = -0.5 - Math.random();   // échec : tout retombe
       });
-      head.removeFromParent();
     },
     // Appelé à chaque image ; renvoie les décalages à appliquer au trieur.
     update(now, dt) {
@@ -106,18 +118,44 @@ export function createAuditFx({ scene, sliders, center, palette }) {
             ? 0.075 + Math.sin(t * 1.6) * 0.006
             : Math.max(0, Math.sin(t * 5 - i * 0.7)) ** 3 * 0.02 * intensity;
         });
-        // Aller lent (2,4 s) puis retour rapide (0,6 s) : rythme d'un scanner à plat.
-        const cycle = (t % 3) / 3;
-        const u = cycle < 0.8 ? cycle / 0.8 : 1 - (cycle - 0.8) / 0.2;
-        const ease = u * u * (3 - 2 * u);
-        head.position.set(0, 0.01 + ease * 0.3, 0.0025);
-        light.intensity = (cycle < 0.8 ? 70 : 25) * intensity;
         out.yaw = Math.sin(t * 0.5) * 0.35 * intensity;
         beat = heartbeat(t) * intensity;
         out.scale = 1 + beat * 0.03;
         // Les particules se dilatent à chaque battement.
         dots.material.size = 0.011 * (1 + beat * 0.8);
-        light.intensity *= 1 + beat * 0.6;
+      } else if (state === 'hole') {
+        // 0 → 1 s : le trou noir se forme ; 1 → 2,3 s : il absorbe le trieur ; 2,3 → 2,7 s : effondrement et flash.
+        const b = now - burstT;
+        beat = 0;
+        const form = ease(b / 1), absorb = ease((b - 1) / 1.3), collapse = ease((b - 2.3) / 0.35);
+        core.visible = halo.visible = true;
+        const r = 0.055 * form * (1 + absorb * 0.4) * (1 - collapse);
+        core.scale.setScalar(Math.max(r, 1e-4)); core.position.copy(center);
+        halo.scale.setScalar(r * 3.6 + collapse * 0.2 * (1 - ease((b - 2.55) / 0.2)));
+        halo.position.copy(center);
+        const cosT = Math.cos(DISK_TILT), sinT = Math.sin(DISK_TILT);
+        for (let i = 0; i < COUNT; i++) {
+          const s = seed[i];
+          const target = s.v.x * (1 - absorb * 0.85) * (1 - collapse);
+          s.r += (target - s.r) * Math.min(1, dt * 3);
+          s.a += dt * (2 + 6 * absorb) * (0.12 / (s.r + 0.02));
+          s.y += (0 - s.y) * Math.min(1, dt * 4);
+          const x = Math.cos(s.a) * s.r, z = Math.sin(s.a) * s.r, y = s.y * s.r;
+          pos[i * 3] = center.x + x;
+          pos[i * 3 + 1] = center.y + y * cosT - z * sinT;
+          pos[i * 3 + 2] = center.z + y * sinT + z * cosT;
+        }
+        dots.material.opacity = 1 - collapse;
+        dots.material.size = 0.011 * (1 + absorb);
+        // Le trieur tourne de plus en plus vite et se réduit vers le centre du trou noir.
+        out.scale = Math.max(0.001, 1 - absorb);
+        out.yaw = absorb * absorb * 9;
+        out.flash = collapse * (1 - ease((b - 2.55) / 0.2));
+        if (b > 2.35 && !collapsed) { collapsed = true; out.collapse = true; }
+        if (b > 2.75) {
+          state = 'idle'; group.visible = false; core.visible = halo.visible = false;
+          const cb = onBurstEnd; onBurstEnd = null; cb?.();
+        }
       } else {
         const b = now - burstT;
         beat = 0;

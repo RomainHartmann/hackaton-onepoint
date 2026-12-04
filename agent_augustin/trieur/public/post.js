@@ -51,9 +51,9 @@ export function createPost(renderer, scene, camera) {
     shock() { shock.explode(); },
     glitch(now, seconds) { glitch.mode = GlitchMode.CONSTANT_WILD; glitchUntil = now + seconds; },
     // k : intensité 0..1 (montée en puissance avec la progression de l'audit).
-    render(now, dt, k, beat = 0) {
+    render(now, dt, k, beat = 0, flash = 0) {
       if (glitch.mode !== GlitchMode.DISABLED && now > glitchUntil) glitch.mode = GlitchMode.DISABLED;
-      bloom.intensity = 0.8 + k * 1.2 + beat * 1.4;
+      bloom.intensity = 0.8 + k * 1.2 + beat * 1.4 + flash * 6;
       chroma.offset.set(0.0004 + k * 0.0012 + beat * 0.002, 0.0003 + k * 0.0008 + beat * 0.0012);
       vignette.darkness = 0.75 + beat * 0.2;
       composer.render(dt);
