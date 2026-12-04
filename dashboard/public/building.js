@@ -8,6 +8,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { createRoom } from './rooms.js';
+import { createEntry } from './entry.js';
 
 const FLOORS = ['Accessibilité', 'Sécurité', 'Green IT'];
 const AXIS_VAR = { Accessibilité: 'a11y', Sécurité: 'security', 'Green IT': 'green' };
@@ -111,6 +112,8 @@ export async function playBuilding(data, { reduceMotion, onFloor } = {}) {
 
   // Caméra de face, cadrée sur la façade (et le toit) avec de la marge pour les étiquettes à droite.
   const camera = new THREE.PerspectiveCamera(30, 1, 0.5, 400);
+  // Animations d'entrée : porte du rez-de-chaussée, échelle et fenêtre pour les étages (entry.js).
+  const entry = createEntry({ scene, camera, model, bands, front, facade });
   const target = new THREE.Vector3(cx + width * 0.12, (facade.min.y + roof.max.y) / 2, front);
   function resize() {
     const w = innerWidth, h = innerHeight;
@@ -139,6 +142,7 @@ export async function playBuilding(data, { reduceMotion, onFloor } = {}) {
     target.x = cx + (narrow ? 0 : width * 0.18);
     // Mobile : le bâtiment remonte dans le tiers haut, les étiquettes s'empilent dessous (voir CSS).
     target.y = (facade.min.y + roof.max.y) / 2 - (narrow ? (roof.max.y - facade.min.y) * 0.55 : 0);
+    if (entry.running) return;   // la caméra est pilotée par l'animation d'entrée
     camera.position.set(target.x, target.y + dist * 0.08, front + dist);
     camera.lookAt(target);
     camera.updateProjectionMatrix();
@@ -204,8 +208,9 @@ export async function playBuilding(data, { reduceMotion, onFloor } = {}) {
       renderer.render(room.scene, room.camera);
     } else {
       // Bâtiment immobile : sa rotation faisait glisser la lumière et les ombres sur la façade.
+      entry.update(now);
       renderer.render(scene, camera);
-      place();
+      if (!entry.running) place();
     }
     // Plus de fermeture automatique : l'utilisateur explore les salles à son rythme (WCAG 2.2.3).
     raf = requestAnimationFrame(frame);
@@ -217,19 +222,27 @@ export async function playBuilding(data, { reduceMotion, onFloor } = {}) {
   const ndc = new THREE.Vector2();
   const findingsOf = (key) => (data.findings ?? []).filter((f) => f.axis === key);
 
-  async function swap(fn) {
-    // Fondu au noir le temps de changer de scène.
-    stage.classList.add('is-switching');
-    await new Promise((r) => setTimeout(r, reduceMotion ? 0 : 280));
+  async function swap(fn, { fade = true } = {}) {
+    // Fondu au noir le temps de changer de scène (sauf à la fin d'une animation d'entrée : on est déjà « dedans »).
+    if (fade) stage.classList.add('is-switching');
+    await new Promise((r) => setTimeout(r, reduceMotion || !fade ? 0 : 280));
     fn();
     resize();
     stage.classList.remove('is-switching');
   }
 
-  function enterRoom(i) {
+  async function enterRoom(i) {
+    if (entry.running || room) return;
     const label = labels[i].a.label, key = KEY[label];
+    // Étiquettes et bouton masqués pendant l'animation d'entrée (porte ou échelle).
+    list.hidden = true; next.hidden = true;
+    // Salle préparée pendant l'animation (géométries et shaders compilés) : à la fin, on y est directement.
+    rooms[key] ??= createRoom(key, findingsOf(key), mats);
+    renderer.compile(rooms[key].scene, rooms[key].camera);
+    const played = entry.running || !reduceMotion;
+    await entry.play(i, reduceMotion);
+    next.hidden = false;
     swap(() => {
-      rooms[key] ??= createRoom(key, findingsOf(key), mats);
       room = rooms[key];
       stage.classList.add('in-room');
       list.hidden = true; roomUi.hidden = false;
@@ -248,7 +261,7 @@ export async function playBuilding(data, { reduceMotion, onFloor } = {}) {
       roomUi.querySelector('.room-detail').textContent = room.stations.length ? '' : 'Aucun constat sur cet axe : salle en ordre.';
       roomUi.querySelector('.room-back').focus({ preventScroll: true });
       onFloor?.(i);
-    });
+    }, { fade: !played });
   }
 
   function leaveRoom() {
