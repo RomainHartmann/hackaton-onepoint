@@ -1,0 +1,4 @@
+workspace/
+test-fixtures/shop-piege/public/img/
+reports/*/raw/*.session.json
+__pycache__/

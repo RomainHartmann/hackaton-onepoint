@@ -1,0 +1,12 @@
+{
+  "name": "shop-piege",
+  "dependencies": {
+    "express": "4.16.0",
+    "mysql": "*",
+    "cors": "^2.8.5",
+    "moment": "2.18.0",
+    "lodash": "4.17.4",
+    "request": "2.88.0",
+    "jquery": "1.12.4"
+  }
+}
