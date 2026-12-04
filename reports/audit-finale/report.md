@@ -1,6 +1,6 @@
 # Rapport d'audit : `audit-finale`
 
-> **Note globale : D** (32/100) · accessibilité · sécurité · green IT
+> **Note globale : D** (34/100) · accessibilité · sécurité · green IT
 
 Généré automatiquement par le workflow d'agents de ce dépôt (`agent/`). Chaque emplacement cité a été vérifié dans le code (extrait présent à la ligne indiquée).
 
@@ -8,10 +8,10 @@ Généré automatiquement par le workflow d'agents de ce dépôt (`agent/`). Cha
 
 | Axe | Score | Critique | Majeure | Mineure | Total |
 |---|---|---|---|---|---|
-| Accessibilité | 37/100 | 1 | 8 | 8 | 17 |
-| Sécurité | 0/100 | 5 | 9 | 11 | 25 |
+| Accessibilité | 43/100 | 1 | 7 | 7 | 15 |
+| Sécurité | 0/100 | 5 | 10 | 11 | 26 |
 | Green IT | 59/100 | 0 | 6 | 11 | 17 |
-| **Total** | **32/100** | 6 | 23 | 30 | **59** |
+| **Total** | **34/100** | 6 | 23 | 29 | **58** |
 
 Score par axe : 100 − 15 × critique − 5 × majeure − 1 × mineure (minimum 0). Note : A ≥ 85, B ≥ 70, C ≥ 50, D ≥ 30, sinon E.
 
@@ -19,12 +19,9 @@ Score par axe : 100 − 15 × critique − 5 × majeure − 1 × mineure (minimu
 
 Trouvées par le contrôle de cohérence entre fichiers : une URL appelée par le front qui n'existe pas côté serveur. Elles bloquent tous les utilisateurs ; elles ne relèvent d'aucun des trois axes mais sont à corriger en premier.
 
-- **critique** · `public/js/carte.js:18` : Aucune route POST /api/reserver/:id n'est déclarée (seule GET /api/places/:id existe sous /api, et le dossier statique ne gère pas les POST). L'appel renvoie une 404, puis la page se recharge sans erreur visible : l'utilisateur croit avoir réservé mais rien n'est enregistré. La réservation d'une place, fonction centrale du covoiturage, est inutilisable.
+- **critique** · `public/js/carte.js:18` : Aucune route POST /api/reserver/:id n'est déclarée (seul GET /api/places/:id existe sous /api, et rien d'équivalent n'est dans le dossier statique). Le clic sur « réserver » reçoit un 404, puis la page se recharge sans rien avoir réservé : la réservation, fonctionnalité principale du covoiturage, est inutilisable.
   - Extrait : `fetch("/api/reserver/" + id, { method: "POST" })`
-  - Correction : Ajouter dans routes/trajets.js `router.post("/api/reserver/:id", ...)` qui enregistre la réservation (en vérifiant la session), et ne recharger la page que si la réponse est ok (`res.ok`), sinon afficher une erreur.
-- **majeure** · `views/partials/entete.ejs:17` : Le routeur compte est monté sur /compte mais ne déclare aucun GET "/" (seulement POST /connexion, POST /mot-de-passe-oublie, POST /:id/profil), et aucun fichier statique `compte` n'existe. Le lien « compte » de l'en-tête, présent sur toutes les pages, mène à une 404 : impossible d'accéder à son espace personnel.
-  - Extrait : `href="/compte"`
-  - Correction : Ajouter `router.get("/", ...)` dans routes/compte.js qui affiche la page du compte (ou redirige vers la connexion si non connecté), avec la vue correspondante.
+  - Correction : Ajouter dans routes/trajets.js `router.post("/api/reserver/:id", function (req, res) { ... })` qui enregistre la réservation et répond en 200/JSON (et gère les erreurs), ou faire pointer le fetch vers une route existante.
 
 ### Profil du dépôt et référentiels appliqués
 
@@ -42,16 +39,16 @@ Détectés par le pré-scan, sans LLM, et donnés à chaque agent. Seules les so
 
 | # | Constat | Axe | Sévérité | Emplacement | Problème |
 |---|---|---|---|---|---|
-| 1 | F001 | Accessibilité | critique | `public/css/style.css:76` | La règle `button:focus, .bouton:focus, a:focus` supprime l'outline sans aucun style de remplacement, donc le focus clavier est invisible sur tous les liens et boutons du site. |
-| 2 | F018 | Sécurité | critique | `.env` | Le fichier .env est commité avec le SESSION_SECRET et la clé d'API de géocodage de production, car le .gitignore n'exclut que node_modules/. server.js:14 reprend en plus le secret de session en dur comme valeur de repli, lisible publiquement via /server.js. |
-| 3 | F019 | Sécurité | critique | `routes/trajets.js:18` | La variable `ville` issue de `req.query.ville` est concaténée dans la requête `sql` passée à `db.all`, ce qui permet sans authentification une injection SQL (par exemple un UNION SELECT sur la table `membres`) et l'extraction de toute la base. |
-| 4 | F020 | Sécurité | critique | `routes/trajets.js:23` | Le paramètre d'URL `filtre` est passé tel quel à `eval` sur une route GET publique, ce qui permet à n'importe quel visiteur d'exécuter du code arbitraire dans le processus Node (lecture du .env, de la base, exécution de commandes). |
-| 5 | F021 | Sécurité | critique | `server.js:12` | `express.static(__dirname)` sert la racine du projet sans authentification : `/server.js`, `/db.js`, `/routes/compte.js`, `/package.json`, le contenu de `.git/` et tout fichier de données créé à la racine (base SQLite ouverte par `db.js`) sont téléchargeables par n'importe quel visiteur (`/.env` reste refusé par défaut, pas `/.git/config`). |
-| 6 | F022 | Sécurité | critique | `views/trajet.ejs:22` | Le commentaire `c.texte` est rendu avec la balise EJS non échappée `<%-`, alors qu'il provient du champ `texte` du formulaire anonyme de la ligne 26 : un visiteur peut publier un `<script>` qui s'exécute chez tous les lecteurs du trajet (XSS stockée, vol de session ou actions au nom de la victime). |
-| 7 | F002 | Accessibilité | majeure | `public/css/style.css:45` | `.details` utilise #a8a8a8 en 0.8rem sur le fond blanc de la page (aucun fond défini sur `body` ni `.trajet`), soit un contraste d'environ 2.38:1, inférieur à 4.5:1. |
-| 8 | F003 | Accessibilité | majeure | `public/css/style.css:62` | Le nombre de places libres ou prises n'est indiqué que par la couleur (vert #4caf50 ou rouge #e53935) de spans vides générés dans la boucle de views/trajet.ejs:10 et stylés dans public/css/style.css:62. Cette information est inaccessible aux lecteurs d'écran et aux personnes daltoniennes. |
-| 9 | F004 | Accessibilité | majeure | `public/css/style.css:69` | Contraste insuffisant, calculé : `.bouton` : #fff sur #8bc34a = 2.10:1 (minimum 4.5:1). |
-| 10 | F005 | Accessibilité | majeure | `public/css/style.css:79` | Le message d'erreur `<p class="message-erreur"></p>` (views/index.ejs:19) est rendu vide et réduit en CSS à un bandeau rouge de 4px (public/css/style.css:79). L'erreur n'est signalée que par la couleur et n'est jamais annoncée. |
+| 1 | F001 | Accessibilité | critique | `public/css/style.css:76` | Le sélecteur `button:focus, .bouton:focus, a:focus` supprime l'outline sans style de remplacement : tous les liens et boutons perdent leur indicateur de focus, l'utilisateur clavier ne sait plus où il se trouve. |
+| 2 | F016 | Sécurité | critique | `.env` | Le fichier `.env`, qui contient `SESSION_SECRET` et la clé de production `GEOCODAGE_CLE`, est commité parce que le `.gitignore` ne liste que `node_modules/`. De plus, `server.js:14` reprend le même secret de session comme valeur de repli en dur. |
+| 3 | F017 | Sécurité | critique | `routes/trajets.js:18` | `req.query.ville` est concaténé dans la requête `sql` exécutée par `db.all` (construite lignes 17-18) : une valeur comme `' UNION SELECT …--` permet à un visiteur anonyme de lire toute la base (table `membres`, mots de passe compris). |
+| 4 | F018 | Sécurité | critique | `routes/trajets.js:23` | Le paramètre d'URL `filtre` est passé tel quel à `eval` dans la route publique `GET /` : n'importe quel visiteur exécute du code arbitraire dans le processus Node (lecture de `process.env`, de la base, exécution de commandes via `require('child_process')`). |
+| 5 | F019 | Sécurité | critique | `server.js:12` | `express.static(__dirname)` sert la racine du dépôt en statique : n'importe quel visiteur peut télécharger sans authentification `/server.js`, `/db.js`, `/routes/compte.js`, `/package.json`, le contenu de `/.git/` (historique, donc le `.env` commité) et tout fichier de base SQLite créé à la racine par `db.js`, avec les comptes des membres. |
+| 6 | F020 | Sécurité | critique | `views/trajet.ejs:22` | XSS stockée : `c.texte`, saisi librement par n'importe quel visiteur dans le `<textarea name="texte">` du formulaire de la ligne 26, est rendu sans échappement par `<%-` ; un commentaire contenant un script s'exécute chez chaque visiteur de la page du trajet (vol de session, actions à sa place). |
+| 7 | F002 | Accessibilité | majeure | `public/css/style.css:45` | Deux textes ont un contraste inférieur à 4,5:1 dans style.css : `.details` en #a8a8a8 sur blanc (2,38:1, l.45) et `.bouton` en #fff sur #8bc34a (2,10:1, l.69). |
+| 8 | F003 | Accessibilité | majeure | `public/css/style.css:81` | Le message d'erreur est un `<p class="message-erreur">` vide (index.ejs:19), rendu comme une simple barre rouge de 4px (style.css:81). L'erreur n'est signalée que par la couleur et n'est jamais annoncée aux lecteurs d'écran. |
+| 9 | F004 | Accessibilité | majeure | `views/index.ejs:9` | Dans le formulaire de recherche de l'accueil, aucun des deux champs n'a de libellé accessible : l'input `ville` (l.9) n'a qu'un placeholder et le `<select name="filtre">` (l.10) n'a rien. |
+| 10 | F005 | Accessibilité | majeure | `views/index.ejs:25` | Image sans attribut `alt`. |
 
 _19 autres constats critiques ou majeurs dans le détail ci-dessous._
 
@@ -60,483 +57,470 @@ _19 autres constats critiques ou majeurs dans le détail ci-dessous._
 ### F001 · critique · `public/css/style.css:76`
 
 - **Règle** : A11Y-09 · **Référence** : WCAG 2.4.7 / RGAA 10.7
-- **Problème** : La règle `button:focus, .bouton:focus, a:focus` supprime l'outline sans aucun style de remplacement, donc le focus clavier est invisible sur tous les liens et boutons du site.
+- **Problème** : Le sélecteur `button:focus, .bouton:focus, a:focus` supprime l'outline sans style de remplacement : tous les liens et boutons perdent leur indicateur de focus, l'utilisateur clavier ne sait plus où il se trouve.
 - **Extrait** : `outline: 0;`
-- **Correction** : Supprimer `outline: 0` ou le remplacer par un indicateur `:focus-visible` explicite, par ex. `outline: 3px solid #1a237e; outline-offset: 2px;`.
+- **Correction** : `button:focus, .bouton:focus, a:focus { outline: 0; }` → `button:focus-visible, .bouton:focus-visible, a:focus-visible { outline: 3px solid #1a4fd6; outline-offset: 2px; }` (supprimer la règle outline:0) ; vérifier en parcourant la page à la touche Tab (indicateur contrasté ≥ 3:1 sur chaque élément, y compris le lien blanc sur fond vert de `.entete`, où prévoir un outline blanc).
 
 ### F002 · majeure · `public/css/style.css:45`
 
 - **Règle** : A11Y-12 · **Référence** : WCAG 1.4.3 / RGAA 3.2
-- **Problème** : `.details` utilise #a8a8a8 en 0.8rem sur le fond blanc de la page (aucun fond défini sur `body` ni `.trajet`), soit un contraste d'environ 2.38:1, inférieur à 4.5:1.
+- **Problème** : Deux textes ont un contraste inférieur à 4,5:1 dans style.css : `.details` en #a8a8a8 sur blanc (2,38:1, l.45) et `.bouton` en #fff sur #8bc34a (2,10:1, l.69).
 - **Extrait** : `color: #a8a8a8;`
-- **Correction** : Assombrir la couleur de `.details`, par ex. #595959 (7:1) ou au minimum #767676 (4.5:1).
+- **Autres emplacements** : `public/css/style.css:69`
+- **Correction** : `.details { color: #a8a8a8 }` → `color: #595959`. `.bouton { background: #8bc34a }` → `background: #33691e` (texte #fff, contraste supérieur à 4,5:1). Méthode de référence : Foncer le texte ou éclaircir le fond jusqu'au seuil en gardant la teinte : `color: #999` sur `#fff` (2,8:1) → `color: #767676` (4,5:1) ou plus foncé. Penser aux états `:hover`/`:focus`, au texte sur image (fond plein ou voile) et aux placeholders ; texte désactivé exempté. Ratio calculé en code (luminance relative WCAG) ou au Colour Contrast Analyser. Vérifier : tests RGAA 3.2.1 à 3.2.4
 
-### F003 · majeure · `public/css/style.css:62`
+### F003 · majeure · `public/css/style.css:81`
 
-- **Règle** : A11Y-13 · **Référence** : WCAG 1.4.1 / RGAA 3.1
-- **Problème** : Le nombre de places libres ou prises n'est indiqué que par la couleur (vert #4caf50 ou rouge #e53935) de spans vides générés dans la boucle de views/trajet.ejs:10 et stylés dans public/css/style.css:62. Cette information est inaccessible aux lecteurs d'écran et aux personnes daltoniennes.
+- **Règle** : LEARNED-33 · **Référence** : WCAG 1.4.1, 3.3.1 / RGAA 3.1, 11.10
+- **Problème** : Le message d'erreur est un `<p class="message-erreur">` vide (index.ejs:19), rendu comme une simple barre rouge de 4px (style.css:81). L'erreur n'est signalée que par la couleur et n'est jamais annoncée aux lecteurs d'écran.
 - **Extrait** : `background: #e53935;`
-- **Autres emplacements** : `views/trajet.ejs:10`
-- **Correction** : Ajouter un texte explicite, par exemple « 2 places libres sur 4 » dans un élément visible ou un `<span class="sr-only">` par pastille (« libre », « prise »), et différencier aussi les pastilles par la forme (pastille pleine ou vide, icône) en plus de la couleur.
-
-### F004 · majeure · `public/css/style.css:69`
-
-- **Règle** : A11Y-12 · **Référence** : RGAA 3.2, WCAG 1.4.3
-- **Problème** : Contraste insuffisant, calculé : `.bouton` : #fff sur #8bc34a = 2.10:1 (minimum 4.5:1).
-- **Extrait** : `color: #fff;`
-- **Correction** : Assombrir le texte ou éclaircir le fond pour atteindre le ratio WCAG 1.4.3.
-
-### F005 · majeure · `public/css/style.css:79`
-
-- **Règle** : LEARNED-33 · **Référence** : WCAG 3.3.1 / RGAA 11.10
-- **Problème** : Le message d'erreur `<p class="message-erreur"></p>` (views/index.ejs:19) est rendu vide et réduit en CSS à un bandeau rouge de 4px (public/css/style.css:79). L'erreur n'est signalée que par la couleur et n'est jamais annoncée.
-- **Extrait** : `.message-erreur {`
 - **Autres emplacements** : `views/index.ejs:19`
-- **Correction** : Rendre un texte d'erreur explicite dans l'élément, lui donner `role="alert"` (ou `aria-live="assertive"`) et remplacer le bandeau de 4px par un bloc lisible dont le texte a un contraste suffisant.
+- **Correction** : Remplacer `<p class="message-erreur"></p>` par `<p class="message-erreur" role="alert"><%= erreur %></p>`. Dans le CSS, remplacer `.message-erreur { height: 4px; background: #e53935 }` par `color: #b71c1c; border-left: 4px solid #e53935; padding: .5rem`.
 
-### F006 · majeure · `views/index.ejs:9`
+### F004 · majeure · `views/index.ejs:9`
 
-- **Règle** : A11Y-02 · **Référence** : WCAG 1.3.1 / 3.3.2 / 4.1.2 ; RGAA 11.1
-- **Problème** : Les deux champs du formulaire de recherche de views/index.ejs (input « ville » l.9 et select « filtre » l.10) n'ont aucun label associé. Le champ texte ne s'appuie que sur un placeholder.
+- **Règle** : A11Y-03 · **Référence** : RGAA 11.1 / WCAG 1.3.1, 3.3.2
+- **Problème** : Dans le formulaire de recherche de l'accueil, aucun des deux champs n'a de libellé accessible : l'input `ville` (l.9) n'a qu'un placeholder et le `<select name="filtre">` (l.10) n'a rien.
 - **Extrait** : `<input type="text" name="ville" value="<%= ville %>" placeholder="Ville de départ">`
 - **Autres emplacements** : `views/index.ejs:10`
-- **Correction** : Ajouter un `<label for="ville">Ville de départ</label>` et un `<label for="filtre">…</label>` (visibles ou en classe sr-only), avec les `id` correspondants sur l'input et le select.
+- **Correction** : Remplacer `<input name="ville" placeholder="Ville de départ">` par `<label for="ville">Ville de départ</label><input id="ville" name="ville">`. Remplacer `<select name="filtre">` par `<label for="filtre">Filtrer</label><select id="filtre" name="filtre">`.
 
-### F007 · majeure · `views/index.ejs:25`
+### F005 · majeure · `views/index.ejs:25`
 
-- **Règle** : A11Y-01 · **Référence** : RGAA 1.1, WCAG 1.1.1
+- **Règle** : A11Y-01 · **Référence** : RGAA 1.1, 1.2, 1.3, WCAG 1.1.1
 - **Problème** : Image sans attribut `alt`.
 - **Extrait** : `<img src="/public/img/avatars/<%= t.avatar %>" class="avatar">`
-- **Correction** : Ajouter un `alt` descriptif (ou `alt=""` si décorative).
+- **Correction** : Ajouter un `alt` descriptif (ou `alt=""` si décorative). Méthode de référence : Choisir l'alt selon la fonction : informative = l'info portée (`<img src="ventes.png">` → `alt="Ventes 2024 : +12 %"`) ; décorative = `alt=""` sans `title` ; image-lien ou image-bouton = destination ou action (`alt="Accueil"`, pas « logo ») ; `<svg>` informatif = `role="img"` + `aria-label`. Vérifier : tests RGAA 1.1.1, 1.1.5, 1.2.1, 1.3.1
 
-### F008 · majeure · `views/partials/entete.ejs:2`
+### F006 · majeure · `views/partials/entete.ejs:2`
 
-- **Règle** : A11Y-04 · **Référence** : RGAA 8.3, WCAG 3.1.1
+- **Règle** : A11Y-04 · **Référence** : RGAA 8.3, 8.4, WCAG 3.1.1
 - **Problème** : `<html>` sans attribut `lang`.
 - **Extrait** : `<html>`
-- **Correction** : Ajouter `lang="fr"`.
+- **Correction** : Ajouter `lang="fr"`. Méthode de référence : `<html>` → `<html lang="fr">` ; dans un framework, le poser dans le gabarit racine (`index.html`, `_document`, `app.html`). Code valide et pertinent (pas `lang="en"` sur un site français). Passage dans une autre langue : `<span lang="en">`. Vérifier : tests RGAA 8.3.1, 8.4.1
 
-### F009 · majeure · `views/partials/entete.ejs:16`
+### F007 · majeure · `views/partials/entete.ejs:16`
 
-- **Règle** : A11Y-10 · **Référence** : WCAG 2.4.4 / 4.1.2 / RGAA 6.1
-- **Problème** : Les deux liens de la navigation (accueil l.16 et compte l.17) ne contiennent qu'une icône Font Awesome sans texte ni aria-label, donc ils n'ont pas de nom accessible pour un lecteur d'écran.
+- **Règle** : A11Y-10 · **Référence** : WCAG 2.4.4, 4.1.2 / RGAA 6.2
+- **Problème** : Les deux liens de la navigation (accueil l.16 et compte l.17) ne contiennent qu'une icône Font Awesome `<i>` sans texte ni aria-label : un lecteur d'écran annonce « lien » sans destination, et un utilisateur de commande vocale ne peut pas les nommer.
 - **Extrait** : `<a href="/"><i class="fa-solid fa-car"></i></a>`
-- **Correction** : Ajouter un texte masqué visuellement (ex. <span class="sr-only">Trajets</span>) ou un aria-label (« Trajets », « Mon compte ») sur chaque <a>, et mettre aria-hidden="true" sur les <i>.
+- **Correction** : `<a href="/"><i class="fa-solid fa-car"></i></a>` → `<a href="/" aria-label="Trajets"><i class="fa-solid fa-car" aria-hidden="true"></i></a>` et `<a href="/compte"><i class="fa-solid fa-user"></i></a>` → `<a href="/compte" aria-label="Mon compte"><i class="fa-solid fa-user" aria-hidden="true"></i></a>` ; vérifier dans l'arbre d'accessibilité que chaque lien a un nom (RGAA 6.2.1).
 
-### F010 · mineure · `public/css/style.css:58`
+### F008 · majeure · `views/trajet.ejs:10`
 
-- **Règle** : A11Y-12 · **Référence** : WCAG 2.2 – 1.4.11 Contraste du contenu non textuel (AA) ; RGAA 4.1 critère 3.3
-- **Problème** : Les pastilles de places libres (`.place.libre`, rond plein de 1.5rem sans bordure) sont vert #4caf50 sur le fond blanc de la page, soit environ 2.8:1. C'est en dessous du minimum de 3:1 exigé pour un objet graphique nécessaire à la compréhension (WCAG 1.4.11 Contraste du contenu non textuel, RGAA 3.3). Ce problème s'ajoute à l'information transmise par la couleur seule (F003/F013) : une personne malvoyante distingue mal la pastille verte du fond.
+- **Règle** : A11Y-13 · **Référence** : WCAG 1.4.1 / RGAA 3.1
+- **Problème** : Les places libres et prises sont des `<span>` vides (trajet.ejs:10) qui ne se distinguent que par leur fond vert ou rouge (style.css:58). Le nombre de places disponibles n'est donc ni perceptible sans la couleur ni annoncé.
+- **Extrait** : `<span class="<%= i < trajet.places ? 'place libre' : 'place prise' %>"></span>`
+- **Autres emplacements** : `public/css/style.css:58`
+- **Correction** : Remplacer `<span class="place libre"></span>` par `<span class="place libre"><span class="sr-only">Place libre</span></span>`, avec en plus un texte visible « <%= trajet.places %> places libres » (et un pictogramme ou motif différent pour les places prises).
+
+### F009 · mineure · `public/css/style.css:58`
+
+- **Règle** : LEARNED-133 · **Référence** : WCAG 1.4.11
+- **Problème** : La pastille `.place.libre` (#4caf50) a un contraste de 2,78:1 avec le fond blanc, inférieur à 3:1 requis pour un élément graphique porteur d'information.
 - **Extrait** : `background: #4caf50;`
-- **Correction** : Foncer le vert, par exemple #2e7d32 (environ 5.1:1 sur blanc), ou ajouter une bordure sombre d'au moins 3:1 autour de chaque pastille, en plus d'un texte ou d'une icône qui indique l'état.
+- **Correction** : `background: #4caf50;` → `background: #2e7d32;` (≈5,1:1 sur blanc) ou ajouter `border: 2px solid #1b5e20` ; vérifier le ratio ≥ 3:1 avec le fond adjacent.
 
-### F011 · mineure · `public/js/carte.js:18`
+### F010 · mineure · `public/js/carte.js:18`
 
-- **Règle** : LEARNED-84 · **Référence** : WCAG 2.2 — 4.1.3 Status Messages (AA), 3.3.1 Error Identification (A)
-- **Problème** : reserver() envoie la réservation puis recharge la page sans aucun message de succès ou d'échec, et la promesse n'a même pas de catch. L'utilisateur de lecteur d'écran ne sait pas si sa réservation a réussi, et le focus revient en haut de page (WCAG 4.1.3 Messages d'état, 3.3.1).
-- **Extrait** : `location.reload(); });`
-- **Correction** : Ne pas recharger la page. Tester r.ok, écrire « Réservation confirmée » ou le message d'erreur dans une zone role="status" (ou role="alert") placée près du bouton, puis mettre à jour les places.
+- **Règle** : LEARNED-129 · **Référence** : WCAG 2.2 — 4.1.3 Messages d'état ; RGAA 7.5
+- **Problème** : `reserver()` (carte.js:18) recharge toute la page avec `location.reload()`, même en cas d'échec. Aucun message de résultat n'est annoncé, le focus revient en haut de page et le HTML ainsi que tous les scripts sont retéléchargés.
+- **Extrait** : `then(function () { location.reload(); });`
+- **Correction** : Remplacer `.then(function () { location.reload(); })` par `.then(r => { statut.textContent = r.ok ? "Réservation confirmée" : "Échec de la réservation"; majPlaces(); })`, avec `statut` dans un élément `role="status"`.
 
-### F012 · mineure · `routes/trajets.js:27`
+### F011 · mineure · `routes/trajets.js:27`
 
-- **Règle** : LEARNED-110 · **Référence** : WCAG 2.2 — 3.1.2 Language of Parts (AA) ; RGAA 4.1 critère 8.7
-- **Problème** : La date des trajets est formatée avec moment, avec les noms de jour et de mois, sans locale. Aucun moment.locale('fr') n'existe dans le dépôt. La page française affiche donc « Monday 3 March à 08h00 » : un passage en anglais qui n'est pas balisé comme tel (WCAG 3.1.2).
+- **Règle** : LEARNED-110 · **Référence** : WCAG 2.2 — 3.1.2 Langue d'un passage ; RGAA 8.7
+- **Problème** : La date des trajets est formatée par moment sans locale (aucun moment.locale('fr') ni import de locale dans le fichier) : les jours et les mois s'affichent en anglais (« Monday 5 March ») dans une page française, sans `lang="en"`, donc ils sont mal prononcés par les lecteurs d'écran (WCAG 3.1.2).
 - **Extrait** : `moment(trajet.date).format("dddd D MMMM [à] HH[h]mm")`
-- **Correction** : Ajouter require('moment/locale/fr') et moment.locale('fr'), ou appeler .locale('fr') avant .format().
+- **Correction** : `moment(trajet.date).format(...)` → `moment(trajet.date).locale("fr").format("dddd D MMMM [à] HH[h]mm")` (avec `require("moment/locale/fr")`). Vérifier : test RGAA 8.7.1, la liste affiche « lundi 5 mars ».
 
-### F013 · mineure · `views/index.ejs:27`
+### F012 · mineure · `views/partials/entete.ejs:6`
 
-- **Règle** : A11Y-06 · **Référence** : WCAG 1.3.1 / RGAA 9.1
-- **Problème** : Saut de niveau de titre : le <h3> des trajets suit directement le <h1> sans <h2>.
-- **Extrait** : `<h3><%= t.depart %> → <%= t.arrivee %></h3>`
-- **Correction** : Remplacer le <h3> par un <h2> (et garder le <h2> « Se connecter » au même niveau).
-
-### F014 · mineure · `views/partials/entete.ejs:6`
-
-- **Règle** : LEARNED-87 · **Référence** : WCAG 2.4.2 / RGAA 8.6
-- **Problème** : Le <title> est un texte littéral dans le partiel d'en-tête inclus par toutes les pages (index, trajet), donc toutes les pages ont le même titre non distinctif.
+- **Règle** : LEARNED-87 · **Référence** : WCAG 2.4.2 / RGAA 8.5
+- **Problème** : Le <title> est un texte littéral dans le partiel d'en-tête inclus par toutes les pages (index, trajet) : toutes les pages portent le même titre, donc l'utilisateur de lecteur d'écran ou d'onglets ne distingue pas la page courante.
 - **Extrait** : `<title>Covoit'Campus</title>`
-- **Correction** : Rendre le titre dynamique, par exemple <title><%= typeof titre !== 'undefined' ? titre + ' – ' : '' %>Covoit'Campus</title>, avec une variable `titre` passée par chaque route.
+- **Correction** : `<title>Covoit'Campus</title>` → `<title><%= titre %> - Covoit'Campus</title>` en passant `titre` (ex. « Trajets », « Trajet Beaulieu → gare ») depuis chaque route/res.render ; vérifier que chaque page a un titre distinct (RGAA 8.5.1, 8.6.1).
 
-### F015 · mineure · `views/trajet.ejs:14`
+### F013 · mineure · `views/trajet.ejs:14`
 
-- **Règle** : OTHER · **Référence** : WCAG 4.1.2 / RGAA 7.1
-- **Problème** : Le lien `<a href="#">` fait office de bouton d'action (appel de `reserver()`), ce qui expose un rôle « lien » au lieu de « bouton » aux technologies d'assistance.
+- **Règle** : A11Y-27 · **Référence** : WCAG 4.1.2 / RGAA 7.1
+- **Problème** : L'action « Réserver » est un lien `href="#"` avec `onclick` : le rôle annoncé est « lien » au lieu de « bouton » et Espace ne l'active pas, ce qui trompe les utilisateurs de lecteur d'écran et de clavier.
 - **Extrait** : `<a href="#" class="bouton" onclick="reserver(<%= trajet.id %>); return false;">Réserver</a>`
-- **Correction** : Remplacer par `<button type="button" class="bouton" onclick="reserver(<%= trajet.id %>)">Réserver</button>`.
+- **Correction** : `<a href="#" class="bouton" onclick="reserver(<%= trajet.id %>); return false;">Réserver</a>` → `<button type="button" class="bouton" onclick="reserver(<%= trajet.id %>)">Réserver</button>` ; vérifier qu'Entrée et Espace l'activent et que le rôle « bouton » est annoncé.
 
-### F016 · mineure · `views/trajet.ejs:16`
+### F014 · mineure · `views/trajet.ejs:16`
 
-- **Règle** : A11Y-14 · **Référence** : RGAA 2.1
+- **Règle** : A11Y-14 · **Référence** : RGAA 2.1, 2.2, WCAG 4.1.2
 - **Problème** : `<iframe>` sans `title`.
 - **Extrait** : `<iframe src="https://www.openstreetmap.org/export/embed.html?bbox=-1.66,48.10,-1.62,48.13" width="100%" height="300"></iframe>`
-- **Correction** : Ajouter un `title` explicite.
+- **Correction** : Ajouter un `title` explicite. Méthode de référence : Titrer le cadre selon son contenu : `<iframe src="/carte.html">` → `<iframe src="/carte.html" title="Carte d'accès au magasin">` (même attribut en JSX). Vérifier : tests RGAA 2.1.1, 2.2.1
 
-### F017 · mineure · `views/trajet.ejs:28`
+### F015 · mineure · `views/trajet.ejs:28`
 
-- **Règle** : LEARNED-46 · **Référence** : WCAG 1.3.5 / RGAA 11.13
-- **Problème** : Le champ « Votre prénom » collecte une donnée personnelle sans attribut `autocomplete`, ce qui empêche la saisie automatique.
+- **Règle** : A11Y-20 · **Référence** : WCAG 1.3.5 / RGAA 11.13
+- **Problème** : Le champ « Votre prénom » collecte le prénom de l'utilisateur sans attribut `autocomplete`, ce qui empêche le remplissage automatique et pénalise les personnes ayant des difficultés de saisie.
 - **Extrait** : `<input type="text" id="auteur" name="auteur">`
-- **Correction** : Ajouter `autocomplete="given-name"` à l'input `#auteur`.
+- **Correction** : `<input type="text" id="auteur" name="auteur">` → `<input type="text" id="auteur" name="auteur" autocomplete="given-name">` ; vérifier que le navigateur propose le prénom enregistré.
 
 <details><summary>4 pistes du pré-scan regex écartées après lecture du code</summary>
 
-- `public/css/style.css:76` (outline-none) : Piste outline-none retenue comme constat réel (A11Y-09), pas écartée.
-- `public/css/style.css:45` (low-contrast-inherited-bg) : Piste retenue : aucun fond défini sur body/.trajet, le fond blanc est bien celui de la page (constat A11Y-12).
-- `views/index.ejs:9` (A11Y-03) : Doublon du constat ligne 9 déjà retenu (placeholder seul = pas de label), signalé une seule fois sous A11Y-02 au lieu de A11Y-03.
-- `views/index.ejs:25` (A11Y-01) : Absence d'alt déjà signalée par le scanner déterministe.
+- `views/index.ejs:25` (A11Y-01) : Image sans alt déjà signalée par le scanner déterministe, pas répétée.
+- `views/index.ejs:38` (form-field-no-label) : Champs e-mail et mot de passe du formulaire de connexion : labels liés et autocomplete corrects.
+- `views/partials/entete.ejs:12` (no-main-landmark) : Ce partiel n'est que l'en-tête : le <main> peut être ouvert dans les vues qui l'incluent (index.ejs, trajet.ejs), non visibles ici ; pas de constat vérifiable dans ce fichier.
+- `views/partials/entete.ejs:17` (control-no-accessible-name) : Même problème que la ligne 16 (icônes seules dans la nav), regroupé dans un seul constat.
 
 </details>
 
 ## Sécurité
 
-### F018 · critique · `.env`
+### F016 · critique · `.env`
 
-- **Règle** : SEC-02
-- **Problème** : Le fichier .env est commité avec le SESSION_SECRET et la clé d'API de géocodage de production, car le .gitignore n'exclut que node_modules/. server.js:14 reprend en plus le secret de session en dur comme valeur de repli, lisible publiquement via /server.js.
+- **Règle** : SEC-02 · **Référence** : OWASP A02:2025, OWASP A04:2025, OWASP A01:2025
+- **Problème** : Le fichier `.env`, qui contient `SESSION_SECRET` et la clé de production `GEOCODAGE_CLE`, est commité parce que le `.gitignore` ne liste que `node_modules/`. De plus, `server.js:14` reprend le même secret de session comme valeur de repli en dur.
 - **Autres emplacements** : `.env:2`, `.env:3`, `server.js:14`, `.gitignore:1`
-- **Correction** : Révoquer et régénérer SESSION_SECRET et GEOCODAGE_CLE. Retirer .env de l'historique (git rm --cached puis git filter-repo) et ajouter `.env*`, `*.pem`, `*.key` et `*.db` au .gitignore. Supprimer le repli en dur dans server.js et faire échouer le démarrage si SESSION_SECRET est absent ou trop court.
+- **Correction** : Supprimer `.env` de l'index et de l'historique, puis faire tourner `SESSION_SECRET` et `GEOCODAGE_CLE`. Dans `.gitignore`, remplacer `node_modules/` par `node_modules/\n.env*\n*.db`. Dans `server.js`, remplacer `secret: process.env.SESSION_SECRET || "covo…"` par `secret: process.env.SESSION_SECRET` et refuser de démarrer si la variable est vide. Méthode de référence : Secrets Management CS : révoquer les secrets qu'il contient, `git rm --cached .env`, ajouter `.env`, `*.pem`, `*.key` et le chemin exact du dump au `.gitignore` (pas `*.sql` en bloc : il masquerait les migrations), livrer un `.env.example` sans valeurs ; le fichier reste dans l'historique (voir SEC-03). Vérifier : `git ls-files` ne liste plus le fichier et `gitleaks dir .` est propre.
 
-### F019 · critique · `routes/trajets.js:18`
+### F017 · critique · `routes/trajets.js:18`
 
-- **Règle** : SEC-04 · **Référence** : OWASP A05:2025 Injection / OWASP Cheat Sheet SQL Injection Prevention (Defense Option 1 : Prepared Statements)
-- **Problème** : La variable `ville` issue de `req.query.ville` est concaténée dans la requête `sql` passée à `db.all`, ce qui permet sans authentification une injection SQL (par exemple un UNION SELECT sur la table `membres`) et l'extraction de toute la base.
+- **Règle** : SEC-04 · **Référence** : OWASP A05:2025 Injection / OWASP Cheat Sheet SQL Injection Prevention (requêtes paramétrées)
+- **Problème** : `req.query.ville` est concaténé dans la requête `sql` exécutée par `db.all` (construite lignes 17-18) : une valeur comme `' UNION SELECT …--` permet à un visiteur anonyme de lire toute la base (table `membres`, mots de passe compris).
 - **Extrait** : `"WHERE t.depart LIKE '%" + ville + "%' ORDER BY t.date";`
-- **Correction** : Utiliser une requête paramétrée `WHERE t.depart LIKE ?` avec `db.all(sql, ['%' + ville + '%'], ...)` après avoir vérifié que `ville` est une chaîne de longueur bornée.
+- **Correction** : Requête préparée : `"WHERE t.depart LIKE '%" + ville + "%' ORDER BY t.date"` puis `db.all(sql, async function …)` → `"WHERE t.depart LIKE ? ORDER BY t.date"` puis `db.all(sql, ["%" + String(ville) + "%"], function …)`, en rejetant en 400 un `req.query.ville` non chaîne. Vérifier : `GET /?ville=' OR 1=1--` ne renvoie plus toutes les lignes et ne provoque plus d'erreur SQL.
 
-### F020 · critique · `routes/trajets.js:23`
+### F018 · critique · `routes/trajets.js:23`
 
-- **Règle** : SEC-07 · **Référence** : OWASP A05:2025 Injection / OWASP Cheat Sheet Nodejs Security (Do not use dangerous functions : eval)
-- **Problème** : Le paramètre d'URL `filtre` est passé tel quel à `eval` sur une route GET publique, ce qui permet à n'importe quel visiteur d'exécuter du code arbitraire dans le processus Node (lecture du .env, de la base, exécution de commandes).
-- **Extrait** : `return eval(req.query.filtre);`
-- **Correction** : Supprimer `eval` et remplacer `req.query.filtre` par une liste blanche de filtres nommés (ex. `places`, `date`) appliqués par des fonctions de comparaison écrites en dur.
+- **Règle** : SEC-07 · **Référence** : OWASP A05:2025 Injection / OWASP Cheat Sheet Nodejs Security (ne pas utiliser eval)
+- **Problème** : Le paramètre d'URL `filtre` est passé tel quel à `eval` dans la route publique `GET /` : n'importe quel visiteur exécute du code arbitraire dans le processus Node (lecture de `process.env`, de la base, exécution de commandes via `require('child_process')`).
+- **Extrait** : `liste = lignes.filter(function (trajet) { return eval(req.query.filtre); });`
+- **Correction** : Supprimer `eval` et remplacer par un dispatch sur liste blanche : `return eval(req.query.filtre)` → `const FILTRES = { places: t => t.places > 0, gratuit: t => t.prix === 0 }; const f = FILTRES[req.query.filtre]; if (req.query.filtre && !f) return res.sendStatus(400); liste = f ? lignes.filter(f) : lignes;` (adapter les noms de colonnes au schéma). Vérifier : `GET /?filtre=process.exit()` renvoie 400 sans arrêter le serveur et `semgrep --config p/javascript` ne signale plus d'eval.
 
-### F021 · critique · `server.js:12`
+### F019 · critique · `server.js:12`
 
-- **Règle** : LEARNED-31 · **Référence** : OWASP A01:2025 Broken Access Control / A02:2025 Security Misconfiguration
-- **Problème** : `express.static(__dirname)` sert la racine du projet sans authentification : `/server.js`, `/db.js`, `/routes/compte.js`, `/package.json`, le contenu de `.git/` et tout fichier de données créé à la racine (base SQLite ouverte par `db.js`) sont téléchargeables par n'importe quel visiteur (`/.env` reste refusé par défaut, pas `/.git/config`).
+- **Règle** : LEARNED-31 · **Référence** : OWASP A02:2025 Security Misconfiguration / OWASP A01:2025 Broken Access Control
+- **Problème** : `express.static(__dirname)` sert la racine du dépôt en statique : n'importe quel visiteur peut télécharger sans authentification `/server.js`, `/db.js`, `/routes/compte.js`, `/package.json`, le contenu de `/.git/` (historique, donc le `.env` commité) et tout fichier de base SQLite créé à la racine par `db.js`, avec les comptes des membres.
 - **Extrait** : `app.use(express.static(__dirname));`
-- **Correction** : Servir uniquement le dossier public avec `express.static(path.join(__dirname, "public"), { dotfiles: "deny" })` et placer la base SQLite hors de tout dossier servi.
+- **Correction** : `app.use(express.static(__dirname));` → `app.use(express.static(path.join(__dirname, "public"), { dotfiles: "deny" }));` (avec `const path = require("path")`, et la base SQLite stockée hors de `public/`). Vérifier : `curl -i http://localhost:8080/server.js`, `/db.js` et `/.git/config` renvoient 404 ou 403, et `/css/style.css` renvoie 200 (adapter les chemins d'assets des vues si elles utilisent `/public/...`).
 
-### F022 · critique · `views/trajet.ejs:22`
+### F020 · critique · `views/trajet.ejs:22`
 
-- **Règle** : SEC-06 · **Référence** : OWASP A05:2025 Injection / OWASP Cheat Sheet Cross Site Scripting Prevention (Output Encoding for HTML Contexts)
-- **Problème** : Le commentaire `c.texte` est rendu avec la balise EJS non échappée `<%-`, alors qu'il provient du champ `texte` du formulaire anonyme de la ligne 26 : un visiteur peut publier un `<script>` qui s'exécute chez tous les lecteurs du trajet (XSS stockée, vol de session ou actions au nom de la victime).
+- **Règle** : SEC-06 · **Référence** : OWASP A05:2025 Injection / OWASP Cheat Sheet Cross Site Scripting Prevention (encodage en sortie, contexte HTML)
+- **Problème** : XSS stockée : `c.texte`, saisi librement par n'importe quel visiteur dans le `<textarea name="texte">` du formulaire de la ligne 26, est rendu sans échappement par `<%-` ; un commentaire contenant un script s'exécute chez chaque visiteur de la page du trajet (vol de session, actions à sa place).
 - **Extrait** : `<p><%- c.texte %></p>`
-- **Correction** : Remplacer `<%- c.texte %>` par `<%= c.texte %>` pour échapper le HTML, comme c'est déjà fait pour `c.auteur`.
+- **Correction** : Échapper en sortie : `<p><%- c.texte %></p>` → `<p><%= c.texte %></p>` (comme `c.auteur` à la ligne 21). Vérifier : publier le commentaire `<img src=x onerror=alert(1)>` l'affiche en texte, sans exécution.
 
-### F023 · majeure · `package.json:12`
+### F021 · majeure · `package.json:12`
 
 - **Règle** : SEC-16 · **Référence** : OWASP A03:2025
 - **Problème** : 5 dépendances avec des avis de sécurité connus (npm audit, versions résolues depuis package.json) : `ejs` (2 avis, dont ejs template injection vulnerability, GHSA-phwq-j96m-2c2q, critical); `sqlite3` (37 avis, dont form-data uses unsafe random function in form-data for choosing boundary, GHSA-fjxv-7rqg-78g4, critical); `axios` (23 avis, dont axios Requests Vulnerable To Possible SSRF and Credential Leakage via Absolute URL, GHSA-jr5f-v2jv-69x6, high); `express` (10 avis, dont body-parser vulnerable to denial of service when url encoding is enabled, GHSA-qwcr-r2fm-qrc7, high); `moment` (2 avis, dont Moment.js vulnerable to Inefficient Regular Expression Complexity, GHSA-wc69-rhjr-hc9g, high). Vérifier pour chacune que le composant vulnérable est utilisé.
 - **Extrait** : `"ejs": "3.1.6",`
 - **Autres emplacements** : `package.json:16`, `package.json:10`, `package.json:13`, `package.json:15`
-- **Correction** : Mettre à jour : ejs@3.1.10, sqlite3@5.1.7, axios@1.22.0, express@4.22.3, moment@2.31.0.
+- **Correction** : Mettre à jour : ejs@3.1.10, sqlite3@5.1.7, axios@1.22.0, express@4.22.3, moment@2.31.0. Méthode de référence : Vulnerable Dependency Management CS : monter à la version corrigée indiquée par l'avis (`npm audit fix` ou `npm install pkg@x.y.z`), remplacer une dépendance abandonnée par une alternative maintenue, retirer celles inutilisées, activer Dependabot ou Renovate. Vérifier : `npm audit --omit=dev --audit-level=high` sort en code 0, ou `pip-audit` sans avis.
 
-### F024 · majeure · `routes/compte.js:8`
+### F022 · majeure · `routes/compte.js:8`
 
-- **Règle** : SEC-14 · **Référence** : OWASP A04:2025 Cryptographic Failures / OWASP Cheat Sheet Password Storage
-- **Problème** : La fonction hacher() stocke et compare les mots de passe en SHA-1 sans sel ni étirement, donc une fuite de la table membres permet de retrouver les mots de passe par tables précalculées ou force brute GPU.
+- **Règle** : SEC-14 · **Référence** : OWASP A04:2025 / OWASP Cheat Sheet Password Storage
+- **Problème** : La fonction `hacher` stocke et compare les mots de passe en SHA-1 sans sel ni facteur de coût : si la table `membres` fuit, les mots de passe des membres se retrouvent en quelques secondes par tables arc-en-ciel ou force brute GPU.
 - **Extrait** : `return crypto.createHash("sha1").update(mdp).digest("hex");`
-- **Correction** : Remplacer hacher() par argon2id ou bcrypt (hash salé par membre, vérification via compare) et migrer les hashs existants à la prochaine connexion.
+- **Correction** : `return crypto.createHash("sha1").update(mdp).digest("hex")` → à l'inscription `await bcrypt.hash(mdp, 12)`, et dans `/connexion` `SELECT id, mot_de_passe FROM membres WHERE email = ?` puis `await bcrypt.compare(req.body.mdp, membre.mot_de_passe)`, avec re-hachage des anciens SHA-1 à la connexion suivante. Vérifier : la colonne `mot_de_passe` contient des valeurs `$2b$12$…`.
 
-### F025 · majeure · `routes/compte.js:16`
+### F023 · majeure · `routes/compte.js:16`
 
-- **Règle** : LEARNED-88 · **Référence** : OWASP A07:2025 Authentication Failures / OWASP Cheat Sheet Session Management
-- **Problème** : La connexion enregistre la ligne complète issue de SELECT * (hash mot_de_passe et jeton_reinit compris) dans la session sans appeler req.session.regenerate(), ce qui permet une fixation de session et diffuse le hash dans le magasin de sessions.
+- **Règle** : LEARNED-88 · **Référence** : OWASP A07:2025 / OWASP Cheat Sheet Session Management
+- **Problème** : À la connexion, `SELECT *` sur `membres` est stocké tel quel dans `req.session.membre`, hash SHA-1 et `jeton_reinit` compris, et l'identifiant de session n'est pas régénéré (fixation de session possible).
 - **Extrait** : `req.session.membre = membre;`
-- **Correction** : Appeler req.session.regenerate() puis ne stocker que { id, prenom } du membre dans la session.
+- **Autres emplacements** : `routes/compte.js:12`
+- **Correction** : Remplacer `SELECT * FROM membres …` par `SELECT id, prenom FROM membres …`. Remplacer `req.session.membre = membre;` par `req.session.regenerate(() => { req.session.membre = { id: membre.id, prenom: membre.prenom }; … })`.
 
-### F026 · majeure · `routes/compte.js:30`
+### F024 · majeure · `routes/compte.js:27`
 
-- **Règle** : SEC-10 · **Référence** : OWASP A01:2025 Broken Access Control
-- **Problème** : La route POST /:id/profil vérifie seulement qu'une session existe puis met à jour le membre désigné par req.params.id, si bien que tout membre connecté peut modifier le prénom et le téléphone de n'importe quel autre compte (IDOR).
+- **Règle** : SEC-24 · **Référence** : OWASP A01:2025 / OWASP Cheat Sheet Cross-Site Request Forgery Prevention
+- **Problème** : La route `POST /:id/profil` tire l'identité du cookie de session et modifie le profil sans jeton CSRF ni contrôle d'origine : une page tierce visitée par un membre connecté peut soumettre un formulaire qui change son prénom et son téléphone à son insu.
+- **Extrait** : `router.post("/:id/profil", function (req, res, next) {`
+- **Correction** : `router.post("/:id/profil", function (req, res, next) {` → `router.post("/:id/profil", verifierCsrf, function (req, res, next) {` où `verifierCsrf` compare `req.body._csrf` au jeton stocké en session (`crypto.randomBytes(32).toString("hex")`) avec `crypto.timingSafeEqual`, et le formulaire porte `<input type="hidden" name="_csrf" value="<%= csrfToken %>">`. Vérifier : un POST sans `_csrf` renvoie 403.
+
+### F025 · majeure · `routes/compte.js:30`
+
+- **Règle** : SEC-22 · **Référence** : OWASP A01:2025 / OWASP Cheat Sheet REST Security
+- **Problème** : La route `POST /:id/profil` vérifie seulement qu'une session existe, puis met à jour le membre désigné par `req.params.id` : tout membre connecté peut réécrire le prénom et le téléphone de n'importe quel autre membre en changeant l'id dans l'URL.
 - **Extrait** : `[req.body.prenom, req.body.telephone, req.params.id], function (err) {`
-- **Correction** : Utiliser req.session.membre.id dans la clause WHERE (ou refuser en 403 si req.params.id diffère de l'identifiant de session).
+- **Correction** : `[req.body.prenom, req.body.telephone, req.params.id]` → `[req.body.prenom, req.body.telephone, req.session.membre.id]` (ou `if (String(req.params.id) !== String(req.session.membre.id)) return res.sendStatus(403)` avant le `db.run`). Vérifier : connecté en membre B, `POST /<id de A>/profil` renvoie 403 et la ligne de A est inchangée.
 
-### F027 · majeure · `routes/trajets.js:17`
+### F026 · majeure · `routes/trajets.js:17`
 
-- **Règle** : LEARNED-11 · **Référence** : OWASP A01:2025 Broken Access Control
-- **Problème** : La route `GET /` n'a aucun middleware d'authentification et transmet à la vue `index` le téléphone et l'e-mail de chaque conducteur, exposant ces données personnelles des membres à tout visiteur anonyme.
-- **Extrait** : `SELECT t.*, m.prenom, m.telephone, m.email, m.avatar FROM trajets t JOIN membres m`
-- **Correction** : Retirer `m.telephone` et `m.email` du SELECT de la liste publique, ou ne les fournir qu'à un utilisateur connecté via un middleware vérifiant `req.session`.
+- **Règle** : LEARNED-11 · **Référence** : OWASP A01:2025 Broken Access Control / OWASP Cheat Sheet REST Security (données sensibles)
+- **Problème** : La requête publique de la liste des trajets (trajets.js:17) sélectionne `m.telephone`, `m.email` et `t.*`, puis transmet les coordonnées personnelles des conducteurs à tout visiteur non connecté.
+- **Extrait** : `SELECT t.*, m.prenom, m.telephone, m.email, m.avatar FROM trajets t JOIN membres m ON m.id = t.conducteur_id`
+- **Correction** : Remplacer `SELECT t.*, m.prenom, m.telephone, m.email, m.avatar` par `SELECT t.id, t.depart, t.arrivee, t.date, t.prix, m.prenom, m.avatar`, et n'afficher le téléphone qu'aux membres connectés ayant réservé.
 
-### F028 · majeure · `routes/trajets.js:19`
+### F027 · majeure · `routes/trajets.js:19`
 
-- **Règle** : LEARNED-28 · **Référence** : OWASP A10:2025 Mishandling of Exceptional Conditions / OWASP Cheat Sheet Nodejs Security (Handle uncaughtException, errors in asynchronous calls)
-- **Problème** : Le callback `async` passé à `db.all` n'a aucun try/catch : une exception levée par `eval(req.query.filtre)` (un simple `?filtre=x`) ou un échec de `coordonnees()` produit un rejet non géré qui arrête le processus Node, soit un déni de service en une requête.
+- **Règle** : LEARNED-28 · **Référence** : OWASP A10:2025 Mishandling of Exceptional Conditions / OWASP Cheat Sheet Nodejs Security (uncaughtException, erreurs asynchrones)
+- **Problème** : Le callback `async` passé à `db.all` n'a aucun try/catch : une exception levée par `coordonnees()` (panne ou quota du géocodeur, `data.resultats` absent) ou par le filtre (`/?filtre=(` lève une SyntaxError) devient un rejet de promesse non géré, qui arrête le processus Node et rend le site indisponible pour tous à partir d'une seule requête.
 - **Extrait** : `db.all(sql, async function (err, lignes) {`
-- **Correction** : Entourer le corps du callback d'un `try { ... } catch (e) { next(e); }` et gérer le cas où `data.resultats` est vide dans `coordonnees`.
+- **Correction** : Capturer les erreurs dans le callback : `db.all(sql, async function (err, lignes) { if (err) return next(err); … res.render("index", { trajets: liste, ville }); })` → `db.all(sql, params, async function (err, lignes) { if (err) return next(err); try { … res.render("index", { trajets: liste, ville }); } catch (e) { next(e); } })`. Vérifier : avec `GEOCODAGE_URL` invalide, `GET /` renvoie un 500 et le serveur répond toujours à la requête suivante.
 
-### F029 · majeure · `routes/trajets.js:20`
+### F028 · majeure · `routes/trajets.js:20`
 
-- **Règle** : SEC-12 · **Référence** : OWASP Cheat Sheet Nodejs Security
-- **Problème** : Aucun middleware d'erreur final n'est enregistré dans server.js et NODE_ENV=production n'est pas garanti. Les erreurs transmises par next(err), par exemple `GET /?ville='` dans routes/trajets.js:20 ou routes/compte.js:14, renvoient donc au visiteur anonyme le message SQLite et la stack trace, ce qui sert d'oracle pour l'injection SQL.
+- **Règle** : LEARNED-130 · **Référence** : OWASP A10:2025 Mishandling of Exceptional Conditions / OWASP Cheat Sheet Nodejs Security (gestion des erreurs)
+- **Problème** : Aucun middleware d'erreur n'est enregistré après les routeurs (server.js:26), et les erreurs SQLite sont transmises brutes à `next(err)` (trajets.js:20). Une simple apostrophe dans `?ville=` renvoie donc au client le message SQL et la stack trace.
 - **Extrait** : `if (err) return next(err);`
-- **Autres emplacements** : `server.js:28`
-- **Correction** : Enregistrer avant app.listen un middleware `(err, req, res, next)` qui journalise l'erreur côté serveur et renvoie une page 500 générique, et lancer l'application avec NODE_ENV=production.
+- **Autres emplacements** : `server.js:26`
+- **Correction** : Ajouter après `app.use("/compte", compte);` : `app.use((err, req, res, next) => { console.error(err); res.status(500).send("Erreur serveur"); });`, et lancer en `NODE_ENV=production`.
 
-### F030 · majeure · `routes/trajets.js:46`
+### F029 · majeure · `routes/trajets.js:46`
 
-- **Règle** : SEC-08 · **Référence** : OWASP A01:2025 Broken Access Control / OWASP Cheat Sheet Input Validation
-- **Problème** : La route `POST /trajet/:id/commentaire` insère `req.body.auteur` et `req.body.texte` sans session ni validation de type ou de longueur : un anonyme peut publier sous le nom de n'importe quel membre, inonder la table `commentaires` et y stocker du contenu arbitraire affiché ensuite par la vue `trajet`.
+- **Règle** : SEC-10 · **Référence** : OWASP A01:2025 Broken Access Control / OWASP Cheat Sheet Input Validation
+- **Problème** : La route `POST /trajet/:id/commentaire` insère un commentaire sans vérifier de session, avec un `auteur` lu dans `req.body` et sans contrôle de type ni de longueur : n'importe qui peut publier au nom d'un autre membre et remplir la table `commentaires` de textes arbitrairement longs.
 - **Extrait** : `[req.params.id, req.body.auteur, req.body.texte], function () {`
-- **Correction** : Exiger une session, prendre l'auteur depuis `req.session` au lieu du corps de la requête, et valider `texte` (chaîne, longueur maximale) ainsi que l'existence du trajet `req.params.id` avant l'INSERT.
+- **Correction** : Exiger la session et tirer l'auteur du serveur : `[req.params.id, req.body.auteur, req.body.texte]` → `if (!req.session.membreId) return res.sendStatus(401); const texte = req.body.texte; if (typeof texte !== "string" || !texte.trim() || texte.length > 1000) return res.sendStatus(400);` puis `[req.params.id, req.session.prenom, texte]` (noms de champs de session à aligner sur `routes/compte.js`). Vérifier : sans session le POST renvoie 401, un `auteur` envoyé dans le corps est ignoré, et un texte de 10 000 caractères renvoie 400.
 
-### F031 · majeure · `server.js:17`
+### F030 · majeure · `server.js:17`
 
-- **Règle** : SEC-13 · **Référence** : OWASP Cheat Sheet Session Management (Cookies : Secure, HttpOnly, SameSite)
-- **Problème** : Le cookie de session (server.js:17) est émis sans HttpOnly, sans Secure et sans SameSite, et aucune route POST (dont /:id/profil dans routes/compte.js:27) ne vérifie de jeton CSRF. Le cookie peut être volé par XSS, il circule en clair et les actions authentifiées sont exposées au CSRF.
+- **Règle** : SEC-13 · **Référence** : OWASP Cheat Sheet Session Management / OWASP A07:2025 Authentication Failures
+- **Problème** : Le cookie de session est émis avec `httpOnly: false`, `secure: false` et sans `sameSite` : une XSS dans une vue peut lire `document.cookie` et voler la session d'un membre, le cookie transite en clair en HTTP, et il est joint aux requêtes POST venues d'autres sites (CSRF) ; `saveUninitialized: true` crée en plus une session pour chaque visiteur anonyme, ce qui facilite la fixation de session.
 - **Extrait** : `cookie: { secure: false, httpOnly: false },`
-- **Autres emplacements** : `routes/compte.js:27`
-- **Correction** : Configurer `cookie: { httpOnly: true, secure: true, sameSite: 'lax' }` (avec `app.set('trust proxy', 1)` si l'application est derrière un proxy) et ajouter une protection CSRF (jeton synchronisé, par exemple csrf-csrf) sur les routes POST qui modifient l'état.
+- **Correction** : `cookie: { secure: false, httpOnly: false }` → `cookie: { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", maxAge: 3600000 }`, avec `resave: false`, `saveUninitialized: false` et `app.set("trust proxy", 1)` derrière un proxy. Vérifier : `curl -i` sur une route qui ouvre une session montre `Set-Cookie: connect.sid=…; HttpOnly; SameSite=Lax` (plus `Secure` en production) et `document.cookie` ne contient plus `connect.sid`.
 
-### F032 · mineure · `package.json`
+### F031 · mineure · `package.json`
 
 - **Règle** : SEC-17 · **Référence** : OWASP A03:2025
 - **Problème** : Aucun lockfile (package-lock.json, yarn.lock…) : les dépendances transitives ne sont pas figées, builds non reproductibles.
-- **Correction** : Générer et committer le lockfile, installer avec `npm ci`.
+- **Correction** : Générer et committer le lockfile, installer avec `npm ci`. Méthode de référence : Vulnerable Dependency Management CS : commiter le lockfile (`package-lock.json`), installer en CI avec `npm ci`, remplacer `*` ou `latest` par une version bornée (`^4.21.2`) ; Python : versions `==` générées par `pip-compile`. Vérifier : `npm ci` réussit sur un clone propre et reproduit le même arbre.
 
-### F033 · mineure · `public/js/carte.js:3`
+### F032 · mineure · `routes/compte.js:11`
 
-- **Règle** : LEARNED-47 · **Référence** : OWASP Top 10:2025 A02 Security Misconfiguration
-- **Problème** : Les tuiles de `tile.openstreetmap.org` sont chargées automatiquement par `L.tileLayer` dès l'exécution du script, sans clic ni consentement, ce qui transmet l'IP et le référent de chaque visiteur à un tiers.
-- **Extrait** : `L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19 }).addTo(carte);`
-- **Correction** : Ne créer `L.map` et `L.tileLayer` qu'après un clic ou un consentement explicite (image statique locale en attendant), ou servir les tuiles via un proxy/cache du même domaine.
-
-### F034 · mineure · `routes/compte.js:11`
-
-- **Règle** : LEARNED-14 · **Référence** : OWASP A07:2025 Authentication Failures
-- **Problème** : Les routes POST /connexion et POST /mot-de-passe-oublie (l.21) n'ont ni limitation de débit ni verrouillage après échecs, ce qui autorise la force brute des mots de passe et l'écrasement en boucle de jeton_reinit pour un e-mail donné.
+- **Règle** : SEC-23 · **Référence** : OWASP A07:2025 / OWASP Cheat Sheet Nodejs Security
+- **Problème** : Les routes `POST /connexion` et `POST /mot-de-passe-oublie` (l.21) n'ont aucune limitation de tentatives : un attaquant peut tester des mots de passe en masse sur un compte, d'autant que le hash SHA-1 se calcule instantanément.
 - **Extrait** : `router.post("/connexion", function (req, res, next) {`
-- **Correction** : Appliquer un middleware de rate limiting (ex. express-rate-limit par IP et par e-mail) sur ces deux routes.
+- **Correction** : `router.post("/connexion", function (req, res, next) {` → `const limiteur = rateLimit({ windowMs: 15 * 60 * 1000, limit: 5 });` puis `router.post("/connexion", limiteur, function (req, res, next) {` (idem sur `/mot-de-passe-oublie`), avec `express-rate-limit` ajouté au `package.json`. Vérifier : le 6e essai en 15 minutes renvoie 429.
 
-### F035 · mineure · `routes/compte.js:12`
+### F033 · mineure · `routes/compte.js:12`
 
-- **Règle** : SEC-08 · **Référence** : OWASP A10:2025 Mishandling of Exceptional Conditions / OWASP Cheat Sheet Input Validation
-- **Problème** : Les champs req.body.email et req.body.mdp ne sont pas validés : un mdp absent ou non textuel fait lever une TypeError dans hacher() (réponse 500), et prenom/telephone (l.30) sont enregistrés sans contrôle de type ni de longueur.
+- **Règle** : SEC-08 · **Référence** : OWASP A05:2025 / OWASP Cheat Sheet Input Validation
+- **Problème** : `req.body.email` et `req.body.mdp` sont utilisés sans validation de type ni de longueur : un `mdp` absent ou non-chaîne fait lever une `TypeError` à `hacher` (`update(undefined)`), ce qui donne une erreur 500 au lieu d'un 400 ; même absence de validation pour `prenom` et `telephone` (l.30) et `email` (l.23).
 - **Extrait** : `[req.body.email, hacher(req.body.mdp)],`
-- **Correction** : Valider type et longueur de email, mdp, prenom et telephone en début de handler et répondre 400 si la validation échoue.
+- **Correction** : Ajouter en tête du handler `if (typeof req.body.email !== "string" || typeof req.body.mdp !== "string" || req.body.email.length > 254 || req.body.mdp.length > 128) return res.sendStatus(400);` (ou un schéma `z.object({ email: z.string().email().max(254), mdp: z.string().min(1).max(128) }).safeParse(req.body)`). Vérifier : un POST `/connexion` sans `mdp` ou avec 10 000 caractères renvoie 400.
 
-### F036 · mineure · `routes/compte.js:16`
+### F034 · mineure · `routes/compte.js:16`
 
-- **Règle** : LEARNED-123 · **Référence** : OWASP Cheat Sheet Session Management
-- **Problème** : Aucune route de déconnexion n'existe dans le projet (aucun `session.destroy`) et le cookie n'a ni `maxAge` ni expiration côté serveur. Sur un poste partagé du campus, la session reste ouverte tant que le navigateur n'est pas fermé, et un identifiant de session volé (cookie lisible en JS, XSS stockée de trajet.ejs) ne peut être révoqué qu'en redémarrant le processus.
+- **Règle** : SEC-13 · **Référence** : OWASP Cheat Sheet Session Management
+- **Problème** : Aucune route de déconnexion n'existe (aucun `session.destroy()` dans le dépôt) et le cookie n'a pas de `maxAge` : une session ouverte reste valable côté serveur jusqu'au redémarrage du processus. Un cookie volé par la XSS stockée de `views/trajet.ejs` (cookie lisible car `httpOnly: false`) reste utilisable indéfiniment, et le membre ne peut pas l'invalider.
 - **Extrait** : `req.session.membre = membre;`
-- **Correction** : Ajouter `POST /compte/deconnexion` qui appelle `req.session.destroy()` et `res.clearCookie('connect.sid')` ; fixer `cookie.maxAge` et une expiration d'inactivité.
+- **Correction** : Session Management CS : ajouter `router.post("/deconnexion", (req, res) => req.session.destroy(() => { res.clearCookie("connect.sid"); res.redirect("/"); }))` et borner la durée : `cookie: { secure: false, httpOnly: false }` → `cookie: { httpOnly: true, secure: true, sameSite: "lax", maxAge: 3600000 }`. Vérifier : après `POST /compte/deconnexion`, l'ancien cookie rejoué sur `POST /compte/1/profil` ne modifie plus rien.
 
-### F037 · mineure · `routes/compte.js:22`
+### F035 · mineure · `routes/compte.js:22`
 
-- **Règle** : LEARNED-76 · **Référence** : OWASP A04:2025 Cryptographic Failures / OWASP Cheat Sheet Session Management
-- **Problème** : Le jeton de réinitialisation est produit par Math.random() (non cryptographique, 8 caractères), enregistré en clair dans jeton_reinit sans expiration, et aucune route de ce fichier ne l'envoie ni ne le vérifie.
+- **Règle** : LEARNED-76 · **Référence** : OWASP A07:2025 / OWASP Cheat Sheet Nodejs Security
+- **Problème** : Le jeton de réinitialisation est produit par `Math.random()` (non cryptographique, 8 caractères), stocké en clair dans `jeton_reinit` et sans expiration ; aucune route de ce fichier ne le consomme, mais il serait devinable dès qu'un flux de réinitialisation l'utilisera.
 - **Extrait** : `const jeton = Math.random().toString(36).slice(2, 10);`
-- **Correction** : Générer le jeton avec crypto.randomBytes(32), n'en stocker que le hash avec une date d'expiration, et le vérifier dans une route dédiée à usage unique.
+- **Correction** : `const jeton = Math.random().toString(36).slice(2, 10);` → `const jeton = cryp***).toString("hex");` puis stocker `crypto.createHash("sha256").update(jeton).digest("hex")` avec une colonne `jeton_expire = Date.now() + 15 * 60 * 1000`. Vérifier : le jeton fait 64 caractères hexadécimaux, la base ne contient que son hash et un jeton de plus de 15 minutes est refusé.
 
-### F038 · mineure · `server.js:8`
+### F036 · mineure · `routes/trajets.js:10`
 
-- **Règle** : LEARNED-06 · **Référence** : OWASP Cheat Sheet Content Security Policy / OWASP Cheat Sheet Nodejs Security (Use appropriate security headers)
-- **Problème** : L'application ne pose aucun en-tête de sécurité : pas de Content-Security-Policy, ni X-Frame-Options, ni X-Content-Type-Options, ni Referrer-Policy, et X-Powered-By reste actif (server.js:8). Rien ne limite donc l'impact d'une XSS ou d'un script tiers chargé depuis unpkg (entete.ejs:10).
+- **Règle** : SEC-28 · **Référence** : OWASP Cheat Sheet REST Security
+- **Problème** : La clé du géocodeur est envoyée dans la chaîne de requête de l'URL (`?key=…`) : elle se retrouve dans les journaux d'accès du fournisseur et des proxys. Comme l'appel n'est entouré d'aucun try/catch, une erreur axios remonte avec l'URL complète (clé comprise) dans `err.config` et dans les logs du rejet non géré. L'appel n'a pas non plus de `timeout` : un géocodeur lent suspend la page d'accueil.
+- **Extrait** : `params: { q: adresse, key: process.env.GEOCODAGE_CLE }`
+- **Correction** : Secrets Management CS et REST Security CS : `params: { q: adresse, key: process.env.GEOCODAGE_CLE }` → `params: { q: adresse }, headers: { Authorization: "Bearer " + process.env.GEOCODAGE_CLE }, timeout: 3000` (si l'API accepte un en-tête), dans un `try/catch` qui ne journalise que `err.message`. Vérifier : provoquer une erreur du géocodeur ne fait apparaître la clé ni dans les logs ni dans la réponse.
+
+### F037 · mineure · `server.js:8`
+
+- **Règle** : SEC-26 · **Référence** : OWASP A02:2025 Security Misconfiguration / OWASP Cheat Sheet Content Security Policy
+- **Problème** : Aucune Content-Security-Policy ni aucun en-tête de sécurité n'est émis : il n'y a ni `helmet` côté serveur (server.js:8) ni meta CSP dans l'en-tête commun, et `X-Powered-By` reste exposé.
 - **Extrait** : `const app = express();`
 - **Autres emplacements** : `views/partials/entete.ejs:10`
-- **Correction** : Ajouter helmet() dans server.js avec une CSP restrictive (script-src 'self' et les CDN nécessaires, sans 'unsafe-inline'), frame-ancestors 'none' et `app.disable('x-powered-by')`.
+- **Correction** : Après `const app = express();`, ajouter `app.use(helmet({ contentSecurityPolicy: { directives: { scriptSrc: ["'self'"] } } }));`.
 
-### F039 · mineure · `server.js:16`
+### F038 · mineure · `server.js:16`
 
-- **Règle** : OTHER · **Référence** : OWASP Cheat Sheet Session Management / OWASP Cheat Sheet Nodejs Security
-- **Problème** : La configuration express-session de server.js:15-16 (`resave: true`, `saveUninitialized: true` sur le MemoryStore par défaut) crée et réécrit une session pour chaque requête anonyme, fichiers statiques compris. Un script en boucle fait croître la mémoire sans limite, et un identifiant de session est posé avant toute connexion.
-- **Extrait** : `saveUninitialized: true,`
-- **Autres emplacements** : `server.js:15`
-- **Correction** : Passer à `resave: false` et `saveUninitialized: false`, utiliser un store persistant avec expiration (par exemple connect-sqlite3) et déclarer express.static avant le middleware de session.
+- **Règle** : SEC-13 · **Référence** : OWASP Cheat Sheet Session Management
+- **Problème** : `saveUninitialized: true` avec le MemoryStore par défaut et sans `maxAge` crée en mémoire, pour chaque requête anonyme, une session qui n'expire jamais. C'est du gaspillage, et la mémoire du processus peut être épuisée par un script.
+- **Extrait** : `saveUninitialized: true`
+- **Correction** : Remplacer `saveUninitialized: true` (sans store) par `saveUninitialized: false, store: new SQLiteStore(), cookie: { maxAge: 2*60*60*1000 }`.
 
-### F040 · mineure · `views/partials/entete.ejs:8`
+### F039 · mineure · `views/partials/entete.ejs:7`
 
-- **Règle** : SEC-18 · **Référence** : OWASP Cheat Sheet Content Security Policy
-- **Problème** : Les ressources tierces de views/partials/entete.ejs (leaflet.css et leaflet.js sur unpkg, all.css de Font Awesome sur cdnjs, l.7 à 10) sont chargées sans attributs `integrity` ni `crossorigin`.
-- **Extrait** : `cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.css`
+- **Règle** : SEC-18 · **Référence** : OWASP A08:2025 (Software or Data Integrity Failures)
+- **Problème** : Les ressources tierces de l'en-tête commun (leaflet.css l.7, font-awesome l.8, leaflet.js l.10) sont chargées depuis unpkg et cdnjs sans attribut `integrity`.
+- **Extrait** : `<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">`
 - **Autres emplacements** : `views/partials/entete.ejs:10`
-- **Correction** : Ajouter `integrity="sha384-…"` et `crossorigin="anonymous"` sur chaque balise link et script tierce, ou auto-héberger ces fichiers.
+- **Correction** : Remplacer `<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js">` par `<script src="…/leaflet.js" integrity="sha384-…" crossorigin="anonymous">` (même chose pour les deux `<link>`), ou héberger ces fichiers localement. Méthode de référence : Third Party JavaScript Management CS : héberger le script localement ou figer la version et ajouter SRI : `<script src="https://cdn…/lib@3.7.1/lib.min.js">` → `<script src="https://cdn…/lib@3.7.1/lib.min.js" integrity="sha384-…" crossorigin="anonymous">` (hash SHA-384 du fichier exact, en base64). Vérifier : chaque script externe porte `integrity` et `crossorigin`, et un hash altéré bloque le chargement.
 
-### F041 · mineure · `views/trajet.ejs:14`
+### F040 · mineure · `views/trajet.ejs:14`
 
-- **Règle** : LEARNED-112 · **Référence** : OWASP Cheat Sheet Content Security Policy (refactoring inline code)
-- **Problème** : Le gestionnaire en ligne `onclick` impose `unsafe-inline` et empêche de déployer une Content-Security-Policy efficace sur cette page qui contient une XSS stockée, et il injecte `trajet.id` dans un contexte JavaScript où l'échappement HTML de `<%=` ne protège que si la valeur est un entier.
+- **Règle** : LEARNED-112 · **Référence** : OWASP Cheat Sheet Content Security Policy (pas de script ni de gestionnaire en ligne, pas de `unsafe-inline`)
+- **Problème** : Le gestionnaire en ligne `onclick` qui appelle `reserver()` impose `'unsafe-inline'` dans `script-src` : aucune Content-Security-Policy efficace ne peut être déployée sur cette page, qui contient pourtant le sink XSS de la ligne 22.
 - **Extrait** : `onclick="reserver(<%= trajet.id %>); return false;"`
-- **Correction** : Supprimer l'attribut `onclick` et attacher l'écouteur dans `public/js/carte.js` (ou un script externe) en lisant l'identifiant depuis `data-trajet` déjà présent sur `#places`.
+- **Correction** : `<a href="#" class="bouton" onclick="reserver(<%= trajet.id %>); return false;">Réserver</a>` → `<button type="button" class="bouton" id="btn-reserver">Réserver</button>`, puis dans `public/js/carte.js` : `document.getElementById("btn-reserver").addEventListener("click", () => reserver(document.getElementById("places").dataset.trajet))`. Vérifier : avec l'en-tête `Content-Security-Policy: script-src 'self'`, le bouton réserve toujours et la console n'affiche aucune violation CSP.
 
-### F042 · mineure · `views/trajet.ejs:16`
+### F041 · mineure · `views/trajet.ejs:16`
 
-- **Règle** : LEARNED-47 · **Référence** : OWASP A02:2025 Security Misconfiguration / OWASP Cheat Sheet Content Security Policy (frame-src)
-- **Problème** : L'iframe OpenStreetMap est chargée automatiquement à l'affichage du trajet, sans clic ni consentement et sans attributs `sandbox` / `referrerpolicy` : l'adresse IP et l'URL du trajet consulté par chaque visiteur sont transmises à un tiers.
+- **Règle** : LEARNED-47 · **Référence** : OWASP A02:2025 Security Misconfiguration
+- **Problème** : L'iframe tierce openstreetmap.org est chargée automatiquement à l'affichage du trajet, sans clic ni consentement, et sans `sandbox` ni `referrerpolicy` : l'adresse IP du visiteur et l'URL du trajet consulté (Referer) sont transmises au tiers.
 - **Extrait** : `<iframe src="https://www.openstreetmap.org/export/embed.html?bbox=-1.66,48.10,-1.62,48.13" width="100%" height="300"></iframe>`
-- **Correction** : Charger la carte seulement après un clic (image ou bouton de substitution) et ajouter `sandbox="allow-scripts allow-same-origin"` et `referrerpolicy="no-referrer"` à l'iframe.
+- **Correction** : `<iframe src="https://www.openstreetmap.org/export/embed.html?bbox=…" width="100%" height="300">` → `<iframe data-src="https://www.openstreetmap.org/export/embed.html?bbox=…" title="Carte du trajet" sandbox="allow-scripts allow-same-origin" referrerpolicy="no-referrer" width="100%" height="300">` avec un bouton « Afficher la carte » qui copie `data-src` dans `src` au clic. Vérifier : l'onglet Réseau ne montre aucune requête vers openstreetmap.org avant le clic, et aucune n'envoie d'en-tête `Referer` après.
 
-<details><summary>2 pistes du pré-scan regex écartées après lecture du code</summary>
+<details><summary>1 pistes du pré-scan regex écartées après lecture du code</summary>
 
-- `views/partials/entete.ejs:7` (stylesheet-cdn-no-sri) : Même cause racine que l'absence de SRI déjà signalée par le scanner ligne 10 (ressource Leaflet du même CDN unpkg) ; SEC-18 vise les scripts, et une feuille de style à version figée présente un risque moindre, à corriger en même temps que la ligne 10.
-- `views/partials/entete.ejs:8` (stylesheet-cdn-no-sri) : Feuille de style Font Awesome à version figée sur cdnjs : SEC-18 vise les scripts, et l'absence de SRI relève de la même cause racine que le constat déjà émis ligne 10 ; pas de constat distinct.
+- `views/partials/entete.ejs:8` (stylesheet-cdn-no-sri) : Même cause racine que la ligne 7 (feuilles de style CDN sans SRI) : regroupé dans le constat de la ligne 7, pas de doublon.
 
 </details>
 
 ## Green IT
 
-### F043 · majeure · `public/css/style.css:22`
+### F042 · majeure · `public/img/avatars/membre-1.png`
 
-- **Règle** : LEARNED-44 · **Référence** : RGESN 4.1 / CNUMR : ne charger que les ressources nécessaires
-- **Problème** : Le gabarit commun entete.ejs charge Leaflet (JS bloquant et CSS depuis unpkg) sur toutes les pages pour un conteneur `.carte-fond` masqué par `display: none` (public/css/style.css:22). La bibliothèque est téléchargée et initialisée sans rien afficher.
-- **Extrait** : `display: none;`
-- **Autres emplacements** : `views/partials/entete.ejs:10`
-- **Correction** : Retirer Leaflet et le conteneur #carte-fond du partiel commun. Ne charger la carte (avec `defer`) que sur la page qui l'affiche réellement, ou la supprimer si l'iframe OSM suffit.
+- **Règle** : GREEN-01 · **Référence** : RGESN 5.2, RGESN 6.4, CNUMR BP 080, CNUMR BP 034
+- **Problème** : Les avatars `membre-1.png` (1,1 Mo), `membre-2.png` (1,3 Mo) et `membre-3.png` (0,9 Mo) sont des PNG très lourds pour une image affichée en petite taille dans la liste.
+- **Autres emplacements** : `public/img/avatars/membre-2.png`, `public/img/avatars/membre-3.png`
+- **Correction** : Remplacer `membre-N.png` (≈1 Mo) par `membre-N.webp` redimensionné à 96×96 (moins de 10 Ko). Méthode de référence : Redimensionner à la taille d'affichage réelle (x2 max pour Retina), recompresser (qualité ~75), servir `<picture><source srcset="hero.avif" type="image/avif"><img src="hero.webp" width="1200" height="600" alt="…"></picture>`. WebP ~30 % plus léger que JPEG, AVIF jusqu'à 50 %. Mesurer : poids transféré (onglet Réseau), EcoIndex.
 
-### F044 · majeure · `public/css/style.css:39`
+### F043 · majeure · `public/img/campus.png`
 
-- **Règle** : LEARNED-49 · **Référence** : RGESN 3.2 / CNUMR : adapter la taille des images à leur affichage
-- **Problème** : Les avatars public/img/avatars/membre-*.png pèsent de 0,9 à 1,3 Mo chacun alors qu'ils sont affichés à 48 px (public/css/style.css:39).
-- **Extrait** : `width: 48px;`
-- **Autres emplacements** : `public/img/avatars/membre-1.png`, `public/img/avatars/membre-2.png`, `public/img/avatars/membre-3.png`
-- **Correction** : Redimensionner les avatars en 96×96 px (pour la double densité) et les convertir en WebP ou AVIF, ce qui les ramène à quelques Ko. Ajouter width et height dans la balise img.
-
-### F045 · majeure · `public/img/campus.png`
-
-- **Règle** : GREEN-01
-- **Problème** : L'image d'accroche public/img/campus.png pèse 3,4 Mo en PNG et est affichée à chaque visite de la page d'accueil (views/index.ejs:4), sans dimensions ni srcset.
+- **Règle** : GREEN-01 · **Référence** : RGESN 5.2, RGESN 6.4, CNUMR BP 080, CNUMR BP 034
+- **Problème** : L'image d'accroche `campus.png` est une photo de 3,4 Mo servie en PNG, sans width/height ni variante WebP/AVIF, sur chaque affichage de l'accueil.
 - **Autres emplacements** : `views/index.ejs:4`
-- **Correction** : Convertir la photo en WebP ou AVIF à la largeur maximale d'affichage, fournir un srcset de plusieurs tailles et ajouter width et height (cible : moins de 200 Ko).
+- **Correction** : Remplacer `<img src="/public/img/campus.png" alt="…">` par `<img src="/public/img/campus.webp" width="1200" height="600" alt="…">` (photo recompressée à moins de 200 Ko). Méthode de référence : Redimensionner à la taille d'affichage réelle (x2 max pour Retina), recompresser (qualité ~75), servir `<picture><source srcset="hero.avif" type="image/avif"><img src="hero.webp" width="1200" height="600" alt="…"></picture>`. WebP ~30 % plus léger que JPEG, AVIF jusqu'à 50 %. Mesurer : poids transféré (onglet Réseau), EcoIndex.
 
-### F046 · majeure · `public/js/carte.js:7`
+### F044 · majeure · `public/js/carte.js:3`
 
-- **Règle** : LEARNED-70 · **Référence** : WCAG 2.2 — 2.2.2 Pause, Stop, Hide (A) ; RGAA 4.1 critère 13.8
-- **Problème** : public/js/carte.js:7 lance un setInterval qui interroge /api/places toutes les 2 s en permanence, même onglet masqué. La boucle réécrit aussi les pastilles de places sans moyen de mettre en pause, ce qui enfreint WCAG 2.2.2.
+- **Règle** : LEARNED-47 · **Référence** : OWASP A02:2025 (Security Misconfiguration)
+- **Problème** : Le conteneur `#carte-fond` est déclaré dans entete.ejs mais masqué par `display:none`. Leaflet (JS et CSS) est chargé dans l'en-tête commun et `carte.js` dans le pied commun, puis la carte est initialisée sans condition. Résultat : la bibliothèque et les tuiles OSM sont téléchargées sur toutes les pages pour une carte jamais affichée, ce qui envoie aussi l'IP des visiteurs au tiers et double l'iframe OSM de la page trajet.
+- **Extrait** : `L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19 }).addTo(carte);`
+- **Autres emplacements** : `public/css/style.css:22`, `public/js/carte.js:2`, `views/partials/entete.ejs:10`, `views/partials/pied.ejs:4`, `views/partials/entete.ejs:20`, `views/trajet.ejs:16`
+- **Correction** : Supprimer `<div id="carte-fond">` de entete.ejs, retirer les `<link>`/`<script>` Leaflet de entete.ejs et `<script src="/public/js/carte.js">` de pied.ejs, et supprimer `L.map("carte-fond")…tileLayer(...)` de carte.js. Ne garder que le script des places, chargé uniquement dans trajet.ejs.
+
+### F045 · majeure · `public/js/carte.js:7`
+
+- **Règle** : LEARNED-128 · **Référence** : WCAG 2.2 — 2.2.2 Pause, arrêt, masquage ; RGAA 13.8
+- **Problème** : Dans carte.js:7, un `setInterval` interroge `/api/places/` toutes les 2 s, sans fin, même quand l'onglet est masqué. Il réécrit les pastilles en continu, sans aucun moyen de mettre en pause (WCAG 2.2.2).
 - **Extrait** : `setInterval(function () {`
-- **Correction** : Supprimer le polling, ou le porter à 60 s au minimum. Il doit s'arrêter sur `document.hidden` (événement visibilitychange) et être accompagné d'un bouton « Suspendre les mises à jour ». Une mise à jour à la demande (bouton « Actualiser ») suffit aussi.
+- **Correction** : Remplacer `setInterval(maj, 2000)` par un rafraîchissement à 30 s au moins, suspendu quand `document.hidden` est vrai, avec un bouton « Mettre en pause l'actualisation » (ou une mise à jour à la demande).
 
-### F047 · majeure · `routes/trajets.js:26`
+### F046 · majeure · `routes/trajets.js:26`
 
-- **Règle** : LEARNED-42 · **Référence** : OWASP A06:2025 Insecure Design / OWASP Cheat Sheet REST Security (rate limiting)
-- **Problème** : La route publique GET / (routes/trajets.js:26) appelle séquentiellement l'API de géocodage à clé pour chaque trajet, à chaque requête et sans cache, alors que `position` n'est jamais lu par views/index.ejs. Ces appels sont un N+1 réseau inutile, et un seul visiteur peut épuiser le quota ou la facture de la clé.
+- **Règle** : LEARNED-42 · **Référence** : OWASP A06:2025 Insecure Design / OWASP Cheat Sheet REST Security (limitation de débit)
+- **Problème** : Sur `GET /`, `await coordonnees(trajet.depart)` appelle séquentiellement l'API de géocodage à clé pour chaque trajet à chaque affichage (N+1 réseau). Le champ `position` n'est jamais lu par la vue, et un visiteur anonyme peut épuiser le quota en rechargeant la page.
 - **Extrait** : `trajet.position = await coordonnees(trajet.depart);`
-- **Correction** : Supprimer l'appel à coordonnees() de la route. Si les coordonnées deviennent utiles un jour, les calculer une seule fois à la création du trajet et les stocker en base.
+- **Correction** : Supprimer `trajet.position = await coordonnees(trajet.depart);` et la fonction `coordonnees` inutilisée. Si la position devient nécessaire un jour, la calculer une seule fois à la création du trajet et la stocker en base.
 
-### F048 · majeure · `views/partials/entete.ejs:8`
+### F047 · majeure · `views/partials/entete.ejs:8`
 
-- **Règle** : GREEN-05
-- **Problème** : La feuille complète all.css de Font Awesome (toutes les familles de polices d'icônes) est chargée sur chaque page alors que le gabarit n'utilise que deux icônes (fa-car et fa-user).
+- **Règle** : GREEN-09 · **Référence** : RGESN 4.4
+- **Problème** : La feuille complète Font Awesome `all.css` est chargée depuis un CDN tiers (cdnjs) sur chaque page pour seulement deux icônes (`fa-car`, `fa-user`), avec ses polices d'icônes associées.
 - **Extrait** : `<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.css">`
-- **Correction** : Remplacer les deux <i class="fa-solid ..."> par deux SVG inline (ou un sprite local) et supprimer le <link> vers all.css.
+- **Correction** : `<link ... font-awesome/6.5.1/css/all.css>` → remplacer les deux `<i class="fa-solid ...">` par deux SVG inline optimisés (SVGO) et supprimer le `<link>` ; vérifier dans l'onglet Réseau la disparition du domaine cdnjs et des polices.
 
-### F049 · mineure · `db.js:8`
+### F048 · mineure · `db.js:8`
 
-- **Règle** : LEARNED-38 · **Référence** : RGESN 6.2 / CNUMR : optimiser les requêtes et les accès à la base de données
-- **Problème** : Aucun CREATE INDEX n'existe pour les colonnes conducteur_id et date (trajets), trajet_id et passager_id (reservations) ni trajet_id (commentaires), donc chaque jointure ou filtre/tri sur ces colonnes parcourt toute la table.
-- **Extrait** : `CREATE TABLE IF NOT EXISTS trajets (id INTEGER PRIMARY KEY, conducteur_id INTEGER, depart TEXT,`
-- **Correction** : Ajouter dans db.serialize des CREATE INDEX IF NOT EXISTS sur trajets(conducteur_id), trajets(date), reservations(trajet_id), reservations(passager_id) et commentaires(trajet_id).
+- **Règle** : LEARNED-38 · **Référence** : CNUMR BP 075
+- **Problème** : Le schéma ne crée aucun CREATE INDEX : les clés étrangères trajets.conducteur_id, reservations.trajet_id, reservations.passager_id, commentaires.trajet_id et le filtre temporel trajets.date obligent SQLite à parcourir toute la table à chaque requête, ce qui coûte du CPU et du temps de réponse.
+- **Extrait** : `conducteur_id INTEGER`
+- **Correction** : Ajouter dans `db.serialize` après les CREATE TABLE : `db.run("CREATE INDEX IF NOT EXISTS idx_trajets_conducteur ON trajets(conducteur_id)")`, de même `idx_trajets_date ON trajets(date)`, `idx_reservations_trajet ON reservations(trajet_id)`, `idx_reservations_passager ON reservations(passager_id)` et `idx_commentaires_trajet ON commentaires(trajet_id)` ; vérifier avec `EXPLAIN QUERY PLAN SELECT * FROM commentaires WHERE trajet_id = ?` qui doit afficher `SEARCH ... USING INDEX`.
 
-### F050 · mineure · `public/js/carte.js:18`
+### F049 · mineure · `routes/trajets.js:3`
 
-- **Règle** : GREEN-11 · **Référence** : 115 bonnes pratiques CNUMR
-- **Problème** : Après la réservation, la page est entièrement rechargée (HTML, Leaflet, Font Awesome, images de plusieurs Mo si le cache est expiré, iframe de carte). Le rechargement a lieu même en cas d'échec : la route /api/reserver n'existe pas, donc la réponse est un 404. Mettre à jour les pastilles de places à partir de la réponse suffirait.
-- **Extrait** : `fetch("/api/reserver/" + id, { method: "POST" }).then(function () { location.reload(); });`
-- **Correction** : Renvoyer le nouveau nombre de places en JSON, puis mettre à jour le DOM sans recharger la page. Vérifier `r.ok` et ne rien faire en cas d'erreur.
-
-### F051 · mineure · `routes/compte.js:12`
-
-- **Règle** : GREEN-13 · **Référence** : RGESN 4.1 / CNUMR : limiter les données transférées et stockées au strict nécessaire
-- **Problème** : Le handler /connexion fait un SELECT * sur membres et stocke la ligne entière dans req.session.membre, alors que seules quelques colonnes (id, prenom) sont utiles, ce qui alourdit la lecture et la session à chaque connexion.
-- **Extrait** : `db.get("SELECT * FROM membres WHERE email = ? AND mot_de_passe = ?"`
-- **Correction** : Sélectionner uniquement les colonnes nécessaires (par ex. `SELECT id, prenom FROM membres WHERE ...`) et ne stocker que celles-ci dans req.session.membre.
-
-### F052 · mineure · `routes/trajets.js:3`
-
-- **Règle** : GREEN-05 · **Référence** : RGESN 4.x / CNUMR : limiter le nombre de dépendances
-- **Problème** : La bibliothèque moment, lourde, n'est utilisée qu'une seule fois (moment(trajet.date).format) dans la boucle de la route GET /.
+- **Règle** : GREEN-05 · **Référence** : CNUMR BP 040
+- **Problème** : `moment` (lourde) n'est utilisée que pour un seul formatage de date à la ligne 27, côté serveur.
 - **Extrait** : `const moment = require("moment");`
-- **Correction** : Remplacer par Intl.DateTimeFormat natif (toLocaleString('fr-FR', ...)) et retirer la dépendance moment.
+- **Correction** : `moment(trajet.date).format("dddd D MMMM [à] HH[h]mm")` → `new Intl.DateTimeFormat("fr-FR", { dateStyle: "full", timeStyle: "short" }).format(new Date(trajet.date))` puis `npm uninstall moment` ; vérifier la taille de `node_modules`.
 
-### F053 · mineure · `routes/trajets.js:17`
+### F050 · mineure · `routes/trajets.js:18`
 
-- **Règle** : LEARNED-86 · **Référence** : RGESN
-- **Problème** : La requête de la page d'accueil rapatrie `m.email` et toutes les colonnes de trajets (`t.*`, dont conducteur_id), alors que le template n'affiche ni l'email ni conducteur_id. Ces données sont lues puis gardées en mémoire pour rien à chaque recherche.
-- **Extrait** : `SELECT t.*, m.prenom, m.telephone, m.email, m.avatar FROM trajets t`
-- **Correction** : Lister seulement les colonnes affichées (t.id, t.depart, t.arrivee, t.date, t.prix, m.prenom, m.avatar).
+- **Règle** : LEARNED-60 · **Référence** : CNUMR BP 075
+- **Problème** : Le LIKE à joker initial construit à partir de `req.query.ville` empêche l'usage d'un index et force un parcours complet de `trajets` à chaque recherche, sans LIMIT.
+- **Extrait** : `"WHERE t.depart LIKE '%" + ville + "%' ORDER BY t.date";`
+- **Correction** : `LIKE '%" + ville + "%'` → `LIKE ? ` avec `[ville + "%"]` (recherche par préfixe, paramétrée) et `LIMIT 20` ; vérifier avec `EXPLAIN QUERY PLAN`.
 
-### F054 · mineure · `routes/trajets.js:18`
+### F051 · mineure · `routes/trajets.js:19`
 
-- **Règle** : LEARNED-60 · **Référence** : CNUMR : optimiser les requêtes de base de données
-- **Problème** : Le motif LIKE commence par un joker construit à partir de la saisie ville, ce qui force un parcours complet de la table trajets à chaque recherche.
-- **Extrait** : `"WHERE t.depart LIKE '%" + ville + "%' ORDER BY t.date"`
-- **Correction** : Utiliser un LIKE par préfixe (ville + '%') avec paramètre lié sur une colonne indexée, ainsi qu'un LIMIT.
-
-### F055 · mineure · `routes/trajets.js:19`
-
-- **Règle** : GREEN-15 · **Référence** : CNUMR : paginer les listes / RGESN 6.x (limiter les données transférées)
-- **Problème** : La route GET / renvoie tous les trajets correspondants sans LIMIT ni pagination, et chacun déclenche ensuite un appel de géocodage et un rendu, donc le coût croît avec les données.
+- **Règle** : GREEN-15 · **Référence** : RGESN 4.2 / CNUMR BP 4035
+- **Problème** : La route GET / renvoie et rend tous les trajets correspondants sans LIMIT ni pagination, et déclenche un géocodage pour chacun : le coût grossit avec la table.
 - **Extrait** : `db.all(sql, async function (err, lignes) {`
-- **Correction** : Ajouter LIMIT/OFFSET à la requête sql avec des paramètres page et taille bornés, et paginer la vue index.
+- **Correction** : `ORDER BY t.date` → `ORDER BY t.date LIMIT 20 OFFSET ?` avec `page` en paramètre (plafonné) et liens de pagination dans la vue ; vérifier la taille de la réponse HTML dans l'onglet Réseau.
 
-### F056 · mineure · `routes/trajets.js:38`
+### F052 · mineure · `routes/trajets.js:23`
 
-- **Règle** : GREEN-15 · **Référence** : 115 bonnes pratiques CNUMR
-- **Problème** : La page détail d'un trajet (celle qui fait aussi le polling toutes les 2 s) rapatrie et affiche tous les commentaires du trajet, sans LIMIT ni pagination. La requête fait un SELECT * alors que le template ne lit que auteur et texte, et elle n'a pas d'index sur trajet_id. Le poids de la page et le coût de la requête augmentent avec chaque commentaire publié.
+- **Règle** : LEARNED-45 · **Référence** : CNUMR BP 076
+- **Problème** : Le filtre est appliqué en JS sur le résultat complet de la requête au lieu d'un WHERE en base, ce qui charge toutes les lignes en mémoire.
+- **Extrait** : `liste = lignes.filter(function (trajet) { return eval(req.query.filtre); });`
+- **Correction** : Remplacer le filtre libre par des paramètres validés ajoutés au `WHERE` (ex. `AND t.places >= ?`) et supprimer le `.filter` ; vérifier le nombre de lignes lues.
+
+### F053 · mineure · `routes/trajets.js:38`
+
+- **Règle** : GREEN-21 · **Référence** : CNUMR BP 075
+- **Problème** : `SELECT *` sur commentaires alors que la vue n'utilise que `auteur` et `texte`. Sans LIMIT ni index sur trajet_id, toute la table est parcourue et tous les commentaires sont rendus.
 - **Extrait** : `db.all("SELECT * FROM commentaires WHERE trajet_id = ?"`
-- **Correction** : SELECT auteur, texte FROM commentaires WHERE trajet_id = ? ORDER BY id DESC LIMIT 20, avec un lien « plus de commentaires » et CREATE INDEX sur commentaires(trajet_id).
+- **Correction** : `SELECT * FROM commentaires WHERE trajet_id = ?` → `SELECT auteur, texte FROM commentaires WHERE trajet_id = ? ORDER BY id DESC LIMIT 20` + `CREATE INDEX idx_comm_trajet ON commentaires(trajet_id)`. Vérification : `EXPLAIN QUERY PLAN` indique `USING INDEX`.
 
-### F057 · mineure · `server.js:12`
+### F054 · mineure · `server.js:12`
 
-- **Règle** : GREEN-16
-- **Problème** : Le middleware statique est servi sans compression (aucun middleware `compression`) et sans `maxAge` explicite, donc CSS/JS/SVG sont transférés non compressés et sans Cache-Control long.
+- **Règle** : GREEN-16 · **Référence** : RGESN 6.2
+- **Problème** : Le serveur Express n'active aucune compression (gzip/brotli) et sert statiquement tout le dossier du projet sans `maxAge`, d'où des transferts CSS/JS plus lourds et une absence de cache long.
 - **Extrait** : `app.use(express.static(__dirname));`
-- **Correction** : Ajouter le middleware `compression()` avant `express.static` et servir uniquement `public/` avec l'option `maxAge`.
+- **Correction** : `app.use(express.static(__dirname));` → `app.use(compression()); app.use(express.static(__dirname + '/public', { maxAge: '7d' }));` (après `npm i compression`) ; vérifier avec `curl -sI -H 'Accept-Encoding: br, gzip' http://localhost:8080/css/style.css`.
 
-### F058 · mineure · `views/index.ejs:25`
+### F055 · mineure · `server.js:15`
 
-- **Règle** : GREEN-03 · **Référence** : RGESN 4.1 / CNUMR : chargement différé des images hors écran
-- **Problème** : Chaque avatar de la boucle `trajets.forEach` est un PNG chargé immédiatement, sans loading="lazy" ni width/height, alors que la liste se trouve sous la ligne de flottaison.
+- **Règle** : LEARNED-91 · **Référence** : CNUMR BP 092
+- **Problème** : La configuration de session `resave: true` réécrit la session à chaque requête, ce qui génère des écritures inutiles.
+- **Extrait** : `resave: true,`
+- **Correction** : `resave: true, saveUninitialized: true` → `resave: false, saveUninitialized: false` ; vérifier qu'aucun cookie de session n'est émis pour un visiteur anonyme (onglet Réseau, en-tête Set-Cookie).
+
+### F056 · mineure · `views/index.ejs:25`
+
+- **Règle** : GREEN-03 · **Référence** : RGESN 6.4 / CNUMR BP 037
+- **Problème** : Chaque avatar de la boucle `trajets.forEach` est un PNG chargé immédiatement, sans width/height, loading="lazy" ni srcset, alors qu'il est affiché en petite taille : tous les avatars de la liste sont téléchargés dès l'ouverture de la page, même ceux hors écran.
 - **Extrait** : `<img src="/public/img/avatars/<%= t.avatar %>" class="avatar">`
-- **Correction** : Ajouter loading="lazy" width="48" height="48" (taille d'affichage réelle) et servir des avatars miniatures en WebP.
+- **Correction** : `<img src="/public/img/avatars/<%= t.avatar %>" class="avatar">` → `<img src="/public/img/avatars/<%= t.avatar %>" class="avatar" width="64" height="64" loading="lazy" decoding="async" alt="">` avec des avatars redimensionnés (~128 px) en WebP ; vérifier les requêtes initiales dans l'onglet Réseau.
 
-### F059 · mineure · `views/trajet.ejs:16`
+### F057 · mineure · `views/partials/entete.ejs:7`
 
-- **Règle** : LEARNED-50 · **Référence** : RGESN 4.1 / CNUMR : chargement différé des contenus hors écran
-- **Problème** : L'iframe OpenStreetMap, placée sous le bloc des places et le bouton Réserver, charge immédiatement la page de carte et ses tuiles tierces sans attribut loading="lazy".
+- **Règle** : GREEN-09 · **Référence** : CNUMR BP 019
+- **Problème** : Les ressources sont servies depuis deux CDN tiers (unpkg.com et cdnjs.cloudflare.com), ce qui ajoute des résolutions DNS et connexions TLS à chaque page.
+- **Extrait** : `<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">`
+- **Correction** : `https://unpkg.com/leaflet@1.9.4/dist/leaflet.css` → copier la ressource dans `public/` et la servir en local (`/public/css/leaflet.css`), seulement sur la page carte ; vérifier le nombre de domaines tiers dans l'onglet Réseau.
+
+### F058 · mineure · `views/trajet.ejs:16`
+
+- **Règle** : GREEN-03 · **Référence** : RGESN 6.4
+- **Problème** : L'iframe OpenStreetMap, placée sous la ligne de flottaison (après les places et le bouton Réserver), est chargée immédiatement avec ses tuiles et son JS tiers, même si l'utilisateur ne défile jamais jusqu'à elle.
 - **Extrait** : `<iframe src="https://www.openstreetmap.org/export/embed.html?bbox=-1.66,48.10,-1.62,48.13" width="100%" height="300"></iframe>`
-- **Correction** : Ajouter loading="lazy" à l'iframe (ou ne la charger qu'au clic sur un bouton « Voir la carte ») pour différer le téléchargement de la carte tant qu'elle n'est pas visible.
+- **Correction** : `<iframe src="https://www.openstreetmap.org/export/embed.html?bbox=…" width="100%" height="300">` → `<iframe src="…" width="100%" height="300" loading="lazy" title="Carte du trajet"></iframe>` (ou un simple lien vers la carte, ou chargement au clic). Vérifier dans l'onglet Réseau qu'aucune requête openstreetmap.org n'part avant le défilement jusqu'à la carte.
 
-<details><summary>8 pistes du pré-scan regex écartées après lecture du code</summary>
+<details><summary>6 pistes du pré-scan regex écartées après lecture du code</summary>
 
-- `package.json:10` (GREEN-05) : axios est une dépendance serveur légère. Le package.json ne permet pas de compter ses usages réels, donc rien de concret à signaler.
-- `package.json:15` (GREEN-05) : moment est côté serveur (dépendance serveur, mineure au mieux). Son usage réel (require dans server.js, routes ou vues) n'est pas visible dans ce fichier, et signaler sans compter les imports serait une supposition.
-- `routes/compte.js:12` (select-star) : Gardé comme constat mineur GREEN-13 : la ligne entière est mise en session, ce qui dépasse le besoin réel.
-- `routes/trajets.js:38` (select-star) : SELECT * sur la table commentaires, qui a peu de colonnes (id, trajet_id, auteur, texte) et est filtrée par trajet_id : impact négligeable.
-- `routes/trajets.js:3` (full-lib-import) : Repris dans le constat GREEN-05 sur moment (usage unique), pas de doublon.
-- `views/index.ejs:4` (img-no-lazy) : L'image d'accroche est en haut de page, au-dessus de la ligne de flottaison : le lazy-loading ne s'applique pas (le format est signalé à part).
-- `views/trajet.ejs:4` (img-no-lazy) : L'avatar du conducteur est en haut de page, au-dessus de la ligne de flottaison, donc pas de lazy-loading à exiger ; le poids des PNG est déjà couvert par le scanner.
-- `views/partials/entete.ejs:14` (img-no-lazy) : Logo SVG de 276 octets, situé dans l'en-tête au-dessus de la ligne de flottaison, avec width et height déjà renseignés : le lazy-loading n'apporterait rien.
+- `package.json:10` (GREEN-05) : axios 0.27.2 est une dépendance côté serveur. Le fichier package.json seul ne montre aucun import ni usage réel. Le remplacer par fetch ou le retirer (GREEN-06) ne peut se décider qu'en lisant les routes, ce que l'audit de ce fichier ne permet pas. Je ne fais donc aucune supposition.
+- `package.json:15` (GREEN-05) : moment 2.29.3 est une dépendance côté serveur, pas une bibliothèque envoyée au navigateur. Son usage réel (import, nombre d'appels) n'est pas visible dans package.json. Le constat relève d'une vérification croisée avec les fichiers JS et EJS (depcheck), pas de ce fichier.
+- `routes/trajets.js:38` (select-star) : SELECT * sur commentaires filtré par trajet_id : la vue trajet lit a priori la plupart des colonnes (auteur, texte), gain non démontré dans ce fichier.
+- `views/index.ejs:4` (img-no-lazy) : Image d'accroche en haut de page (LCP) : le lazy-loading y serait contre-productif ; seul le format et l'absence de dimensions sont signalés.
+- `views/trajet.ejs:4` (GREEN-03) : L'avatar est en haut de page (au-dessus de la ligne de flottaison, probablement le LCP) : le lazy-loading serait contre-productif. Son poids n'est pas à signaler, un scanner s'en charge.
+- `views/partials/entete.ejs:14` (img-no-lazy) : Logo SVG de 276 octets dans l'en-tête, au-dessus de la ligne de flottaison, avec width/height déjà présents : lazy-loading inutile.
 
 </details>
 
 ## Méthode
 
 - Inventaire : 20 fichiers. Scanners déterministes : poids des assets, secrets (y compris dans les bundles et l'historique git), HTML, contrastes WCAG calculés, lockfile, Dockerfile, avis de sécurité `npm audit`.
-- Modèles : auditeur `sonnet` (accessibilité, green IT, cohérence), sécurité `claude-mythos-5-2` (Mythos 5.2, auditeur et relecteur), relecteurs accessibilité et green IT et consolidation `opus`.
+- Modèles : auditeur `sonnet` (accessibilité, green IT, cohérence), sécurité `claude-mythos-5-2` (auditeur et relecteur), relecteurs accessibilité et green IT et consolidation `opus`.
 - 29 appels LLM : un fichier × un axe par appel, plus un contrôle de cohérence entre fichiers (chaque URL appelée par le front doit exister côté serveur).
-- Pré-scan regex : 23 pistes soumises aux appels LLM, qui les confirment ou les écartent (14 écartées, listées sous chaque axe).
+- Pré-scan regex : 23 pistes soumises aux appels LLM, qui les confirment ou les écartent (11 écartées, listées sous chaque axe).
 - 0 constats LLM rejetés car l'extrait cité n'existait pas dans le fichier.
-- Consolidation : 14 regroupements par cause racine, 1 sévérités recalibrées sur le barème, 0 constats écartés car exclus par le barème.
-- Coût LLM : 6.42 $, durée : 283 s.
+- Consolidation : 17 regroupements par cause racine, 1 sévérités recalibrées sur le barème, 0 constats écartés car exclus par le barème.
+- Coût LLM : 8.45 $, durée : 255 s.
 - Secrets masqués (4 premiers caractères + `***`).
-- Boucle d'auto-amélioration : un relecteur par axe explore le dépôt seul (lecture seule) et repasse tant que son axe apporte de l'information nouvelle. 3 round(s), arrêt : plus aucune information nouvelle sur aucun axe. Total : 11 faux positifs retirés, 0 constats changés d'axe, 12 oublis ajoutés (extrait vérifié dans le code). Détail : `improvement-log.md`.
+- Boucle d'auto-amélioration : un relecteur par axe explore le dépôt seul (lecture seule) et repasse tant que son axe apporte de l'information nouvelle. 2 round(s), arrêt : plus aucune information nouvelle sur aucun axe. Total : 9 faux positifs retirés, 0 constats changés d'axe, 10 oublis ajoutés (extrait vérifié dans le code). Détail : `improvement-log.md`.
 
-<details><summary>11 constats retirés par la relecture</summary>
+<details><summary>9 constats retirés par la relecture</summary>
 
-- `views/partials/entete.ejs:20` (LEARNED-03) Le conteneur vide #carte-fond est rempli par Leaflet (public/js/carte.js) sans nom accessible (aria-label ou title) ni alternative textuelle à côté (adresse, lien). — **raison** : #carte-fond porte la classe .carte-fond, qui est en display:none (style.css:21-24). Le conteneur Leaflet n'est donc jamais rendu, ni visuellement ni dans l'arbre d'accessibilité : aucun impact a11y.
-- `views/index.ejs:29` (A11Y-11) Le lien « Voir » est répété pour chaque trajet ; le contexte du <li> aide mais le nom accessible reste peu explicite hors contexte. — **raison** : Chaque lien « Voir » est dans le même <li> que son <h3> « départ → arrivée » (index.ejs:27-29). Le contexte du lien suffit donc à WCAG 2.4.4 (A). Il n'y a pas de critère A/AA en échec.
-- `views/index.ejs:1` (A11Y-04) La langue du site n'est pas déclarée (profil) : l'en-tête inclus doit porter <html lang="fr"> ; à vérifier/corriger dans partials/entete.ejs. — **raison** : Doublon de `views/partials/entete.ejs:2` : index.ejs:1 ne fait qu'inclure le partiel. L'absence de lang se trouve dans partials/entete.ejs:2, déjà signalée par `views/partials/entete.ejs:2`.
-- `views/index.ejs:12` (SEC-04) Le champ `filtre` du formulaire GET `/` transmet au serveur un fragment de clause SQL brut (`trajet.prix <= 3`, et `trajet.places >= 2` ligne 13), qu'un visiteur anonyme peut remplacer par n'importe quelle expression SQL dans l'URL ; un tel fragment ne peut pas être passé en paramètre lié, donc la route (non visible ici, à confirmer dans `routes/trajets.js`) est conduite à le concaténer dans la requête. — **raison** : Classe de faille erronée : `filtre` n'est jamais concaténé dans du SQL. routes/trajets.js:23 le passe à `eval()` comme expression JavaScript (`trajet.prix <= 3` est du JS appliqué à chaque ligne). La vraie faille est déjà `routes/trajets.js:23` (SEC-07) ; ce constat est un doublon mal qualifié.
-- `db.js:10` (LEARNED-23) La table `reservations` n'a aucune contrainte d'unicité sur (`trajet_id`, `passager_id`) ni clé étrangère, donc la base n'empêche pas un même passager de réserver plusieurs fois le même trajet et d'en épuiser les `places`. — **raison** : Aucun chemin atteignable : aucune route serveur n'insère dans `reservations`. `/api/reserver/:id`, appelée par public/js/carte.js:18, n'existe ni dans routes/trajets.js ni dans routes/compte.js. L'épuisement des places par un compte est donc impossible dans ce dépôt.
-- `views/index.ejs:28` (OTHER) La page d'accueil publique affiche le prénom et le numéro de téléphone (`t.telephone`) de chaque conducteur à tout visiteur non connecté (le formulaire de connexion est sur la même page), ce qui permet de collecter en masse les numéros des membres. — **raison** : Doublon de `routes/trajets.js:17` : même cause racine (la route publique `GET /` sélectionne `m.telephone` et `m.email`), signalée une seconde fois côté vue.
-- `package.json:9` (SEC-14) Aucune bibliothèque de hachage de mot de passe (`bcrypt`, `argon2`) n'est déclarée alors que le projet gère des comptes (`routes/compte.js`) : les mots de passe sont donc stockés en clair ou hachés avec le module natif `crypto`, à vérifier dans ce fichier de routes. — **raison** : Constat spéculatif déduit du manifeste (« en clair ou crypto, à vérifier ») ; le fait réel est déjà `routes/compte.js:8` (SHA-1 sans sel dans routes/compte.js:8).
-- `package.json:14` (OTHER) Le manifeste déclare `express-session` mais aucun paquet de durcissement (`helmet`, `express-rate-limit`, protection CSRF) : les routes à session de `routes/compte.js` et `routes/trajets.js` ne peuvent donc avoir ni en-têtes de sécurité, ni limitation de débit, ni jeton CSRF fournis par une bibliothèque. — **raison** : L'absence de paquets dans le manifeste n'est pas une faille en soi ; les impacts réels sont déjà couverts par `server.js:8` (en-têtes), `routes/compte.js:11` (limitation de débit) et `routes/compte.js:27`/`server.js:17` (CSRF).
-- `package.json:7` (LEARNED-32) Le script `start` lance `node server.js` sans fixer `NODE_ENV=production`, donc le gestionnaire d'erreur par défaut d'Express 4 renvoie la stack trace au client dès qu'une route appelle `next(err)` (à confirmer dans `server.js` et `.env`, non lus ici). — **raison** : Doublon de `server.js:28` (même absence de NODE_ENV=production et de middleware d'erreur), formulé « à confirmer » depuis package.json.
-- `db.js:7` (LEARNED-76) La table `membres` stocke `jeton_reinit` dans une simple colonne TEXT sans colonne d'expiration associée, donc un jeton de réinitialisation enregistré reste valable indéfiniment et le schéma ne prévoit rien pour le borner dans le temps. — **raison** : Doublon de `routes/compte.js:22` : même cause racine (jeton de réinitialisation sans expiration), et aucune route ne vérifie ce jeton, donc « reste valable indéfiniment » n'a pas d'impact propre.
-- `public/js/carte.js:2` (LEARNED-30) La carte Leaflet est initialisée sans vérifier que le conteneur #carte-fond existe, alors que le bloc #places juste dessous est conditionné : sur toute page qui inclut ce script sans ce conteneur, la bibliothèque et les tuiles OpenStreetMap sont chargées pour rien (et L.map lève une erreur qui interrompt le reste du script). — **raison** : Le scénario décrit ne se produit jamais. carte.js n'est inclus que par partials/pied.ejs, et toutes les vues incluent aussi partials/entete.ejs, qui contient toujours <div id="carte-fond"> (ligne 20). Le conteneur existe donc sur toutes les pages : L.map ne lève pas d'erreur, et vérifier l'existence du conteneur ne changerait rien. Le vrai gaspillage vient de la carte chargée alors qu'elle est masquée par display:none. Il est déjà signalé par `public/css/style.css:22` (majeure) et `views/partials/entete.ejs:10` : `public/js/carte.js:2` fait doublon, avec une justification fausse.
+- `views/index.ejs:1` (A11Y-04) La langue du site n'est pas déclarée (profil : `lang` non déclaré) sur la page rendue via le partiel d'en-tête : les lecteurs d'écran peuvent prononcer le français avec une mauvaise voix. — **raison** : Doublon de `views/partials/entete.ejs:2` : index.ejs:1 ne fait qu'inclure le partiel. Le `<html>` sans `lang` se trouve dans partials/entete.ejs:2, déjà signalé, et la correction se fait à un seul endroit.
+- `views/index.ejs:27` (A11Y-06) Les titres de trajets sont en `<h3>` directement sous le `<h1>` sans `<h2>` de section « Trajets », la hiérarchie est incohérente. — **raison** : Les `<h3>` des trajets sont placés après le `<h1>` et avant le `<h2>` « Se connecter ». Ce n'est qu'un saut de niveau, pas une sous-section rangée sous la mauvaise section. Selon le glossaire RGAA, un saut h1 → h3 n'invalide pas le critère 9.1.
+- `views/index.ejs:29` (A11Y-11) Les liens « Voir » répétés pour chaque trajet sont identiques hors contexte ; le titre du `<li>` aide mais le lien reste peu explicite dans la liste des liens. — **raison** : Chaque lien « Voir » se trouve dans le même `<li>` que le `<h3>` « départ → arrivée ». Ce contexte suffit pour WCAG 2.4.4 et le test RGAA 6.1.1, donc aucun critère A/AA n'est en échec.
+- `views/partials/entete.ejs:20` (LEARNED-03) Le conteneur vide `#carte-fond` est rempli par Leaflet (public/js/carte.js) sans nom accessible ni alternative textuelle : la carte interactive est annoncée sans intitulé et son contenu n'est pas disponible en texte. — **raison** : `.carte-fond` porte `display: none` (style.css:21-22). Le conteneur Leaflet n'est ni affiché ni exposé aux technologies d'assistance, donc il n'a pas d'impact a11y.
+- `db.js:10` (LEARNED-23) La table `reservations` n'a aucune contrainte d'unicité sur (`trajet_id`, `passager_id`) : la base n'empêche pas un même passager de réserver plusieurs fois le même trajet et d'épuiser à lui seul les places disponibles. — **raison** : Aucune route de réservation n'existe côté serveur : `routes/trajets.js` et `routes/compte.js` ne contiennent aucun `INSERT INTO reservations`, et `/api/reserver/:id` appelé par `public/js/carte.js` n'est défini nulle part (404). L'épuisement des places par un seul compte n'est donc pas atteignable ; constat spéculatif tiré du seul schéma.
+- `public/js/carte.js:18` (SEC-24) `reserver(id)` envoie le POST de réservation sans aucun jeton CSRF (ni en-tête ni corps), donc le serveur ne peut pas en vérifier un : si la route s'appuie sur le cookie express-session, une page tierce peut faire réserver une place à un utilisateur connecté. Classé mineure ici car le contrôle côté serveur (jeton, `Origin`, `SameSite`) se trouve dans `routes/trajets.js` et `server.js`, à confirmer. — **raison** : La route `POST /api/reserver/:id` n'existe pas dans le serveur (seules `/`, `/trajet/:id`, `/trajet/:id/commentaire`, `/api/places/:id` et les trois routes `/compte` sont montées) : la requête renvoie 404 et aucune action ne peut être forcée par CSRF. Le CSRF réel, sur `/compte/:id/profil`, est déjà couvert par `routes/compte.js:27`.
+- `db.js:7` (LEARNED-76) La table `membres` stocke le jeton de réinitialisation dans `jeton_reinit` sans aucune colonne d'expiration : un jeton émis reste valable indéfiniment, et quiconque le récupère plus tard (fuite de la base `covoit.db`, e-mail compromis) peut prendre le contrôle du compte. — **raison** : Doublon de `routes/compte.js:22` (même cause racine : jeton de réinitialisation sans expiration, signalé à la ligne où il est généré). L'impact annoncé est aussi faux : aucune route ne consomme `jeton_reinit`, donc récupérer ce jeton ne permet pas de prendre le contrôle d'un compte.
+- `views/index.ejs:12` (LEARNED-131) Le champ `filtre` envoie au serveur un fragment d'expression (`trajet.prix <= 3`, et `trajet.places >= 2` ligne 13) : expression fournie par le client, sink à confirmer dans la route `/`, car le visiteur peut remplacer cette valeur par n'importe quelle expression dans l'URL. — **raison** : Doublon de `routes/trajets.js:23` : le sink est confirmé (`eval(req.query.filtre)` dans `routes/trajets.js:23`) et déjà classé critique. Ce constat « sink à confirmer » depuis la vue n'apporte aucune faille distincte.
+- `views/index.ejs:28` (SEC-28) La page d'accueil affiche le prénom et le numéro de téléphone (`t.telephone`) de chaque conducteur dans la liste `trajets` sans aucune condition de session : le formulaire de connexion est sur la même page, donc tout visiteur anonyme ou robot peut aspirer les numéros de tous les membres. — **raison** : Doublon de `routes/trajets.js:17` : même cause racine (la route publique `GET /` sélectionne `m.telephone` et la vue l'affiche sans session). Une seule fuite, à signaler une fois sur la route, la vue étant citée dans la description.
 
 </details>
