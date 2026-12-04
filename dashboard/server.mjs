@@ -1,7 +1,7 @@
 // Serveur local du dashboard : liste les projets git du poste et lance l'agent d'audit du dépôt (agent/audit.py).
 // Écoute uniquement sur 127.0.0.1 : il expose des chemins locaux et lance des commandes.
 import { createServer } from 'node:http';
-import { readdir, readFile, stat } from 'node:fs/promises';
+import { readdir, readFile, stat, mkdir, rm } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { spawn, execFile } from 'node:child_process';
 import { homedir } from 'node:os';
@@ -20,6 +20,10 @@ const reportPath = (name) => join(reportsDir, name, 'report.md');
 const DEMO_REPORT = join(repoRoot, 'reports', 'audit-00-echauffement', 'report.md');
 // Dépôts du hackathon clonés dans targets/ (ignoré par git) : affichés en tête du dashboard.
 const HACKATHON_DIR = join(repoRoot, 'targets');
+// Dépôts GitHub ajoutés depuis la page (bouton « Ajouter un dépôt ») : clonés ici, ignorés par git.
+const ADDED_DIR = join(here, 'depots');
+// URL acceptée : https://github.com/<propriétaire>/<dépôt>[.git][/], rien d'autre (pas de ssh, pas d'autre hôte).
+const GITHUB_URL = /^https:\/\/github\.com\/([A-Za-z0-9](?:[A-Za-z0-9-]{0,38}))\/([A-Za-z0-9._-]{1,100}?)(?:\.git)?\/?$/;
 // Rapport le plus récent : celui lancé depuis le dashboard, sinon celui de l'équipe dans reports/.
 const teamReport = (name) => join(repoRoot, 'reports', name, 'report.md');
 const latestReport = (name) => (existsSync(reportPath(name)) ? reportPath(name) : teamReport(name));
@@ -94,16 +98,19 @@ const cleanEnv = () => Object.fromEntries(Object.entries(process.env)
 
 let projects = [];
 let scanning = null;
+let cloning = false;
 async function scan() {
   const found = [];
   const hackathon = [];
-  await Promise.all([findRepos(HACKATHON_DIR, 1, hackathon), ...ROOTS.map((r) => findRepos(r, 0, found))]);
+  const added = [];
+  await Promise.all([findRepos(HACKATHON_DIR, 1, hackathon), findRepos(ADDED_DIR, 1, added), ...ROOTS.map((r) => findRepos(r, 0, found))]);
   const describeAll = (paths, extra) => Promise.all(paths.map(async (p) => ({ ...(await describe(p)), abs: p, ...extra })));
   const mine = await describeAll(found, { hackathon: false });
   mine.sort((a, b) => (b.lastCommit ?? '').localeCompare(a.lastCommit ?? ''));
   // Ordre du sujet : audit-00 (boulangerie) … audit-finale.
   const ours = (await describeAll(hackathon, { hackathon: true })).sort((a, b) => a.name.localeCompare(b.name));
-  projects = [...ours, ...mine].map((p, id) => ({ id, ...p }));
+  const fromGithub = (await describeAll(added, { hackathon: false, added: true })).sort((a, b) => a.name.localeCompare(b.name));
+  projects = [...ours, ...fromGithub, ...mine].map((p, id) => ({ id, ...p }));
   return projects;
 }
 
@@ -180,6 +187,51 @@ createServer(async (req, res) => {
   }
 
   // Tableau de bord : note et scores du dernier rapport de chaque projet qui en a un (lecture seule, sans LLM).
+  // Ajout d'un dépôt GitHub public : clone dans dashboard/depots/, puis nouveau scan. Seule une URL https github.com
+  // est acceptée ; git est lancé sans shell, sans invite d'identifiants (un dépôt privé échoue au lieu de bloquer).
+  if (p === '/api/clone' && req.method === 'POST') {
+    if (cloning) return send(res, 409, { error: 'Un clonage est déjà en cours' });
+    let body = '';
+    for await (const chunk of req) { body += chunk; if (body.length > 2000) return send(res, 413, { error: 'Requête trop longue' }); }
+    let raw = '';
+    try { raw = String(JSON.parse(body).url ?? '').trim(); } catch { return send(res, 400, { error: 'Requête invalide' }); }
+    const m = raw.match(GITHUB_URL);
+    if (!m || m[2] === '.' || m[2] === '..') return send(res, 400, { error: 'URL attendue : https://github.com/propriétaire/dépôt' });
+    const [, owner, repo] = m;
+    const url = `https://github.com/${owner}/${repo}.git`;
+    // Même nom de dossier que le dépôt (les rapports sont rangés par nom) ; propriétaire en préfixe si le nom est pris.
+    const taken = (dir) => existsSync(dir) || projects.some((x) => x.name === basename(dir) && x.abs !== dir);
+    let dest = join(ADDED_DIR, repo);
+    const sameOrigin = async (dir) => {
+      try { return (await run('git', ['-C', dir, 'remote', 'get-url', 'origin'], { timeout: 3000 })).stdout.trim().replace(/\.git$/, '') === url.replace(/\.git$/, ''); }
+      catch { return false; }
+    };
+    if (existsSync(dest) && !(await sameOrigin(dest))) dest = join(ADDED_DIR, `${owner}-${repo}`);
+    let existed = existsSync(dest) && (await sameOrigin(dest));
+    if (!existed && taken(dest)) dest = join(ADDED_DIR, `${owner}-${repo}`);
+    existed = existsSync(dest) && (await sameOrigin(dest));
+    if (!existed) {
+      cloning = true;
+      try {
+        await mkdir(ADDED_DIR, { recursive: true });
+        // Historique complet : le pré-scan cherche aussi les secrets dans l'historique git.
+        await run('git', ['clone', '--quiet', '--no-tags', '--', url, dest], {
+          timeout: 180000, maxBuffer: 1 << 20,
+          env: { ...cleanEnv(), GIT_TERMINAL_PROMPT: '0', GIT_ASKPASS: 'true', GCM_INTERACTIVE: 'never' } });
+      } catch (e) {
+        await rm(dest, { recursive: true, force: true }).catch(() => {});
+        const msg = /not found|could not read Username|Authentication|403|401/i.test(String(e.stderr ?? e.message))
+          ? 'Dépôt introuvable ou privé : seuls les dépôts publics peuvent être ajoutés.'
+          : e.killed ? 'Clonage trop long (plus de 3 minutes), abandonné.' : 'Clonage impossible.';
+        return send(res, 502, { error: msg });
+      } finally { cloning = false; }
+    }
+    scanning = scan();
+    const list = await scanning;
+    const proj = list.find((x) => x.abs === dest);
+    return send(res, 200, { id: proj?.id ?? null, name: basename(dest), existed });
+  }
+
   if (p === '/api/overview') {
     if (!scanning) scanning = scan();
     const list = await scanning;
