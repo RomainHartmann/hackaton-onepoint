@@ -4,24 +4,24 @@ Boucle jusqu'à épuisement : 2 round(s), arrêt : plus aucune information nouve
 
 | Round | Axes relus | Oublis ajoutés | Faux positifs retirés | Changements d'axe | Règles apprises | Notes des relecteurs |
 |---|---|---|---|---|---|---|
-| 1 | Accessibilité, Sécurité, Green IT | 4 | 2 | 0 | 2 | Accessibilité 5/10, Sécurité 9/10, Green IT 6/10 |
-| 2 | Accessibilité, Green IT | 0 | 0 | 0 | 0 | Accessibilité 9/10, Green IT 8/10 |
+| 1 | Accessibilité, Sécurité, Green IT | 5 | 0 | 0 | 2 | Accessibilité 4/10, Sécurité 9/10, Green IT 8/10 |
+| 2 | Accessibilité, Green IT | 0 | 0 | 0 | 0 | Accessibilité 8/10, Green IT 8/10 |
 
 ## Round 1
 
 **Règles apprises :**
-- LEARNED-126 [green] (mineure) Avant de signaler une liste non paginée côté client, lire le handler serveur correspondant : si la requête porte déjà un LIMIT ou une taille de page constante, ne pas signaler l'absence de paramètre limit/page dans le fetch.
-- LEARNED-127 [green] (mineure) Ne signaler l'absence de loading="lazy" (GREEN-03) que pour une image matricielle de plus de 50 Ko environ. Une petite image vectorielle (SVG de quelques Ko) hors écran n'a pas d'impact mesurable.
+- LEARNED-135 [a11y] (mineure) Dans une feuille CSS, une liste de navigation en display:flex sans flex-wrap, et qu'aucune media query ne passe en colonne ou en wrap, doit être vérifiée : si la somme des libellés et des gaps dépasse 320px, signaler un défilement horizontal (WCAG 1.4.10), même sans media query étroite.
+- LEARNED-136 [a11y] (mineure) Dans un script, si une même zone de texte reçoit à la fois un message de résultat d'action et une mise à jour périodique (setInterval), signaler que le message est écrasé et sorti de son contexte (WCAG 4.1.3 / 3.3.1).
 
 **Faux positifs retirés :**
-- `public/js/app.js:21` : La route GET / pagine déjà côté serveur : LIMIT ? OFFSET ? avec PAR_PAGE = 20 (src/routes/creneaux.js:7 et 14-15). Le client reçoit au plus 20 créneaux, donc le volume transféré et le poids du DOM ne croissent pas avec les données.
-- `public/index.html:68` : public/img/plan.svg est un SVG d'une seule ligne, d'environ 500 octets, avec width et height déjà renseignés. Ajouter loading="lazy" n'aurait pas d'impact mesurable. L'absence d'alt relève de l'accessibilité, pas du Green IT.
+- (aucun)
 
 **Oublis ajoutés (extrait vérifié) :**
-- `public/js/app.js:52` [a11y] Le clic sur un bouton « Réserver » appelle reserver(), qui relance chargerCreneaux(). Cette fonction vide la liste (liste.innerHTML = "") puis la reconstruit, ce qui supprime le bouton focalisé. Aucun focus() ne replace le focus ensuite. L'utilisateur clavier ou lecteur d'écran se retrouve en haut du document et perd sa position à chaque réservation (WCAG 2.4.3 Parcours du focus).
-- `public/js/app.js:58` [a11y] Toutes les minutes, chargerAffluence() réécrit le texte visible #texte-affluence et la jauge. Cette mise à jour automatique démarre seule, dure indéfiniment et s'affiche en parallèle du reste de la page. Aucun contrôle ne permet de la mettre en pause ou de l'arrêter. Comme la zone est en aria-live, l'annonce se répète chaque minute. Elle écrase aussi le message de réservation qui y a été écrit (WCAG 2.2.2 Pause, Stop, Hide).
-- `public/js/app.js:50` [a11y] Le résultat de la réservation (« Créneau réservé. » ou « Ce créneau n'est plus disponible. ») est écrit dans le paragraphe d'affluence d'une autre section, pas près du contrôle déclencheur. Le message est donc hors contexte visuellement. Il remplace l'information d'affluence et sera écrasé par le prochain rafraîchissement automatique. L'utilisateur qui réserve depuis la liste ne voit pas le retour de son action (WCAG 4.1.3 / 3.3.1).
-- `src/routes/creneaux.js:13` [green] La colonne fin est sélectionnée et envoyée en JSON pour chaque créneau, mais public/js/app.js, le seul client de cette API, ne lit que c.id, c.debut, c.bassin et c.places_restantes. Cette donnée est lue en base et transférée sans être utilisée.
+- `public/js/app.js:23` [a11y] Le bouton « Réserver » est créé dans #liste-creneaux. Son gestionnaire `reserver()` rappelle `chargerCreneaux()`, qui vide la liste (`innerHTML = ""`) puis la reconstruit. Le bouton qui avait le focus est détruit et aucun `focus()` ne replace le focus : il retombe sur `<body>` et l'utilisateur au clavier ou au lecteur d'écran doit repartir du haut de la page. Le tri via le `<select>` reconstruit la liste de la même façon. Critère en échec : WCAG 2.4.3 (Parcours du focus), RGAA 12.8.
+- `public/js/app.js:58` [a11y] Toutes les 60 s, `chargerAffluence` réécrit le texte de #texte-affluence (zone en aria-live) et la jauge `<progress>`, sans fin et sans aucun contrôle pour mettre en pause ou arrêter la mise à jour. Le lecteur d'écran annonce donc l'affluence chaque minute, même pendant une réservation. Critère en échec : WCAG 2.2.2 (Mettre en pause, arrêter, masquer), RGAA 13.8.
+- `public/js/app.js:50` [a11y] Le résultat de la réservation (« Créneau réservé. » ou « Ce créneau n'est plus disponible. ») est écrit dans le paragraphe d'affluence d'une autre section, loin du bouton déclencheur. En plus, `chargerAffluence` écrase ce texte à la mise à jour suivante. Le message d'erreur n'est pas présenté comme une alerte et perd son contexte. Critères en échec : WCAG 4.1.3 (Messages d'état) et 3.3.1, RGAA 7.5.
+- `public/css/style.css:62` [a11y] La liste de navigation de l'en-tête reste en `display:flex` sur une seule ligne, sans `flex-wrap` et sans aucune media query. Ses quatre libellés (« Horaires », « Affluence », « Réserver un créneau », « Accès ») plus les trois gaps de 1rem dépassent largement 288 px (320 px moins le padding). À 320 px de large, ou au zoom 400 %, la navigation déborde et oblige à défiler horizontalement. Critère en échec : WCAG 1.4.10 (Redistribution), RGAA 10.11.
+- `src/routes/creneaux.js:13` [green] La route GET /api/creneaux sélectionne et sérialise la colonne `fin` pour chaque créneau, mais le seul client (public/js/app.js, chargerCreneaux) ne lit que c.id, c.debut, c.bassin et c.places_restantes. `fin` est lue en base puis envoyée sur le réseau à chaque chargement et à chaque changement de tri pour rien.
 
 ## Round 2
 
