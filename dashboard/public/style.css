@@ -361,3 +361,14 @@ body.is-auditing .live-findings { max-height: none; overflow: visible; }
   .room-panel { left: var(--pad); right: var(--pad); top: auto; width: auto; height: 36vh; }
 }
 .building-floors[hidden] { display: none; }
+
+/* ---------- Ajout d'un dépôt ---------- */
+@media (min-width: 1024px) { .results.add { width: 560px; bottom: auto; } }
+.add-form { display: grid; gap: 10px; padding: 0 16px; }
+.add-form label { font-weight: 700; }
+.add-form input { min-height: 44px; padding: 0 10px; font: 13px var(--mono); letter-spacing: 0; text-transform: none; color: var(--ink);
+  background: var(--bg); border: 1px solid var(--ink); }
+.add-form input:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+.add-form input[aria-invalid="true"] { border-color: var(--axis-security); border-width: 2px; }
+.add-status { text-transform: none; letter-spacing: 0; font-size: 12px; min-height: 1.5em; }
+.add-status.is-error { color: var(--axis-security); font-weight: 700; }

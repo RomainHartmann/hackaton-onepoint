@@ -92,6 +92,7 @@
     <button id="run" class="primary" disabled>Lancer l'audit</button>
     <button id="open" class="ghost" disabled>Voir le rapport</button>
     <button id="overview-open" class="ghost">Tableau de bord</button>
+    <button id="add-open" class="ghost">Ajouter un dépôt</button>
   </nav>
 
   <section id="report" class="report" hidden role="dialog" aria-modal="true" aria-labelledby="report-title">
@@ -145,6 +146,23 @@
         <tbody id="overview-body"></tbody>
       </table>
     </div>
+  </section>
+
+  <!-- Ajout d'un dépôt GitHub public : le serveur le clone dans dashboard/depots/ et il rejoint la liste. -->
+  <section id="add" class="results add" hidden role="dialog" aria-modal="true" aria-labelledby="add-title">
+    <div class="results-head">
+      <h2 class="label" id="add-title"><span class="sq" aria-hidden="true"></span> Ajouter un dépôt GitHub</h2>
+      <button id="add-close" class="ghost" type="button" aria-keyshortcuts="Escape">Fermer <span aria-hidden="true">· Échap</span></button>
+    </div>
+    <form id="add-form" class="add-form" novalidate>
+      <label for="add-url">URL du dépôt public</label>
+      <input id="add-url" name="url" type="url" inputmode="url" autocomplete="url" spellcheck="false" required
+        placeholder="https://github.com/propriétaire/dépôt" aria-describedby="add-help add-status">
+      <p id="add-help" class="help">Le dépôt est cloné sur ce poste (historique compris, pour chercher les secrets),
+        puis ajouté à la liste. Rien n'est envoyé ni modifié sur GitHub.</p>
+      <button id="add-submit" class="primary" type="submit">Cloner et ajouter</button>
+      <p id="add-status" class="add-status" role="status"></p>
+    </form>
   </section>
 
   <p id="error" class="error" role="alert" hidden></p>

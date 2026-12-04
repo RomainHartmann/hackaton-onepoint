@@ -254,7 +254,7 @@ function select(i, { silent = false } = {}) {
   $('year').textContent = p.lastCommit ? new Date(p.lastCommit).getFullYear() : '—';
   $('counter').textContent = `${pad(active + 1)} / ${pad(projects.length)}`;
   $('path').textContent = p.path;
-  $('stack').textContent = [p.hackathon && 'Dépôt du hackathon', ...p.stack].filter(Boolean).join(' · ') || 'Inconnue';
+  $('stack').textContent = [p.hackathon && 'Dépôt du hackathon', p.added && 'Ajouté depuis GitHub', ...p.stack].filter(Boolean).join(' · ') || 'Inconnue';
   $('last').textContent = fmtDate(p.lastCommit);
   $('report-state').textContent = p.hasReport ? 'Disponible' : 'Aucun';
   $('side-title').textContent = `Dossier ${pad(active + 1)}`;
@@ -356,7 +356,7 @@ let progTicker = 0;   // animation du pourcentage, arrêtée dans settle() quell
 async function runAudit() {
   const p = projects[active];
   running = true;
-  ['run', 'prev', 'next', 'open', 'picker', 'overview-open'].forEach((id) => { $(id).disabled = true; });
+  ['run', 'prev', 'next', 'open', 'picker', 'overview-open', 'add-open'].forEach((id) => { $(id).disabled = true; });
   $('run').textContent = 'Audit en cours…';
   $('hint').classList.add('is-off');
   $('log').replaceChildren();
@@ -477,7 +477,7 @@ function settle(ok, reason) {
   document.body.classList.remove('is-auditing');
   $('live').hidden = true;
   $('timer').textContent = '';
-  ['run', 'prev', 'next', 'picker', 'overview-open'].forEach((id) => { $(id).disabled = false; });
+  ['run', 'prev', 'next', 'picker', 'overview-open', 'add-open'].forEach((id) => { $(id).disabled = false; });
   $('run').textContent = "Lancer l'audit";
   $('hint').classList.remove('is-off');
   select(active, { silent: true });
@@ -669,7 +669,7 @@ function renderOverview() {
     const open = document.createElement('button'); open.type = 'button'; open.textContent = r.name;
     open.setAttribute('aria-label', `Ouvrir les résultats de ${r.name}`);
     open.onclick = () => { closeOverview(); const i = projects.findIndex((p) => p.id === r.id); if (i >= 0) { select(i, { silent: true }); showResults(); } };
-    const where = document.createElement('small'); where.textContent = r.hackathon ? 'Dépôt du hackathon' : 'Projet du poste';
+    const where = document.createElement('small'); where.textContent = r.hackathon ? 'Dépôt du hackathon' : r.added ? 'Ajouté depuis GitHub' : 'Projet du poste';
     td('name-cell', [open, where]);
     td('grade-cell', r.grade).dataset.grade = r.grade;
     td('num', `${r.score}`);
@@ -693,6 +693,51 @@ function closeOverview() {
   kick();
 }
 
+// ---------- Ajout d'un dépôt GitHub ----------
+let addOpener = null;
+function openAdd() {
+  addOpener = document.activeElement;
+  $('add-status').textContent = ''; $('add-status').classList.remove('is-error');
+  $('add-url').removeAttribute('aria-invalid');
+  $('add').hidden = false;
+  for (const el of document.body.children) if (el !== $('add') && el.tagName !== 'SCRIPT') el.inert = true;
+  $('add-url').focus();
+}
+function closeAdd() {
+  if ($('add-submit').disabled) return;   // clonage en cours : on attend la réponse
+  $('add').hidden = true;
+  for (const el of document.body.children) el.inert = false;
+  (addOpener instanceof HTMLElement && !addOpener.disabled ? addOpener : $('run')).focus();
+  kick();
+}
+const addError = (msg) => {
+  $('add-status').textContent = msg; $('add-status').classList.add('is-error');
+  $('add-url').setAttribute('aria-invalid', 'true'); $('add-url').focus();
+};
+$('add-form').onsubmit = async (e) => {
+  e.preventDefault();
+  const url = $('add-url').value.trim();
+  if (!/^https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/?$/.test(url)) return addError('Format attendu : https://github.com/propriétaire/dépôt');
+  $('add-url').removeAttribute('aria-invalid'); $('add-status').classList.remove('is-error');
+  $('add-submit').disabled = true; $('add-submit').textContent = 'Clonage en cours…';
+  $('add-status').textContent = 'Clonage du dépôt, cela peut prendre quelques secondes…';
+  let res = null, data = null;
+  try { res = await fetch('/api/clone', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ url }) });
+    data = await res.json(); } catch { /* serveur injoignable ou ancien serveur */ }
+  $('add-submit').disabled = false; $('add-submit').textContent = 'Cloner et ajouter';
+  if (!res?.ok || !data) return addError(data?.error ?? (res?.status === 404 ? 'Serveur pas à jour : relance node dashboard/server.mjs.' : 'Serveur injoignable.'));
+  // Liste rechargée (le serveur vient de la rescanner) puis sélection du dépôt ajouté.
+  try { projects = await (await fetch('/api/projects')).json(); } catch { return addError('Dépôt cloné, mais la liste n\'a pas pu être rechargée.'); }
+  $('picker').replaceChildren(...projects.map((p, i) => new Option(`${pad(i + 1)} · ${p.name}`, String(i))));
+  ['picker', 'run', 'prev', 'next'].forEach((id) => { $(id).disabled = false; });
+  const i = Math.max(0, projects.findIndex((p) => p.id === data.id));
+  $('add-url').value = '';
+  closeAdd();
+  select(i, { silent: true });
+  announce(`${data.name} ${data.existed ? 'était déjà ajouté' : 'ajouté'} : projet ${i + 1} sur ${projects.length}`);
+  $('status').textContent = data.existed ? 'Dépôt déjà présent' : 'Dépôt ajouté';
+};
+
 // ---------- Interactions ----------
 $('prev').onclick = () => select(active - 1);
 $('next').onclick = () => select(active + 1);
@@ -715,6 +760,8 @@ $('motion').onclick = () => {
 syncMotion();
 $('results-close').onclick = closeResults;
 $('overview-open').onclick = openOverview;
+$('add-open').onclick = openAdd;
+$('add-close').onclick = closeAdd;
 $('overview-close').onclick = closeOverview;
 $('results-report').onclick = () => { closeResults(); openReport($('open')); };
 // Revenir au siège onepoint (étages et salles) après l'avoir quitté : la scène se rejoue, puis les résultats reviennent.
@@ -724,7 +771,7 @@ $('picker').onchange = (e) => select(Number(e.target.value), { silent: true });
 
 let wheelLock = 0;
 addEventListener('wheel', (e) => {
-  if (!$('report').hidden || !$('results').hidden || !$('overview').hidden || Math.abs(e.deltaY) < 8 || performance.now() < wheelLock) return;
+  if (!$('report').hidden || !$('results').hidden || !$('overview').hidden || !$('add').hidden || Math.abs(e.deltaY) < 8 || performance.now() < wheelLock) return;
   wheelLock = performance.now() + 380;
   select(active + Math.sign(e.deltaY));
 }, { passive: true });
@@ -741,6 +788,10 @@ addEventListener('keydown', (e) => {
     if (e.key === 'Escape') closeOverview();
     return;
   }
+  if (!$('add').hidden) {
+    if (e.key === 'Escape') closeAdd();
+    return;
+  }
   // Les flèches gardent leur rôle natif dans le select et ne doivent pas changer de projet deux fois.
   if (e.target instanceof HTMLSelectElement || e.altKey || e.ctrlKey || e.metaKey) return;
   if (e.key === 'ArrowDown' || e.key === 'ArrowRight') select(active + 1);
@@ -749,7 +800,7 @@ addEventListener('keydown', (e) => {
 let touchY = null;
 addEventListener('touchstart', (e) => { touchY = e.touches[0].clientY; }, { passive: true });
 addEventListener('touchend', (e) => {
-  if (touchY === null || !$('report').hidden || !$('results').hidden || !$('overview').hidden) return;
+  if (touchY === null || !$('report').hidden || !$('results').hidden || !$('overview').hidden || !$('add').hidden) return;
   const dy = touchY - e.changedTouches[0].clientY;
   if (Math.abs(dy) > 40) select(active + Math.sign(dy));
   touchY = null;
