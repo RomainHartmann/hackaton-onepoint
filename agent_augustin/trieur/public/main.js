@@ -73,7 +73,7 @@ function resize() {
     // 0.9 garde une marge pour le balancement et le suivi de la souris.
     let dist = 1;
     // Grand écran : la boîte englobante contient beaucoup de vide (éventail des feuilles), on peut remplir davantage.
-    const fill = w >= 1440 ? 1.25 : w >= 1024 ? 1.12 : 0.9;
+    const fill = w >= 1440 ? 1.42 : w >= 1024 ? 1.27 : 0.9;
     const v = new THREE.Vector3();
     for (let it = 0; it < 4; it++) {
       camera.position.copy(fit.center).addScaledVector(VIEW_DIR, dist);
