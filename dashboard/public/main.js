@@ -717,6 +717,9 @@ $('results-close').onclick = closeResults;
 $('overview-open').onclick = openOverview;
 $('overview-close').onclick = closeOverview;
 $('results-report').onclick = () => { closeResults(); openReport($('open')); };
+// Revenir au siège onepoint (étages et salles) après l'avoir quitté : la scène se rejoue, puis les résultats reviennent.
+$('results-building').onclick = () => { closeResults(); showResults({ building: true }); };
+$('report-building').onclick = () => { closeReport(); showResults({ building: true }); };
 $('picker').onchange = (e) => select(Number(e.target.value), { silent: true });
 
 let wheelLock = 0;

@@ -195,7 +195,8 @@ body.is-auditing .corner { animation: corner-pulse .9s ease-in-out infinite alte
 .tag.critique { background: var(--axis-security); border-color: var(--axis-security); color: #fff; }
 .tag.majeure { border-color: var(--accent); color: var(--accent); }
 .axis-tag { color: var(--ink-soft); }
-.results-actions { padding: 0 16px; display: flex; }
+.results-actions { padding: 0 16px; display: flex; flex-wrap: wrap; gap: 8px; }
+.report-head-actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
 .results-actions .primary { flex: 1; }
 
 @media (prefers-reduced-motion: reduce) {
