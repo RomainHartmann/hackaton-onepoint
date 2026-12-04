@@ -6,136 +6,146 @@ Généré automatiquement par le workflow d'agents de ce dépôt (`agent/`). Cha
 
 | Axe | Critique | Majeure | Mineure | Total |
 |---|---|---|---|---|
-| Accessibilité | 0 | 11 | 5 | 16 |
-| Sécurité | 14 | 20 | 9 | 43 |
-| Green IT | 0 | 17 | 11 | 28 |
-| **Total** | 14 | 48 | 25 | **87** |
+| Accessibilité | 0 | 10 | 8 | 18 |
+| Sécurité | 10 | 20 | 9 | 39 |
+| Green IT | 0 | 10 | 11 | 21 |
+| **Total** | 10 | 40 | 28 | **78** |
 
 ### À corriger en priorité
 
-- **F017** Sécurité · `.env` : Fichier d'environnement commité dans le dépôt.
-- **F018** Sécurité · `.env:1` : Le fichier `.env` contenant des secrets est présent dans l'arborescence du dépôt (git status le montre comme suivi par le dépôt avec .gitignore seulement modifié, et il fait 155 o), donc risque d'être commité avec SESSION_SECRET et GEOCODAGE_CLE.
-- **F019** Sécurité · `.env:2` : Secret en dur en dur dans le code.
-- **F020** Sécurité · `.env:3` : La clé d'API de production de géocodage (préfixe `gk_live_`) est écrite en clair dans le fichier `.env` du dépôt.
-- **F021** Sécurité · `routes/compte.js:8` : La fonction hacher() stocke et compare les mots de passe avec SHA1 sans sel, trivialement cassable par rainbow tables.
-- **F022** Sécurité · `routes/compte.js:22` : Le jeton de réinitialisation de mot de passe est généré avec Math.random(), prévisible et de faible entropie, ce qui permet la prise de contrôle de comptes.
-- **F023** Sécurité · `routes/compte.js:29` : La route /:id/profil vérifie seulement qu'une session existe et met à jour le membre req.params.id sans contrôler que c'est le membre connecté (IDOR).
-- **F024** Sécurité · `routes/trajets.js:18` : La requête SQL de la route GET "/" concatène directement `ville` (issu de `req.query.ville`) dans le LIKE, ce qui permet une injection SQL.
-- **F025** Sécurité · `routes/trajets.js:23` : `eval` exécute le paramètre `req.query.filtre` fourni par l'utilisateur, ce qui permet l'exécution de code arbitraire sur le serveur.
-- **F026** Sécurité · `server.js:12` : express.static(__dirname) expose toute la racine du projet, y compris .env, server.js, db.js et package.json, téléchargeables directement par URL.
-- **F027** Sécurité · `server.js:14` : Le secret de session retombe sur une valeur en dur et devinable ("covoit-beaulieu-2024") si SESSION_SECRET est absent, ce qui permet de forger des cookies de session.
-- **F028** Sécurité · `views/index.ejs:12` : La valeur du select `filtre` contient un fragment SQL brut (`trajet.prix <= 3`) envoyé par le client, ce qui laisse penser qu'il est concaténé dans la requête côté serveur et permet à un utilisateur de le modifier pour injecter du SQL arbitraire.
-- **F029** Sécurité · `views/index.ejs:13` : La valeur du select `filtre` expose une condition SQL brute (`trajet.places >= 2`) contrôlable par l'utilisateur, exploitable en injection SQL si elle est insérée dans la requête.
-- **F030** Sécurité · `views/trajet.ejs:22` : Le commentaire utilisateur `c.texte` est affiché sans échappement via `<%-`, ce qui permet un XSS stocké exécuté chez tous les visiteurs de la page.
+- **F019** Sécurité · `.env:1` : Le fichier `.env` contenant des secrets (SESSION_SECRET, GEOCODAGE_CLE) est présent dans le dépôt, et le .gitignore de 14 octets ne garantit pas son exclusion.
+- **F020** Sécurité · `.env:2` : Secret en dur en dur dans le code.
+- **F021** Sécurité · `.env:3` : La clé d'API de géocodage de production (préfixe `gk_live_`) est écrite en clair dans GEOCODAGE_CLE et doit être considérée comme compromise.
+- **F022** Sécurité · `db.js:3` : La base SQLite (membres, e-mails, téléphones, hachés SHA1, jetons de réinitialisation) est créée à la racine du dépôt, et cette racine est servie par express.static(__dirname) : GET /covoit.db télécharge toute la base. De plus, le .gitignore ne l'exclut pas.
+- **F023** Sécurité · `routes/compte.js:8` : La fonction hacher() hache les mots de passe en SHA1 sans sel, trivialement cassable par rainbow tables.
+- **F024** Sécurité · `routes/compte.js:30` : La route /:id/profil vérifie seulement qu'une session existe puis modifie le membre désigné par req.params.id, donc n'importe quel utilisateur connecté peut modifier le profil d'un autre (IDOR).
+- **F025** Sécurité · `routes/trajets.js:18` : La variable `ville` issue de `req.query.ville` est concaténée directement dans la requête SQL passée à `db.all`, ce qui permet une injection SQL.
+- **F026** Sécurité · `routes/trajets.js:23` : `eval` exécute le paramètre `req.query.filtre` fourni par l'utilisateur, ce qui permet l'exécution de code arbitraire sur le serveur.
+- **F027** Sécurité · `server.js:12` : express.static(__dirname) expose toute la racine du dépôt (.env, db.js, server.js, .git, routes/) en téléchargement public.
+- **F028** Sécurité · `views/trajet.ejs:22` : Le texte du commentaire (c.texte), saisi librement par les utilisateurs, est affiché non échappé via <%- %>, ce qui permet un XSS stocké.
 
 ## Accessibilité
 
 ### F001 · majeure · `public/css/style.css:45`
 
 - **Règle** : A11Y-12
-- **Problème** : Le texte de `.details` en `#a8a8a8` sur fond blanc a un contraste d'environ 2,4:1, aggravé par `font-size: 0.8rem`.
+- **Problème** : Le texte `.details` (#a8a8a8 sur fond blanc, petite taille 0.8rem) a un contraste d'environ 2.4:1, inférieur à 4.5:1.
 - **Extrait** : `color: #a8a8a8;`
-- **Correction** : Utiliser une couleur plus foncée pour `.details`, par exemple `#595959` ou plus sombre, pour atteindre au moins 4,5:1.
+- **Correction** : Assombrir la couleur de `.details` à #595959 ou plus foncé (contraste ≥ 7:1 sur blanc).
 
 ### F002 · majeure · `public/css/style.css:68`
 
 - **Règle** : A11Y-12
-- **Problème** : Le texte blanc (`color: #fff`) de `.bouton` sur fond `#8bc34a` a un contraste d'environ 2,1:1, très en dessous des 4,5:1 requis.
+- **Problème** : Le `.bouton` affiche du texte blanc (#fff) sur fond #8bc34a, soit un contraste d'environ 2.2:1, inférieur à 4.5:1.
 - **Extrait** : `background: #8bc34a;`
-- **Correction** : Assombrir le fond de `.bouton` (par exemple `#2e7d32`, déjà utilisé pour `.entete`) ou passer le texte en foncé pour dépasser 4,5:1.
+- **Correction** : Utiliser un fond plus foncé pour `.bouton` (ex. #2e7d32, contraste ≈ 5.1:1 avec #fff) ou un texte sombre.
 
 ### F003 · majeure · `public/css/style.css:76`
 
 - **Règle** : A11Y-09
-- **Problème** : Le sélecteur `button:focus, .bouton:focus, a:focus` supprime l'outline sans style de remplacement, donc le focus clavier est invisible sur les liens et boutons.
+- **Problème** : Le sélecteur `button:focus, .bouton:focus, a:focus` supprime l'outline sans définir de style de remplacement, rendant le focus clavier invisible.
 - **Extrait** : `outline: 0;`
-- **Correction** : Supprimer cette règle ou la remplacer par un style visible, par exemple `a:focus-visible, button:focus-visible, .bouton:focus-visible { outline: 3px solid #1a237e; outline-offset: 2px; }`.
+- **Correction** : Retirer `outline: 0` ou ajouter un style `:focus-visible` visible (ex. `outline: 3px solid #1a237e; outline-offset: 2px`) sur ces sélecteurs.
 
 ### F004 · majeure · `views/index.ejs:9`
 
 - **Règle** : A11Y-03
-- **Problème** : Le champ de recherche `ville` n'a ni `<label>` ni `aria-label` : le `placeholder` est son seul libellé et disparaît à la saisie.
+- **Problème** : Le champ de recherche « ville » n'a que son `placeholder` comme libellé, qui disparaît à la saisie et n'est pas un nom accessible fiable.
 - **Extrait** : `<input type="text" name="ville" value="<%= ville %>" placeholder="Ville de départ">`
-- **Correction** : Ajouter `<label for="ville">Ville de départ</label>` et un `id="ville"` sur l'input (ou un `aria-label`).
+- **Correction** : Ajouter `<label for="ville">Ville de départ</label>` avec `id="ville"` sur l'input (ou un `aria-label`).
 
 ### F005 · majeure · `views/index.ejs:10`
 
 - **Règle** : A11Y-02
-- **Problème** : Le `<select name="filtre">` n'a aucun `<label for>` ni `aria-label`, son rôle n'est donc pas annoncé aux lecteurs d'écran.
+- **Problème** : Le `<select name="filtre">` n'a ni `<label for>` ni `aria-label`, donc les lecteurs d'écran ne savent pas à quoi il sert.
 - **Extrait** : `<select name="filtre">`
 - **Correction** : Ajouter `id="filtre"` sur le select et un `<label for="filtre">Filtrer les trajets</label>`.
 
-### F006 · majeure · `views/index.ejs:25`
+### F006 · majeure · `views/index.ejs:19`
+
+- **Règle** : A11Y-13
+- **Problème** : L'échec de connexion n'est signalé que par une barre rouge de 4px sans aucun texte ni role=alert : le message est invisible aux lecteurs d'écran et ne passe que par la couleur.
+- **Extrait** : `<p class="message-erreur"></p>`
+- **Correction** : Écrire un texte explicite (« E-mail ou mot de passe incorrect ») dans un élément role="alert", relié aux champs par aria-describedby.
+
+### F007 · majeure · `views/index.ejs:25`
 
 - **Règle** : A11Y-01
 - **Problème** : Image sans attribut `alt`.
 - **Extrait** : `<img src="/public/img/avatars/<%= t.avatar %>`
 - **Correction** : Ajouter un `alt` descriptif (ou `alt=""` si décorative).
 
-### F007 · majeure · `views/partials/entete.ejs:2`
+### F008 · majeure · `views/partials/entete.ejs:2`
 
 - **Règle** : A11Y-04
 - **Problème** : `<html>` sans attribut `lang`.
 - **Extrait** : `<html>`
 - **Correction** : Ajouter `lang="fr"`.
 
-### F008 · majeure · `views/partials/entete.ejs:16`
+### F009 · majeure · `views/partials/entete.ejs:16`
 
 - **Règle** : A11Y-10
-- **Problème** : Le lien de navigation ne contient qu'une icône Font Awesome (`fa-car`) sans texte accessible, il est annoncé comme un lien vide.
+- **Problème** : Le lien de navigation ne contient qu'une icône Font Awesome sans texte accessible, il est annoncé comme un lien vide.
 - **Extrait** : `<a href="/"><i class="fa-solid fa-car"></i></a>`
-- **Correction** : Ajouter un `aria-label="Accueil"` (ou un texte `<span class="sr-only">`) sur le lien et `aria-hidden="true"` sur l'icône `<i>`.
+- **Correction** : Ajouter aria-label="Trajets" sur le <a> et aria-hidden="true" sur l'<i>, ou un <span class="sr-only">Trajets</span>.
 
-### F009 · majeure · `views/partials/entete.ejs:17`
+### F010 · majeure · `views/partials/entete.ejs:17`
 
 - **Règle** : A11Y-10
-- **Problème** : Le lien vers /compte ne contient qu'une icône (`fa-user`) sans texte accessible, il est annoncé comme un lien vide.
+- **Problème** : Le lien vers le compte ne contient qu'une icône sans texte accessible, il est annoncé comme un lien vide.
 - **Extrait** : `<a href="/compte"><i class="fa-solid fa-user"></i></a>`
-- **Correction** : Ajouter un `aria-label="Mon compte"` sur le lien et `aria-hidden="true"` sur l'icône `<i>`.
+- **Correction** : Ajouter aria-label="Mon compte" sur le <a> et aria-hidden="true" sur l'<i>.
 
-### F010 · majeure · `views/trajet.ejs:4`
-
-- **Règle** : A11Y-01
-- **Problème** : Image sans attribut `alt`.
-- **Extrait** : `<img src="/public/img/avatars/<%= trajet.avatar %>`
-- **Correction** : Ajouter un `alt` descriptif (ou `alt=""` si décorative).
-
-### F011 · majeure · `views/trajet.ejs:14`
-
-- **Règle** : A11Y-07
-- **Problème** : Le lien <a href="#"> sert de bouton d'action via onclick=reserver(...), ce qui est sémantiquement incorrect (rôle lien au lieu de bouton) et ne s'active pas avec la barre d'espace.
-- **Extrait** : `<a href="#" class="bouton" onclick="reserver(<%= trajet.id %>); return false;">Réserver</a>`
-- **Correction** : Remplacer par <button type="button" class="bouton" data-trajet="<%= trajet.id %>">Réserver</button> et attacher reserver() via addEventListener.
-
-### F012 · mineure · `public/css/style.css:58`
+### F011 · mineure · `public/css/style.css:58`
 
 - **Règle** : A11Y-13
-- **Problème** : Les états `.place.libre` (vert `#4caf50`) et `.place.prise` (rouge `#e53935`) ne se distinguent que par la couleur, ce qui exclut les personnes daltoniennes.
+- **Problème** : Les pastilles `.place.libre` (vert) et `.place.prise` (rouge) ne se distinguent que par la couleur de fond, sans texte ni motif, ce qui exclut les daltoniens.
 - **Extrait** : `background: #4caf50;`
-- **Correction** : Ajouter un indicateur non coloré aux `.place` (icône, motif, bordure différente ou texte masqué visuellement « libre » / « prise »).
+- **Correction** : Ajouter une information non chromatique aux `.place` (texte masqué visuellement, icône ou motif différent entre `.libre` et `.prise`).
+
+### F012 · mineure · `public/js/carte.js:12`
+
+- **Règle** : LEARNED-01
+- **Problème** : Le nombre de places est mis à jour par JS toutes les 2 s sans aucune zone aria-live ni texte : le changement n'est jamais annoncé.
+- **Extrait** : `p.className = i < d.places ? "place libre" : "place prise";`
+- **Correction** : Afficher un texte « N places libres sur 4 » dans un élément role="status" mis à jour uniquement quand la valeur change.
 
 ### F013 · mineure · `views/index.ejs:27`
 
 - **Règle** : A11Y-06
-- **Problème** : Les titres de trajets passent directement de `<h1>` à `<h3>` sans niveau `<h2>` intermédiaire.
+- **Problème** : Le titre de chaque trajet est un `<h3>` placé directement après le `<h1>`, ce qui saute le niveau h2.
 - **Extrait** : `<h3><%= t.depart %> → <%= t.arrivee %></h3>`
-- **Correction** : Remplacer le `<h3>` par un `<h2>` (et ajuster le style CSS si nécessaire).
+- **Correction** : Remplacer `<h3>` par `<h2>` pour les titres de trajets, avec un `<h2>` de section cohérent.
 
 ### F014 · mineure · `views/index.ejs:29`
 
 - **Règle** : A11Y-11
-- **Problème** : Le lien « Voir » répété pour chaque trajet n'est pas explicite hors contexte, tous les liens se ressemblent dans la liste des liens.
+- **Problème** : Le lien « Voir » répété pour chaque trajet n'est pas explicite hors contexte.
 - **Extrait** : `<a href="/trajet/<%= t.id %>">Voir</a>`
 - **Correction** : Utiliser un texte explicite comme `Voir le trajet <%= t.depart %> → <%= t.arrivee %>` ou ajouter un `aria-label` équivalent.
 
-### F015 · mineure · `views/trajet.ejs:10`
+### F015 · mineure · `views/partials/entete.ejs:20`
+
+- **Règle** : LEARNED-03
+- **Problème** : Le conteneur vide #carte-fond est rempli par Leaflet (carte.js) sans nom accessible ni alternative textuelle.
+- **Extrait** : `<div id="carte-fond" class="carte-fond"></div>`
+- **Correction** : Ajouter role="region" et aria-label="Carte des trajets" (ou title) sur #carte-fond, et fournir une alternative textuelle à côté (adresse ou liste des trajets).
+
+### F016 · mineure · `views/trajet.ejs:10`
 
 - **Règle** : A11Y-13
-- **Problème** : La disponibilité des places (libre/prise) n'est transmise que par la classe CSS du <span> vide, donc uniquement par la couleur et sans texte alternatif pour les lecteurs d'écran.
+- **Problème** : Les places libres ou prises ne sont distinguées que par les classes CSS `libre`/`prise` sur des `<span>` vides, sans aucun texte, donc l'information passe uniquement par la couleur et reste invisible aux lecteurs d'écran.
 - **Extrait** : `<span class="<%= i < trajet.places ? 'place libre' : 'place prise' %>"></span>`
-- **Correction** : Ajouter un texte masqué visuellement (ex. <span class="sr-only">Place libre</span>) ou un role="img" avec aria-label, et une indication non colorée dans la boucle sur trajet.places.
+- **Correction** : Ajouter un texte alternatif (par exemple `<span class="sr-only">libre</span>` / `prise`) ou afficher « <%= trajet.places %> place(s) libre(s) sur 4 » en texte.
 
-### F016 · mineure · `views/trajet.ejs:16`
+### F017 · mineure · `views/trajet.ejs:14`
+
+- **Règle** : A11Y-07
+- **Problème** : Une action (réservation par POST) est codée comme un lien href="#" : elle est annoncée comme un lien de navigation et n'est pas activable à la touche Espace. En plus, elle appelle /api/reserver/ qui n'existe pas côté serveur.
+- **Extrait** : `<a href="#" class="bouton" onclick="reserver(<%= trajet.id %>); return false;">`
+- **Correction** : Utiliser un <button type="button"> (ou un formulaire POST) et implémenter la route de réservation avec authentification.
+
+### F018 · mineure · `views/trajet.ejs:16`
 
 - **Règle** : A11Y-14
 - **Problème** : `<iframe>` sans `title`.
@@ -145,500 +155,424 @@ Généré automatiquement par le workflow d'agents de ce dépôt (`agent/`). Cha
 
 ## Sécurité
 
-### F017 · critique · `.env`
+### F019 · critique · `.env:1`
 
 - **Règle** : SEC-02
-- **Problème** : Fichier d'environnement commité dans le dépôt.
-- **Correction** : Le retirer de git, l'ajouter au .gitignore, révoquer les secrets qu'il contient.
-
-### F018 · critique · `.env:1`
-
-- **Règle** : SEC-02
-- **Problème** : Le fichier `.env` contenant des secrets est présent dans l'arborescence du dépôt (git status le montre comme suivi par le dépôt avec .gitignore seulement modifié, et il fait 155 o), donc risque d'être commité avec SESSION_SECRET et GEOCODAGE_CLE.
+- **Problème** : Le fichier `.env` contenant des secrets (SESSION_SECRET, GEOCODAGE_CLE) est présent dans le dépôt, et le .gitignore de 14 octets ne garantit pas son exclusion.
 - **Extrait** : `PORT=8080`
-- **Correction** : Retirer `.env` du suivi git (`git rm --cached .env`), l'ajouter à `.gitignore` et fournir un `.env.example` sans valeurs réelles.
+- **Correction** : Retirer `.env` du suivi git (`git rm --cached .env`), l'ajouter au .gitignore et fournir un `.env.example` sans valeurs réelles.
 
-### F019 · critique · `.env:2`
+### F020 · critique · `.env:2`
 
 - **Règle** : SEC-01
 - **Problème** : Secret en dur en dur dans le code.
 - **Extrait** : `SESSION_SECRET=covo***`
 - **Correction** : Révoquer la valeur, la déplacer dans une variable d'environnement / un coffre.
 
-### F020 · critique · `.env:3`
+### F021 · critique · `.env:3`
 
 - **Règle** : SEC-01
-- **Problème** : La clé d'API de production de géocodage (préfixe `gk_live_`) est écrite en clair dans le fichier `.env` du dépôt.
+- **Problème** : La clé d'API de géocodage de production (préfixe `gk_live_`) est écrite en clair dans GEOCODAGE_CLE et doit être considérée comme compromise.
 - **Extrait** : `GEOCODAGE_CLE=gk_live_7Hq2mX9vR4tL8cW1nB6zP3sD0fJ5yK2a`
-- **Correction** : Révoquer et régénérer la clé GEOCODAGE_CLE, puis la fournir via un gestionnaire de secrets ou des variables d'environnement hors dépôt.
+- **Correction** : Révoquer et régénérer la clé GEOCODAGE_CLE, puis l'injecter via les variables d'environnement du serveur ou un gestionnaire de secrets.
 
-### F021 · critique · `routes/compte.js:8`
+### F022 · critique · `db.js:3`
+
+- **Règle** : SEC-09
+- **Problème** : La base SQLite (membres, e-mails, téléphones, hachés SHA1, jetons de réinitialisation) est créée à la racine du dépôt, et cette racine est servie par express.static(__dirname) : GET /covoit.db télécharge toute la base. De plus, le .gitignore ne l'exclut pas.
+- **Extrait** : `new sqlite3.Database("./covoit.db")`
+- **Correction** : Placer la base hors de la racine web (ex. ./data/ ou un chemin défini par une variable d'environnement), servir uniquement ./public et ajouter *.db au .gitignore.
+
+### F023 · critique · `routes/compte.js:8`
 
 - **Règle** : SEC-14
-- **Problème** : La fonction hacher() stocke et compare les mots de passe avec SHA1 sans sel, trivialement cassable par rainbow tables.
+- **Problème** : La fonction hacher() hache les mots de passe en SHA1 sans sel, trivialement cassable par rainbow tables.
 - **Extrait** : `crypto.createHash("sha1").update(mdp).digest("hex")`
-- **Correction** : Remplacer hacher() par bcrypt ou argon2 (hachage salé et lent) avec comparaison via bcrypt.compare dans /connexion.
+- **Correction** : Remplacer hacher() par bcrypt ou argon2 (hachage salé et coûteux) avec comparaison via bcrypt.compare.
 
-### F022 · critique · `routes/compte.js:22`
-
-- **Règle** : OTHER
-- **Problème** : Le jeton de réinitialisation de mot de passe est généré avec Math.random(), prévisible et de faible entropie, ce qui permet la prise de contrôle de comptes.
-- **Extrait** : `Math.random().toString(36).slice(2, 10)`
-- **Correction** : Générer le jeton avec crypto.randomBytes(32).toString('hex'), le stocker haché et lui ajouter une date d'expiration.
-
-### F023 · critique · `routes/compte.js:29`
+### F024 · critique · `routes/compte.js:30`
 
 - **Règle** : SEC-10
-- **Problème** : La route /:id/profil vérifie seulement qu'une session existe et met à jour le membre req.params.id sans contrôler que c'est le membre connecté (IDOR).
-- **Extrait** : `db.run("UPDATE membres SET prenom = ?, telephone = ? WHERE id = ?",`
-- **Correction** : Ignorer req.params.id et utiliser req.session.membre.id dans la clause WHERE, ou refuser si les deux diffèrent.
+- **Problème** : La route /:id/profil vérifie seulement qu'une session existe puis modifie le membre désigné par req.params.id, donc n'importe quel utilisateur connecté peut modifier le profil d'un autre (IDOR).
+- **Extrait** : `[req.body.prenom, req.body.telephone, req.params.id]`
+- **Correction** : Utiliser req.session.membre.id dans la clause WHERE, ou refuser si req.params.id diffère de req.session.membre.id.
 
-### F024 · critique · `routes/trajets.js:18`
+### F025 · critique · `routes/trajets.js:18`
 
 - **Règle** : SEC-04
-- **Problème** : La requête SQL de la route GET "/" concatène directement `ville` (issu de `req.query.ville`) dans le LIKE, ce qui permet une injection SQL.
+- **Problème** : La variable `ville` issue de `req.query.ville` est concaténée directement dans la requête SQL passée à `db.all`, ce qui permet une injection SQL.
 - **Extrait** : `"WHERE t.depart LIKE '%" + ville + "%' ORDER BY t.date";`
 - **Correction** : Utiliser une requête paramétrée : `WHERE t.depart LIKE ?` avec `["%" + ville + "%"]` passé à `db.all`.
 
-### F025 · critique · `routes/trajets.js:23`
+### F026 · critique · `routes/trajets.js:23`
 
 - **Règle** : SEC-07
 - **Problème** : `eval` exécute le paramètre `req.query.filtre` fourni par l'utilisateur, ce qui permet l'exécution de code arbitraire sur le serveur.
 - **Extrait** : `return eval(req.query.filtre);`
-- **Correction** : Supprimer `eval` et remplacer le filtre libre par des critères explicites et validés (par ex. date, places) appliqués en SQL ou en JS.
+- **Correction** : Supprimer `eval` et proposer des filtres prédéfinis (par exemple sur la date ou le nombre de places) validés par une liste blanche.
 
-### F026 · critique · `server.js:12`
+### F027 · critique · `server.js:12`
 
-- **Règle** : OTHER
-- **Problème** : express.static(__dirname) expose toute la racine du projet, y compris .env, server.js, db.js et package.json, téléchargeables directement par URL.
+- **Règle** : SEC-09
+- **Problème** : express.static(__dirname) expose toute la racine du dépôt (.env, db.js, server.js, .git, routes/) en téléchargement public.
 - **Extrait** : `app.use(express.static(__dirname));`
-- **Correction** : Servir uniquement le dossier public avec app.use(express.static(path.join(__dirname, "public"))) .
+- **Correction** : Servir uniquement le dossier public avec express.static(path.join(__dirname, "public")) et retirer .env de la racine web.
 
-### F027 · critique · `server.js:14`
-
-- **Règle** : SEC-01
-- **Problème** : Le secret de session retombe sur une valeur en dur et devinable ("covoit-beaulieu-2024") si SESSION_SECRET est absent, ce qui permet de forger des cookies de session.
-- **Extrait** : `secret: process.env.SESSION_SECRET || "covoit-beaulieu-2024"`
-- **Correction** : Supprimer la valeur par défaut et faire échouer le démarrage si process.env.SESSION_SECRET n'est pas défini (ou est trop court).
-
-### F028 · critique · `views/index.ejs:12`
-
-- **Règle** : SEC-04
-- **Problème** : La valeur du select `filtre` contient un fragment SQL brut (`trajet.prix <= 3`) envoyé par le client, ce qui laisse penser qu'il est concaténé dans la requête côté serveur et permet à un utilisateur de le modifier pour injecter du SQL arbitraire.
-- **Extrait** : `<option value="trajet.prix <= 3">3 € ou moins</option>`
-- **Correction** : Remplacer les fragments SQL par des identifiants neutres (ex. `prix_max_3`, `places_min_2`) et les mapper côté serveur vers des requêtes paramétrées avec une liste blanche.
-
-### F029 · critique · `views/index.ejs:13`
-
-- **Règle** : SEC-04
-- **Problème** : La valeur du select `filtre` expose une condition SQL brute (`trajet.places >= 2`) contrôlable par l'utilisateur, exploitable en injection SQL si elle est insérée dans la requête.
-- **Extrait** : `<option value="trajet.places >= 2">Au moins 2 places</option>`
-- **Correction** : Utiliser une valeur symbolique (ex. `places_min_2`) et construire la clause côté serveur à partir d'une liste blanche avec requête paramétrée.
-
-### F030 · critique · `views/trajet.ejs:22`
+### F028 · critique · `views/trajet.ejs:22`
 
 - **Règle** : SEC-06
-- **Problème** : Le commentaire utilisateur `c.texte` est affiché sans échappement via `<%-`, ce qui permet un XSS stocké exécuté chez tous les visiteurs de la page.
-- **Extrait** : `<%- c.texte %>`
-- **Correction** : Remplacer `<%- c.texte %>` par `<%= c.texte %>` pour échapper le HTML (ou assainir avec une bibliothèque comme DOMPurify côté serveur si du HTML est voulu).
+- **Problème** : Le texte du commentaire (c.texte), saisi librement par les utilisateurs, est affiché non échappé via <%- %>, ce qui permet un XSS stocké.
+- **Extrait** : `<p><%- c.texte %></p>`
+- **Correction** : Remplacer <%- c.texte %> par <%= c.texte %> pour échapper le HTML (ou assainir côté serveur avec une bibliothèque comme DOMPurify).
 
-### F031 · majeure · `.env:2`
+### F029 · majeure · `.env:2`
 
 - **Règle** : SEC-13
-- **Problème** : SESSION_SECRET est une phrase courte et devinable (nom du projet + année), ce qui permet de forger ou deviner les cookies de session signés.
+- **Problème** : SESSION_SECRET est un secret faible, devinable (nom du projet + année), ce qui permet de forger des cookies de session.
 - **Extrait** : `SESSION_SECRET=covo***`
-- **Correction** : Remplacer SESSION_SECRET par une valeur aléatoire d'au moins 32 octets (ex. `openssl rand -hex 32`) non versionnée.
+- **Correction** : Remplacer SESSION_SECRET par une valeur aléatoire d'au moins 32 octets (ex. `openssl rand -hex 32`) et invalider les sessions existantes.
+
+### F030 · majeure · `.gitignore:1`
+
+- **Règle** : LEARNED-15
+- **Problème** : Le .gitignore ne contient que node_modules/ : ni .env (déjà commité), ni *.db (la base générée), ni *.pem/*.key ne sont exclus.
+- **Extrait** : `node_modules/`
+- **Correction** : Ajouter .env*, !.env.example, *.db, *.pem, *.key au .gitignore, retirer .env de l'index et révoquer les secrets.
+
+### F031 · majeure · `package.json:7`
+
+- **Règle** : SEC-12
+- **Problème** : Aucun gestionnaire d'erreurs n'est défini et NODE_ENV n'est jamais mis à production : chaque next(err) (erreur SQL provoquée par l'injection, échec du géocodage) renvoie au client la stack trace complète via le gestionnaire par défaut d'Express.
+- **Extrait** : `"start": "node server.js"`
+- **Correction** : Définir NODE_ENV=production au lancement et ajouter un middleware d'erreur final qui journalise côté serveur et renvoie un message générique.
 
 ### F032 · majeure · `package.json:10`
 
 - **Règle** : SEC-16
-- **Problème** : Axios 0.27.2 est une version obsolète affectée par des CVE connues (fuite du header CSRF/XSRF vers des tiers, SSRF, DoS) corrigées dans les versions 1.x.
+- **Problème** : Axios 0.27.2 est une version ancienne affectée par des CVE (fuite du jeton CSRF/XSRF vers des tiers, SSRF) corrigées dans les versions 1.x récentes.
 - **Extrait** : `"axios": "0.27.2"`
-- **Correction** : Mettre à jour `axios` vers la dernière version 1.x et adapter les appels si nécessaire.
+- **Correction** : Mettre à jour `axios` vers la dernière version 1.x.
 
-### F033 · majeure · `package.json:12`
-
-- **Règle** : SEC-16
-- **Problème** : EJS 3.1.6 est affecté par une vulnérabilité d'injection de code côté serveur (CVE-2022-29078, via les options de rendu) corrigée dans 3.1.7 et suivantes.
-- **Extrait** : `"ejs": "3.1.6"`
-- **Correction** : Mettre à jour `ejs` vers la dernière version 3.1.x.
-
-### F034 · majeure · `package.json:13`
+### F033 · majeure · `package.json:13`
 
 - **Règle** : SEC-16
-- **Problème** : Express 4.17.1 est figé sur une version ancienne affectée par des vulnérabilités connues (body-parser, qs, path-to-regexp, send/serve-static) corrigées dans les 4.x ultérieures.
+- **Problème** : Express 4.17.1 est figé sur une version ancienne affectée par des vulnérabilités connues (dont body-parser/qs, path-to-regexp et open redirect) corrigées dans les 4.x ultérieures.
 - **Extrait** : `"express": "4.17.1"`
-- **Correction** : Mettre à jour `express` vers la dernière version 4.x (ou 5.x) puis lancer `npm audit fix`.
+- **Correction** : Mettre à jour `express` vers la dernière 4.x (ou 5.x) puis lancer `npm audit` pour vérifier les dépendances transitives.
 
-### F035 · majeure · `package.json:14`
-
-- **Règle** : SEC-16
-- **Problème** : express-session 1.17.0 est ancien et embarque des dépendances vulnérables (notamment `on-headers`, manipulation de headers HTTP) corrigées dans les versions suivantes.
-- **Extrait** : `"express-session": "1.17.0"`
-- **Correction** : Mettre à jour `express-session` vers la dernière version 1.x disponible.
-
-### F036 · majeure · `package.json:16`
+### F034 · majeure · `package.json:16`
 
 - **Règle** : SEC-16
-- **Problème** : sqlite3 5.0.2 dépend de paquets de build obsolètes (tar, node-gyp, etc.) avec des vulnérabilités connues corrigées dans les versions 5.1.x.
+- **Problème** : sqlite3 5.0.2 dépend d'anciennes chaînes de build natives (node-gyp, tar, request) qui comportent des vulnérabilités connues.
 - **Extrait** : `"sqlite3": "5.0.2"`
-- **Correction** : Mettre à jour `sqlite3` vers la dernière version 5.1.x ou supérieure.
+- **Correction** : Mettre à jour `sqlite3` vers la dernière version 5.x, qui corrige ces dépendances transitives.
 
-### F037 · majeure · `public/js/carte.js:18`
+### F035 · majeure · `routes/compte.js:11`
 
-- **Règle** : OTHER
-- **Problème** : La fonction reserver() envoie un POST modifiant l'état (réservation) sans jeton CSRF ni en-tête personnalisé, et concatène `id` dans l'URL sans encodeURIComponent, ce qui l'expose à une requête forgée depuis un autre site.
-- **Extrait** : `fetch("/api/reserver/" + id, { method: "POST" })`
-- **Correction** : Ajouter un jeton CSRF (en-tête `X-CSRF-Token` lu depuis une balise meta) dans les options de fetch, avec `credentials: "same-origin"`, et utiliser `encodeURIComponent(id)` dans l'URL.
+- **Règle** : LEARNED-14
+- **Problème** : Les routes /connexion et /mot-de-passe-oublie n'ont aucune limitation de débit, ce qui expose au brute force des mots de passe et au spam de réinitialisations.
+- **Extrait** : `router.post("/connexion", function (req, res, next) {`
+- **Correction** : Appliquer un middleware express-rate-limit (ou un verrouillage après N échecs) sur ces deux routes.
 
-### F038 · majeure · `routes/compte.js:12`
-
-- **Règle** : SEC-08
-- **Problème** : req.body.email et req.body.mdp sont utilisés sans validation de type ; si mdp est absent ou n'est pas une chaîne, hacher() lève une exception (crypto update) et fait planter la requête.
-- **Extrait** : `[req.body.email, hacher(req.body.mdp)]`
-- **Correction** : Vérifier que email et mdp sont des chaînes non vides de longueur bornée avant d'appeler hacher().
-
-### F039 · majeure · `routes/compte.js:16`
-
-- **Règle** : OTHER
-- **Problème** : L'objet membre complet (SELECT *, dont mot_de_passe et jeton_reinit) est stocké en session, et l'identifiant de session n'est pas régénéré après connexion (fixation de session).
-- **Extrait** : `req.session.membre = membre;`
-- **Correction** : Appeler req.session.regenerate() puis ne stocker que l'id du membre dans la session.
-
-### F040 · majeure · `routes/compte.js:30`
-
-- **Règle** : SEC-08
-- **Problème** : prenom, telephone et id sont écrits en base sans validation de type, de longueur ni de format dans la route /:id/profil.
-- **Extrait** : `[req.body.prenom, req.body.telephone, req.params.id]`
-- **Correction** : Valider prenom et telephone (chaîne, longueur max, format du numéro) et id (entier) avant l'UPDATE.
-
-### F041 · majeure · `routes/trajets.js:16`
-
-- **Règle** : SEC-08
-- **Problème** : `req.query.ville` est utilisé sans vérification de type ni de longueur (peut être un tableau ou un objet, ou très long).
-- **Extrait** : `const ville = req.query.ville || "";`
-- **Correction** : Vérifier `typeof ville === "string"` et limiter sa longueur (par ex. 100 caractères) avant usage.
-
-### F042 · majeure · `routes/trajets.js:17`
-
-- **Règle** : OTHER
-- **Problème** : La liste publique des trajets expose `m.telephone` et `m.email` des conducteurs, qui sont ensuite transmis à la vue sans authentification.
-- **Extrait** : `SELECT t.*, m.prenom, m.telephone, m.email, m.avatar FROM trajets t`
-- **Correction** : Retirer `m.telephone` et `m.email` du SELECT ou ne les renvoyer qu'à un utilisateur authentifié autorisé.
-
-### F043 · majeure · `routes/trajets.js:44`
-
-- **Règle** : SEC-10
-- **Problème** : La route d'écriture POST de commentaire n'a aucun contrôle d'authentification, n'importe qui peut poster sous n'importe quel `auteur`.
-- **Extrait** : `router.post("/trajet/:id/commentaire", function (req, res) {`
-- **Correction** : Ajouter un middleware d'authentification et utiliser l'identité de la session au lieu de `req.body.auteur`.
-
-### F044 · majeure · `routes/trajets.js:46`
-
-- **Règle** : SEC-08
-- **Problème** : Les champs `req.body.auteur` et `req.body.texte` sont insérés en base sans validation de type ni de longueur dans la route de commentaire.
-- **Extrait** : `[req.params.id, req.body.auteur, req.body.texte], function () {`
-- **Correction** : Valider que `auteur` et `texte` sont des chaînes non vides avec une longueur maximale avant l'INSERT.
-
-### F045 · majeure · `server.js:11`
-
-- **Règle** : OTHER
-- **Problème** : Aucune protection CSRF n'est en place alors que les formulaires POST (compte, trajets) reposent sur un cookie de session non SameSite, et il n'y a ni limite de taille de corps ni en-têtes de sécurité (helmet).
-- **Extrait** : `app.use(express.urlencoded({ extended: true }));`
-- **Correction** : Ajouter un middleware CSRF (jeton par session) et helmet, et fixer express.urlencoded({ extended: false, limit: "10kb" }).
-
-### F046 · majeure · `server.js:16`
-
-- **Règle** : OTHER
-- **Problème** : saveUninitialized: true (avec resave: true) crée et persiste une session pour chaque visiteur anonyme, ce qui facilite le remplissage du store et les attaques de fixation de session.
-- **Extrait** : `saveUninitialized: true,`
-- **Correction** : Passer saveUninitialized et resave à false, et régénérer la session avec req.session.regenerate() lors de la connexion.
-
-### F047 · majeure · `server.js:17`
+### F036 · majeure · `routes/compte.js:16`
 
 - **Règle** : SEC-13
-- **Problème** : Le cookie de session est configuré avec httpOnly: false (lisible par JavaScript, donc volable via XSS) et secure: false, sans option sameSite.
+- **Problème** : Le membre complet (SELECT *, incluant mot_de_passe et jeton_reinit) est stocké en session, et la session n'est pas régénérée à la connexion (fixation de session).
+- **Extrait** : `req.session.membre = membre;`
+- **Correction** : Appeler req.session.regenerate() puis ne stocker que { id, prenom } dans req.session.membre.
+
+### F037 · majeure · `routes/compte.js:22`
+
+- **Règle** : OTHER
+- **Problème** : Le jeton de réinitialisation de mot de passe est généré avec Math.random(), prévisible et court (8 caractères), ce qui permet de deviner le jeton et de prendre un compte.
+- **Extrait** : `const jeton = Math.random().toString(36).slice(2, 10);`
+- **Correction** : Générer le jeton avec crypto.randomBytes(32).toString('hex'), le stocker haché et lui ajouter une date d'expiration.
+
+### F038 · majeure · `routes/compte.js:23`
+
+- **Règle** : SEC-08
+- **Problème** : req.body.email, req.body.mdp, prenom et telephone sont utilisés sans validation de type ni de longueur (un mdp non-chaîne fait lever hacher() ; un objet est possible avec un parseur étendu).
+- **Extrait** : `[jeton, req.body.email]`
+- **Correction** : Valider avec un schéma (zod/joi/express-validator) : chaînes, longueur maximale, format e-mail et téléphone.
+
+### F039 · majeure · `routes/compte.js:27`
+
+- **Règle** : LEARNED-29
+- **Problème** : La route POST /:id/profil modifie l'état via une session par cookie sans jeton CSRF visible dans ce fichier.
+- **Extrait** : `router.post("/:id/profil", function (req, res, next) {`
+- **Correction** : Ajouter un middleware CSRF (csurf ou équivalent) ou configurer le cookie de session en SameSite=Lax/Strict.
+
+### F040 · majeure · `routes/trajets.js:17`
+
+- **Règle** : LEARNED-11
+- **Problème** : La route publique GET `/` sans authentification renvoie le téléphone et l'e-mail des conducteurs (`m.telephone`, `m.email`), donc des données personnelles exposées à tous.
+- **Extrait** : `SELECT t.*, m.prenom, m.telephone, m.email, m.avatar FROM trajets t JOIN membres m`
+- **Correction** : Appliquer un middleware d'authentification à la route et ne sélectionner que les colonnes nécessaires (retirer `m.telephone` et `m.email`).
+
+### F041 · majeure · `routes/trajets.js:19`
+
+- **Règle** : LEARNED-28
+- **Problème** : Le callback async appelle `await coordonnees(...)` sans try/catch : un échec d'axios ou `data.resultats[0]` indéfini provoque un rejet non géré pouvant arrêter le processus.
+- **Extrait** : `db.all(sql, async function (err, lignes) {`
+- **Correction** : Envelopper le corps du callback dans un try/catch qui appelle `next(err)`.
+
+### F042 · majeure · `routes/trajets.js:44`
+
+- **Règle** : SEC-10
+- **Problème** : La route POST d'écriture de commentaires n'a aucun contrôle d'authentification, ce qui permet à n'importe qui de poster sous n'importe quel `auteur` et de spammer.
+- **Extrait** : `router.post("/trajet/:id/commentaire", function (req, res) {`
+- **Correction** : Ajouter un middleware d'authentification et déduire l'auteur de la session plutôt que de `req.body.auteur`.
+
+### F043 · majeure · `routes/trajets.js:46`
+
+- **Règle** : SEC-08
+- **Problème** : `req.body.auteur` et `req.body.texte` sont insérés sans validation de type ni de longueur dans la route de commentaire.
+- **Extrait** : `[req.params.id, req.body.auteur, req.body.texte], function () {`
+- **Correction** : Valider que `auteur` et `texte` sont des chaînes non vides de longueur bornée avant l'insertion, et vérifier l'existence du trajet.
+
+### F044 · majeure · `server.js:13`
+
+- **Règle** : LEARNED-29
+- **Problème** : Aucun jeton CSRF n'est mis en place et le cookie de session n'a pas SameSite, donc les routes POST des routeurs trajets/compte sont exposées au CSRF.
+- **Extrait** : `app.use(session({`
+- **Correction** : Ajouter sameSite: "lax" au cookie de session et/ou un middleware de jeton CSRF (csurf ou équivalent) avant les routeurs.
+
+### F045 · majeure · `server.js:14`
+
+- **Règle** : SEC-01
+- **Problème** : Le secret de session a une valeur de repli en dur, faible et devinable, permettant de forger des cookies de session si SESSION_SECRET est absent.
+- **Extrait** : `secret: process.env.SESSION_SECRET || "covoit-beaulieu-2024",`
+- **Correction** : Supprimer la valeur par défaut et faire échouer le démarrage si process.env.SESSION_SECRET n'est pas défini.
+
+### F046 · majeure · `server.js:17`
+
+- **Règle** : SEC-13
+- **Problème** : Le cookie de session est lisible par JavaScript (httpOnly: false), transmissible en HTTP clair (secure: false) et sans SameSite.
 - **Extrait** : `cookie: { secure: false, httpOnly: false },`
 - **Correction** : Configurer cookie: { httpOnly: true, secure: true, sameSite: "lax" } (avec app.set("trust proxy", 1) derrière un proxy).
 
-### F048 · majeure · `views/index.ejs:28`
+### F047 · majeure · `views/index.ejs:28`
 
 - **Règle** : OTHER
-- **Problème** : Le numéro de téléphone `t.telephone` de chaque conducteur est affiché publiquement sur la page d'accueil sans authentification, ce qui expose des données personnelles à tout visiteur.
-- **Extrait** : `<%= t.prenom %> · <%= t.telephone %>`
-- **Correction** : Retirer `t.telephone` de la liste publique et ne l'afficher qu'aux utilisateurs connectés après contact ou réservation.
+- **Problème** : Le numéro de téléphone de chaque conducteur est affiché dans la liste publique des trajets de la page d'accueil, accessible sans authentification, ce qui expose des données personnelles au scraping et au harcèlement.
+- **Extrait** : `<%= t.telephone %>`
+- **Correction** : Retirer `t.telephone` de la liste publique et ne le montrer que sur `trajet.ejs` à un utilisateur connecté (ou le masquer partiellement).
 
-### F049 · majeure · `views/trajet.ejs:26`
+### F048 · majeure · `views/trajet.ejs:26`
 
-- **Règle** : OTHER
-- **Problème** : Le formulaire POST n'inclut aucun jeton CSRF, donc un site tiers peut faire publier des commentaires au nom d'un visiteur.
+- **Règle** : LEARNED-29
+- **Problème** : Le formulaire POST de commentaire n'embarque aucun jeton CSRF, donc un site tiers peut soumettre des commentaires au nom d'un visiteur.
 - **Extrait** : `<form method="post" action="/trajet/<%= trajet.id %>/commentaire">`
-- **Correction** : Ajouter un champ caché `_csrf` (ex. via le middleware `csurf` ou équivalent) et le vérifier dans la route de publication.
+- **Correction** : Ajouter un champ caché avec le jeton CSRF (ex. csrfToken fourni par csurf/csrf-csrf) et le vérifier dans la route POST, ou définir SameSite=Lax sur le cookie de session.
 
-### F050 · majeure · `views/trajet.ejs:28`
+### F049 · mineure · `package.json:9`
 
-- **Règle** : SEC-08
-- **Problème** : Les champs `auteur` et `texte` du formulaire de commentaire n'ont aucune limite de longueur (`maxlength`, `required`), ce qui facilite le spam et l'envoi de gros contenus, sans garantie de validation côté serveur.
-- **Extrait** : `<input type="text" id="auteur" name="auteur">`
-- **Correction** : Ajouter `required maxlength` sur `auteur` et `texte` et valider type/longueur dans la route POST `/trajet/:id/commentaire`.
+- **Règle** : LEARNED-20
+- **Problème** : Aucun `package-lock.json` n'est présent dans le dépôt : les dépendances transitives de `express` ou `sqlite3` ne sont pas figées.
+- **Extrait** : `"dependencies": {`
+- **Correction** : Générer et commiter `package-lock.json` via `npm install`, puis utiliser `npm ci` en déploiement.
 
-### F051 · mineure · `package.json:1`
-
-- **Règle** : SEC-17
-- **Problème** : L'arborescence du dépôt ne contient aucun lockfile (`package-lock.json`), donc les sous-dépendances ne sont pas figées et les installations ne sont pas reproductibles.
-- **Extrait** : `{`
-- **Correction** : Générer et commiter `package-lock.json` avec `npm install`, puis utiliser `npm ci` en déploiement.
-
-### F052 · mineure · `package.json:15`
+### F050 · mineure · `package.json:12`
 
 - **Règle** : SEC-16
-- **Problème** : moment 2.29.3 est vulnérable à un path traversal (CVE-2022-24785) et à un ReDoS (CVE-2022-31129) corrigés dans 2.29.4, et la librairie est en mode maintenance.
-- **Extrait** : `"moment": "2.29.3"`
-- **Correction** : Passer `moment` à 2.30.x au minimum, ou migrer vers `date-fns`/`dayjs`.
+- **Problème** : EJS 3.1.6 est affecté par une vulnérabilité d'injection de code via les options de rendu (CVE-2022-29078), corrigée en 3.1.7 et plus.
+- **Extrait** : `"ejs": "3.1.6"`
+- **Correction** : Mettre à jour `ejs` vers la dernière 3.1.x.
 
-### F053 · mineure · `routes/compte.js:23`
+### F051 · mineure · `package.json:14`
 
-- **Règle** : SEC-08
-- **Problème** : req.body.email n'est pas validé dans /mot-de-passe-oublie avant l'UPDATE.
-- **Extrait** : `[jeton, req.body.email]`
-- **Correction** : Valider que email est une chaîne au format e-mail de longueur bornée avant la requête.
+- **Règle** : SEC-16
+- **Problème** : express-session 1.17.0 est ancien et ne bénéficie pas des correctifs des versions 1.17.x ultérieures (dont la gestion de `on-headers`).
+- **Extrait** : `"express-session": "1.17.0"`
+- **Correction** : Mettre à jour `express-session` vers la dernière 1.x.
 
-### F054 · mineure · `routes/trajets.js:9`
-
-- **Règle** : OTHER
-- **Problème** : La fonction `coordonnees` appelle une URL de géocodage issue de l'environnement sans garantie de HTTPS, et la clé est envoyée en paramètre de requête.
-- **Extrait** : `await axios.get(process.env.GEOCODAGE_URL, {`
-- **Correction** : Imposer une URL en `https://` pour `GEOCODAGE_URL` et vérifier ce schéma au démarrage.
-
-### F055 · mineure · `routes/trajets.js:46`
+### F052 · mineure · `routes/compte.js:23`
 
 - **Règle** : SEC-20
-- **Problème** : Le callback de `db.run` ignore l'erreur éventuelle et redirige quoi qu'il arrive, masquant les échecs d'insertion.
-- **Extrait** : `[req.params.id, req.body.auteur, req.body.texte], function () {`
-- **Correction** : Récupérer `err` dans le callback et appeler `next(err)` ou renvoyer un statut 500 en cas d'échec.
+- **Problème** : db.run n'a pas de callback : l'erreur éventuelle de la requête de réinitialisation est avalée et le jeton n'est jamais transmis à l'utilisateur.
+- **Extrait** : `db.run("UPDATE membres SET jeton_reinit = ? WHERE email = ?", [jeton, req.body.email]);`
+- **Correction** : Ajouter un callback function(err) { if (err) return next(err); } et envoyer le lien par e-mail.
 
-### F056 · mineure · `views/partials/entete.ejs:7`
+### F053 · mineure · `routes/trajets.js:38`
 
-- **Règle** : SEC-18
-- **Problème** : La feuille de style Leaflet est chargée depuis unpkg.com sans attribut `integrity` (SRI) ni `crossorigin`, donc un CDN compromis pourrait injecter du contenu.
-- **Extrait** : `<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">`
-- **Correction** : Ajouter `integrity="sha256-..."` et `crossorigin=""` à la balise `<link>` Leaflet 1.9.4 (hash publié dans la doc Leaflet).
+- **Règle** : SEC-20
+- **Problème** : L'erreur `err2` n'est jamais traitée : une panne de base est avalée et la page s'affiche avec une liste de commentaires vide.
+- **Extrait** : `db.all("SELECT * FROM commentaires WHERE trajet_id = ?", [trajet.id], function (err2, commentaires) {`
+- **Correction** : Ajouter `if (err2) return next(err2);` au début du callback.
 
-### F057 · mineure · `views/partials/entete.ejs:8`
+### F054 · mineure · `server.js:8`
 
-- **Règle** : SEC-18
-- **Problème** : La feuille de style Font Awesome est chargée depuis cdnjs sans attribut `integrity` (SRI), ce qui expose à une altération côté CDN.
-- **Extrait** : `<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.css">`
-- **Correction** : Ajouter `integrity` (hash fourni par cdnjs), `crossorigin="anonymous"` et `referrerpolicy="no-referrer"` à la balise `<link>`.
+- **Règle** : LEARNED-06
+- **Problème** : Aucun en-tête de sécurité n'est posé (pas de helmet, X-Powered-By laissé actif, pas de X-Frame-Options, nosniff, Referrer-Policy ni CSP serveur).
+- **Extrait** : `const app = express();`
+- **Correction** : Ajouter helmet() (avec une CSP adaptée) et app.disable('x-powered-by').
 
-### F058 · mineure · `views/partials/entete.ejs:10`
+### F055 · mineure · `server.js:16`
+
+- **Règle** : OTHER
+- **Problème** : resave: true et saveUninitialized: true créent une session pour chaque visiteur anonyme, ce qui permet de saturer le magasin de sessions en mémoire.
+- **Extrait** : `saveUninitialized: true,`
+- **Correction** : Passer resave et saveUninitialized à false, et utiliser un store persistant (connect-redis ou autre) en production.
+
+### F056 · mineure · `views/partials/entete.ejs:4`
+
+- **Règle** : LEARNED-04
+- **Problème** : Le gabarit d'en-tête charge des scripts tiers (unpkg) sans `<meta http-equiv="Content-Security-Policy">` visible, donc rien ne limite l'impact d'une XSS ou d'un CDN compromis.
+- **Extrait** : `<meta charset="utf-8">`
+- **Correction** : Ajouter une CSP (meta ou en-tête serveur) limitant `script-src` et `style-src` à 'self', unpkg.com et cdnjs.cloudflare.com.
+
+### F057 · mineure · `views/partials/entete.ejs:10`
 
 - **Règle** : SEC-18
 - **Problème** : Script tiers chargé depuis un CDN sans `integrity` (SRI).
 - **Extrait** : `<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js">`
 - **Correction** : Ajouter `integrity` + `crossorigin`, ou héberger le script localement.
 
-### F059 · mineure · `views/trajet.ejs:14`
-
-- **Règle** : SEC-06
-- **Problème** : `trajet.id` est injecté dans un gestionnaire JavaScript inline ; l'échappement HTML de `<%= %>` ne protège pas un contexte JS si l'id n'est pas strictement numérique.
-- **Extrait** : `onclick="reserver(<%= trajet.id %>); return false;"`
-- **Correction** : Utiliser l'attribut `data-trajet` déjà présent et un `addEventListener` dans `public/js/carte.js`, et valider `trajet.id` comme entier côté serveur.
-
 
 ## Green IT
 
-### F060 · majeure · `package.json:15`
+### F058 · majeure · `package.json:15`
 
 - **Règle** : GREEN-05
-- **Problème** : La dépendance `moment` (environ 300 Ko avec ses locales, en mode maintenance) est embarquée alors qu'un projet de covoiturage n'a besoin que de formater ou comparer quelques dates, ce que `Intl.DateTimeFormat` ou `Date` font nativement.
+- **Problème** : La dépendance `moment` est une bibliothèque obèse, en mode maintenance, pour une application de covoiturage qui n'a probablement besoin que de formater quelques dates.
 - **Extrait** : `"moment": "2.29.3"`
-- **Correction** : Remplacer les appels à `moment` par `Intl.DateTimeFormat`/`Date` natifs (ou `dayjs` si une librairie est nécessaire) puis retirer `moment` de `dependencies`.
+- **Correction** : Remplacer `moment` par `Intl.DateTimeFormat`/`Date` natifs (ou `dayjs` si une bibliothèque est nécessaire) et retirer la dépendance de `package.json`.
 
-### F061 · majeure · `public/img/avatars/membre-1.png`
+### F059 · majeure · `public/css/style.css:22`
+
+- **Règle** : LEARNED-30
+- **Problème** : Le conteneur #carte-fond de la carte Leaflet est masqué par display:none sur toutes les pages, et pourtant Leaflet (CSS+JS depuis unpkg) est chargé et la carte est initialisée partout : bibliothèque, tuiles et calcul inutiles pour une carte que personne ne voit.
+- **Extrait** : `display: none;`
+- **Correction** : Supprimer la carte de fond, le div #carte-fond et les ressources Leaflet, ou ne les charger que sur une page où la carte est réellement affichée.
+
+### F060 · majeure · `public/img/avatars/membre-1.png`
 
 - **Règle** : GREEN-01
 - **Problème** : Image de 1.1 Mo en PNG.
 - **Correction** : Redimensionner à la taille d'affichage et convertir en WebP/AVIF (viser < 200 Ko).
 
-### F062 · majeure · `public/img/avatars/membre-2.png`
+### F061 · majeure · `public/img/avatars/membre-2.png`
 
 - **Règle** : GREEN-01
 - **Problème** : Image de 1.3 Mo en PNG.
 - **Correction** : Redimensionner à la taille d'affichage et convertir en WebP/AVIF (viser < 200 Ko).
 
-### F063 · majeure · `public/img/campus.png`
+### F062 · majeure · `public/img/campus.png`
 
 - **Règle** : GREEN-01
 - **Problème** : Image de 3.4 Mo en PNG.
 - **Correction** : Redimensionner à la taille d'affichage et convertir en WebP/AVIF (viser < 200 Ko).
 
-### F064 · majeure · `public/js/carte.js:14`
+### F063 · majeure · `public/js/carte.js:7`
 
 - **Règle** : GREEN-12
-- **Problème** : Un `setInterval` déclenche un `fetch` vers `/api/places/` toutes les 2 secondes, en continu et même onglet inactif, pour mettre à jour les places.
-- **Extrait** : `}, 2000);`
-- **Correction** : Remplacer le polling par des évènements serveur (SSE/WebSocket) ou au minimum allonger l'intervalle et suspendre le `setInterval` quand `document.hidden` est vrai.
+- **Problème** : Un setInterval de 2 s relance un fetch vers /api/places/ en continu, même onglet masqué, pour un compteur de places qui change rarement.
+- **Extrait** : `setInterval(function () {`
+- **Correction** : Augmenter fortement l'intervalle, suspendre le polling quand document.hidden, ou utiliser SSE/WebSocket pour pousser les changements de places.
 
-### F065 · majeure · `routes/trajets.js:3`
-
-- **Règle** : GREEN-05
-- **Problème** : `moment` (lourd, en mode maintenance) n'est utilisé qu'une seule fois, ligne 27, pour un simple formatage de date.
-- **Extrait** : `const moment = require("moment");`
-- **Correction** : Remplacer `moment(trajet.date).format(...)` par `Intl.DateTimeFormat('fr-FR', {...})` natif et retirer la dépendance.
-
-### F066 · majeure · `routes/trajets.js:17`
-
-- **Règle** : GREEN-13
-- **Problème** : La requête utilise `t.*` et charge toutes les colonnes de `trajets` alors que la vue n'en exploite qu'une partie, ce qui gaspille de la mémoire et du transfert.
-- **Extrait** : `SELECT t.*, m.prenom, m.telephone, m.email, m.avatar FROM trajets t`
-- **Correction** : Lister explicitement les colonnes nécessaires à `index.ejs` au lieu de `t.*`.
-
-### F067 · majeure · `routes/trajets.js:18`
+### F064 · majeure · `routes/trajets.js:17`
 
 - **Règle** : GREEN-15
-- **Problème** : La requête de la route `/` renvoie tous les trajets correspondants sans `LIMIT`/`OFFSET`, et chacun déclenche ensuite un géocodage et un rendu.
-- **Extrait** : `"WHERE t.depart LIKE '%" + ville + "%' ORDER BY t.date";`
-- **Correction** : Ajouter une pagination (`LIMIT ? OFFSET ?` avec paramètres `page`/`taille`) à la requête de la route `/`.
+- **Problème** : La route `/` renvoie tous les trajets correspondants sans `LIMIT`/pagination, et sélectionne `t.*` ainsi que des colonnes inutiles à l'affichage (telephone, email).
+- **Extrait** : `const sql = "SELECT t.*, m.prenom, m.telephone, m.email, m.avatar FROM trajets t JOIN membres m ON m.id = t.conducteur_id " +`
+- **Correction** : Ajouter `LIMIT ? OFFSET ?` avec un paramètre de page et ne sélectionner que les colonnes réellement utilisées par la vue `index`.
 
-### F068 · majeure · `routes/trajets.js:26`
+### F065 · majeure · `routes/trajets.js:26`
 
 - **Règle** : GREEN-11
-- **Problème** : Dans la boucle sur `liste`, `coordonnees()` fait un appel HTTP axios séquentiel par trajet, sans cache ni batch, même pour des départs identiques.
+- **Problème** : Dans la boucle sur `liste`, `coordonnees()` fait un appel HTTP axios séquentiel de géocodage par trajet, sans cache ni batch, à chaque requête de la page d'accueil.
 - **Extrait** : `trajet.position = await coordonnees(trajet.depart);`
-- **Correction** : Dédupliquer les adresses `depart`, mettre en cache les résultats de `coordonnees` (Map/TTL) et paralléliser avec `Promise.all` ou utiliser un appel groupé.
+- **Correction** : Mettre en cache les résultats de `coordonnees` (Map par adresse ou stockage en base) et dédupliquer les adresses, ou paralléliser avec `Promise.all` sur les adresses uniques.
 
-### F069 · majeure · `routes/trajets.js:34`
-
-- **Règle** : GREEN-13
-- **Problème** : La route `/trajet/:id` utilise `SELECT t.*` et charge toutes les colonnes de `trajets` sans nécessité.
-- **Extrait** : `SELECT t.*, m.prenom, m.avatar FROM trajets t`
-- **Correction** : Sélectionner uniquement les colonnes utilisées par `trajet.ejs`.
-
-### F070 · majeure · `routes/trajets.js:38`
-
-- **Règle** : GREEN-13
-- **Problème** : `SELECT *` sur `commentaires` sans limite renvoie toutes les colonnes et tous les commentaires du trajet.
-- **Extrait** : `SELECT * FROM commentaires WHERE trajet_id = ?`
-- **Correction** : Sélectionner uniquement `auteur, texte` (colonnes affichées) et ajouter un `LIMIT` avec pagination.
-
-### F071 · majeure · `views/index.ejs:4`
-
-- **Règle** : GREEN-01
-- **Problème** : L'image d'accroche campus.png pèse environ 3,4 Mo (> 1 Mo) et est chargée sur la page d'accueil.
-- **Extrait** : `<img src="/public/img/campus.png" alt="Parking du campus de Beaulieu au petit matin">`
-- **Correction** : Redimensionner et recompresser campus.png (cible < 200 Ko) puis la servir en WebP/AVIF.
-
-### F072 · majeure · `views/index.ejs:23`
-
-- **Règle** : GREEN-15
-- **Problème** : Tous les trajets sont rendus d'un coup, sans pagination ni limite, ce qui alourdit le DOM et les images chargées.
-- **Extrait** : `trajets.forEach(function (t) {`
-- **Correction** : Paginer côté serveur (LIMIT/OFFSET) et afficher des liens page précédente/suivante dans la vue.
-
-### F073 · majeure · `views/index.ejs:25`
-
-- **Règle** : GREEN-01
-- **Problème** : Chaque avatar (membre-1..3.png) pèse 0,86 à 1,28 Mo et est répété pour chaque trajet de la boucle forEach.
-- **Extrait** : `<img src="/public/img/avatars/<%= t.avatar %>" class="avatar">`
-- **Correction** : Générer des vignettes avatar (ex. 64x64, WebP < 10 Ko) et les référencer via t.avatar.
-
-### F074 · majeure · `views/partials/entete.ejs:8`
+### F066 · majeure · `views/partials/entete.ejs:8`
 
 - **Règle** : GREEN-05
-- **Problème** : La feuille complète Font Awesome (all.css, avec polices de webfonts associées) est chargée alors que seules deux icônes (fa-car et fa-user) sont utilisées dans l'en-tête.
-- **Extrait** : `<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.css">`
-- **Correction** : Remplacer les deux icônes `fa-car` et `fa-user` par des SVG inline ou un sous-ensemble d'icônes, et supprimer le lien vers all.css.
+- **Problème** : La feuille complète Font-Awesome `all.css` (des centaines de classes et ses polices) est chargée pour seulement deux icônes, `fa-car` et `fa-user`.
+- **Extrait** : `https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.css`
+- **Correction** : Remplacer ces deux icônes par des SVG inline (ou un sous-ensemble Font-Awesome auto-hébergé) et retirer le `<link>` vers `all.css`.
 
-### F075 · majeure · `views/partials/entete.ejs:8`
+### F067 · majeure · `views/partials/entete.ejs:10`
 
 - **Règle** : GREEN-09
-- **Problème** : Les ressources sont chargées depuis plusieurs CDN tiers (cdnjs.cloudflare.com et unpkg.com), ce qui multiplie les connexions DNS/TLS et les requêtes externes.
-- **Extrait** : `https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.css`
-- **Correction** : Héberger localement Leaflet et les icônes dans /public et les servir depuis le même domaine avec cache long.
+- **Problème** : Leaflet (CSS et JS) est chargé depuis unpkg dans le partial d'en-tête, donc sur toutes les pages, en plus d'un second CDN (cdnjs), sans `defer` et en bloquant le rendu.
+- **Extrait** : `<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>`
+- **Correction** : Auto-héberger Leaflet, ajouter `defer` au script et ne l'inclure que dans les vues qui affichent réellement la carte (`#carte-fond`) au lieu du partial `entete.ejs`.
 
-### F076 · majeure · `views/trajet.ejs:4`
-
-- **Règle** : GREEN-01
-- **Problème** : L'avatar du conducteur (trajet.avatar) pointe vers des PNG de 0,86 à 1,28 Mo (membre-1/2/3.png), soit plus de 1 Mo pour une simple vignette.
-- **Extrait** : `<img src="/public/img/avatars/<%= trajet.avatar %>" alt="" class="avatar-grand">`
-- **Correction** : Redimensionner les avatars à leur taille d'affichage et les recompresser (quelques Ko) avant de servir trajet.avatar.
-
-### F077 · mineure · `public/img/avatars/membre-3.png`
+### F068 · mineure · `public/img/avatars/membre-3.png`
 
 - **Règle** : GREEN-01
 - **Problème** : Image de 0.9 Mo en PNG.
 - **Correction** : Redimensionner à la taille d'affichage et convertir en WebP/AVIF (viser < 200 Ko).
 
-### F078 · mineure · `public/js/carte.js:8`
+### F069 · mineure · `public/js/carte.js:2`
 
-- **Règle** : GREEN-11
-- **Problème** : Le même appel `/api/places/<trajet>` est répété à chaque tick sans cache ni mécanisme de conditionnel (ETag), alors que la réponse change rarement.
-- **Extrait** : `fetch("/api/places/" + zonePlaces.dataset.trajet)`
-- **Correction** : Ajouter un ETag/`Cache-Control` court côté serveur pour cet endpoint, ou ne rafraîchir que sur changement signalé par le serveur.
+- **Règle** : LEARNED-30
+- **Problème** : La carte Leaflet est initialisée sans vérifier que le conteneur #carte-fond existe, alors que le script est inclus sur toutes les pages, ce qui charge des tuiles OSM pour rien.
+- **Extrait** : `var carte = L.map("carte-fond").setView([48.1173, -1.6383], 15);`
+- **Correction** : Encadrer l'initialisation par `var conteneur = document.getElementById("carte-fond"); if (conteneur) { ... }` avant L.map et L.tileLayer.
 
-### F079 · mineure · `public/js/carte.js:18`
-
-- **Règle** : GREEN-11
-- **Problème** : La fonction `reserver` recharge toute la page via `location.reload()` après la réservation, ce qui re-télécharge HTML, CSS, JS et images alors que seules les places changent.
-- **Extrait** : `fetch("/api/reserver/" + id, { method: "POST" }).then(function () { location.reload(); });`
-- **Correction** : Mettre à jour uniquement la zone `#places` avec la réponse de l'API au lieu d'appeler `location.reload()`.
-
-### F080 · mineure · `routes/compte.js:12`
+### F070 · mineure · `routes/compte.js:12`
 
 - **Règle** : GREEN-13
-- **Problème** : La requête de la route /connexion utilise `SELECT *` et charge toutes les colonnes de `membres`, puis l'objet entier est stocké dans `req.session.membre`, ce qui alourdit inutilement lecture DB et session.
+- **Problème** : La requête de connexion utilise `SELECT *` et récupère toutes les colonnes de `membres`, puis `req.session.membre = membre` stocke l'objet entier en session, ce qui gaspille du transfert et de la mémoire.
 - **Extrait** : `SELECT * FROM membres WHERE email = ? AND mot_de_passe = ?`
-- **Correction** : Sélectionner uniquement les colonnes nécessaires (par ex. `SELECT id, prenom FROM membres ...`) et ne stocker que celles-ci dans `req.session.membre`.
+- **Correction** : Sélectionner uniquement les colonnes utiles (par ex. `id, prenom, email`) dans la requête de la route `/connexion` et ne stocker que ces champs dans `req.session.membre`.
 
-### F081 · mineure · `routes/trajets.js:27`
+### F071 · mineure · `routes/trajets.js:3`
 
-- **Règle** : GREEN-14
-- **Problème** : Dans la boucle, `moment` instancie et formate chaque date, ce qui est coûteux sur une liste non paginée et inutile côté serveur.
-- **Extrait** : `trajet.dateLisible = moment(trajet.date).format("dddd D MMMM [à] HH[h]mm");`
-- **Correction** : Utiliser un `Intl.DateTimeFormat` créé une seule fois hors de la boucle et réutilisé.
+- **Règle** : GREEN-05
+- **Problème** : `moment`, dépendance obèse, n'est utilisée que pour un seul formatage de date (`dateLisible` ligne 27).
+- **Extrait** : `const moment = require("moment");`
+- **Correction** : Remplacer par `Intl.DateTimeFormat('fr-FR', {...})` natif et retirer `moment` du package.json.
 
-### F082 · mineure · `server.js:12`
+### F072 · mineure · `routes/trajets.js:38`
+
+- **Règle** : GREEN-13
+- **Problème** : `SELECT *` sur `commentaires` rapatrie toutes les colonnes et tous les commentaires sans limite alors que la vue n'en affiche que quelques champs.
+- **Extrait** : `db.all("SELECT * FROM commentaires WHERE trajet_id = ?", [trajet.id], function (err2, commentaires) {`
+- **Correction** : Lister uniquement les colonnes utilisées (auteur, texte) et ajouter un `LIMIT`.
+
+### F073 · mineure · `server.js:12`
 
 - **Règle** : GREEN-16
-- **Problème** : express.static est monté sans option de cache (maxAge/etag explicite) et aucun middleware de compression (gzip/brotli) n'est configuré, donc les images PNG de plusieurs Mo, CSS et JS sont servis sans Cache-Control ni compression.
+- **Problème** : Les fichiers statiques (images PNG de plusieurs Mo, CSS, JS) sont servis sans middleware de compression et sans `maxAge`/`Cache-Control`, donc retéléchargés à chaque visite.
 - **Extrait** : `app.use(express.static(__dirname));`
-- **Correction** : Ajouter `app.use(require("compression")())` avant et servir `express.static(path.join(__dirname, "public"), { maxAge: "7d" })` pour activer compression et Cache-Control.
+- **Correction** : Ajouter `app.use(require("compression")())` avant le static et servir `express.static(path.join(__dirname, "public"), { maxAge: "7d" })`.
 
-### F083 · mineure · `views/index.ejs:4`
+### F074 · mineure · `server.js:15`
 
-- **Règle** : GREEN-02
-- **Problème** : La photo campus.png est en PNG alors qu'une photo se prête bien à WebP/AVIF, bien plus léger.
-- **Extrait** : `<img src="/public/img/campus.png"`
-- **Correction** : Convertir en WebP/AVIF et utiliser <picture> avec le PNG/JPG en repli si nécessaire.
+- **Règle** : OTHER
+- **Problème** : `resave: true` combiné à `saveUninitialized: true` réécrit et crée une session dans le store pour chaque requête et chaque visiteur anonyme, ce qui génère du travail serveur et du stockage inutiles.
+- **Extrait** : `resave: true,`
+- **Correction** : Passer `resave: false` et `saveUninitialized: false` dans la config `session()` pour ne persister que les sessions réellement modifiées.
 
-### F084 · mineure · `views/index.ejs:4`
-
-- **Règle** : GREEN-03
-- **Problème** : L'image d'accroche n'a ni width ni height, ce qui provoque des décalages de mise en page.
-- **Extrait** : `<img src="/public/img/campus.png"`
-- **Correction** : Ajouter les attributs width et height correspondant à la taille d'affichage (sans lazy, car elle est au-dessus de la ligne de flottaison).
-
-### F085 · mineure · `views/index.ejs:25`
+### F075 · mineure · `views/index.ejs:4`
 
 - **Règle** : GREEN-02
-- **Problème** : Les avatars sont servis en PNG alors que WebP/AVIF conviendrait.
-- **Extrait** : `<img src="/public/img/avatars/<%= t.avatar %>" class="avatar">`
-- **Correction** : Convertir les avatars en WebP/AVIF.
+- **Problème** : L'image d'accroche campus.png (comme les avatars membre-N.png) est servie en PNG alors qu'une photo serait bien plus légère en WebP ou AVIF.
+- **Extrait** : `<img src="/public/img/campus.png" alt="Parking du campus de Beaulieu au petit matin">`
+- **Correction** : Convertir campus.png et les avatars en WebP/AVIF (avec <picture> ou repli) et mettre à jour les chemins.
 
-### F086 · mineure · `views/index.ejs:25`
+### F076 · mineure · `views/index.ejs:25`
 
 - **Règle** : GREEN-03
-- **Problème** : Les avatars de la liste des trajets n'ont ni width/height ni loading="lazy" alors que beaucoup sont sous la ligne de flottaison.
+- **Problème** : Chaque avatar de la boucle trajets.forEach est chargé immédiatement, sans loading="lazy" ni width/height, alors que la plupart sont sous la ligne de flottaison.
 - **Extrait** : `<img src="/public/img/avatars/<%= t.avatar %>" class="avatar">`
-- **Correction** : Ajouter width, height et loading="lazy" sur l'<img> de la boucle trajets.forEach.
+- **Correction** : Ajouter loading="lazy" ainsi que width et height à l'<img class="avatar"> de la boucle.
 
-### F087 · mineure · `views/partials/entete.ejs:10`
+### F077 · mineure · `views/trajet.ejs:16`
+
+- **Règle** : GREEN-03
+- **Problème** : L'iframe OpenStreetMap, placée sous la ligne de flottaison, est chargée immédiatement (sans loading="lazy") et télécharge tuiles et scripts tiers même si l'utilisateur ne descend jamais jusque-là.
+- **Extrait** : `<iframe src="https://www.openstreetmap.org/export/embed.html?bbox=-1.66,48.10,-1.62,48.13" width="100%" height="300"></iframe>`
+- **Correction** : Ajouter loading="lazy" à cette iframe (ou la remplacer par une image statique de carte cliquable) afin de différer son chargement.
+
+### F078 · mineure · `views/trajet.ejs:16`
 
 - **Règle** : GREEN-10
-- **Problème** : Le script Leaflet est chargé de façon bloquante dans le <head> sans `defer`, retardant le rendu de toutes les pages, y compris celles sans carte.
-- **Extrait** : `<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>`
-- **Correction** : Ajouter `defer` à la balise script et ne charger Leaflet (JS et CSS) que sur les pages qui affichent la carte (#carte-fond).
+- **Problème** : La page trajet embarque une iframe OSM en plus de la carte Leaflet déjà chargée globalement : deux moteurs de carte pour un seul besoin.
+- **Extrait** : `<iframe src="https://www.openstreetmap.org/export/embed.html`
+- **Correction** : Garder une seule carte (Leaflet local initialisé sur un conteneur visible, ou une image statique avec lien vers OSM).
 
 
 ## Méthode
@@ -646,4 +580,4 @@ Généré automatiquement par le workflow d'agents de ce dépôt (`agent/`). Cha
 - Inventaire : 20 fichiers. Scanners déterministes (tailles, secrets, HTML) + 28 appels LLM (un fichier × un axe par appel).
 - 0 constats LLM rejetés car l'extrait cité n'existait pas dans le fichier.
 - Secrets masqués (4 premiers caractères + `***`).
-
+- Relecture par un agent critique (exploration autonome du dépôt) : 7 faux positifs retirés, 9 oublis ajoutés (vérifiés dans le code). Détail : `improvement-log.md`.
