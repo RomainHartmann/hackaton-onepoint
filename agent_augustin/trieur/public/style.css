@@ -227,3 +227,6 @@ body.is-auditing .corner { animation: none; scale: calc(1 + var(--beat, 0) * .8)
   60% { opacity: 1; filter: blur(0) brightness(1.2); }
   to { opacity: 1; scale: 1; filter: none; }
 }
+
+/* Bouton son discret dans l'en-tête (cible tactile de 44 px conservée). */
+.meta button.sound { min-height: 44px; padding: 0 10px; border-color: var(--ink-faint); background: transparent; }

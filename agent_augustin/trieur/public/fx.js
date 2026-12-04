@@ -60,7 +60,7 @@ export function createAuditFx({ scene, sliders, center, palette }) {
   group.add(halo, core);
   const DISK_TILT = 0.35;   // disque légèrement incliné vers la caméra
 
-  let beat = 0;
+  let beat = 0, lastPhase = 0, holeHeard = false;
   let state = 'idle';   // idle | run | burst
   let t0 = 0, burstT = 0, activeK = 0, intensity = 0, progress = 0, onBurstEnd = null, ok = true, collapsed = false;
   const ease = (x) => Math.min(1, Math.max(0, x)) ** 2 * (3 - 2 * Math.min(1, Math.max(0, x)));
@@ -82,7 +82,7 @@ export function createAuditFx({ scene, sliders, center, palette }) {
     },
     progress(p) { progress = p; },
     stop(success, now, done) {
-      ok = success; state = success ? 'hole' : 'burst'; burstT = now; onBurstEnd = done; collapsed = false;
+      ok = success; state = success ? 'hole' : 'burst'; burstT = now; onBurstEnd = done; collapsed = false; holeHeard = false;
       if (success) {
         // Chaque particule rejoint une orbite du disque d'accrétion.
         seed.forEach((s) => { s.v.set(0.07 + Math.random() * 0.25, 0, 0); });
@@ -120,6 +120,11 @@ export function createAuditFx({ scene, sliders, center, palette }) {
         });
         out.yaw = Math.sin(t * 0.5) * 0.35 * intensity;
         beat = heartbeat(t) * intensity;
+        // Signale chaque coup du battement (pour le son) quand la phase passe sur un pic.
+        const phase = t % BEAT_PERIOD;
+        if (lastPhase < 0.05 && phase >= 0.05) out.thump = 1;
+        if (lastPhase < 0.24 && phase >= 0.24) out.thump = 2;
+        lastPhase = phase;
         out.scale = 1 + beat * 0.03;
         // Les particules se dilatent à chaque battement.
         dots.material.size = 0.011 * (1 + beat * 0.8);
@@ -129,6 +134,7 @@ export function createAuditFx({ scene, sliders, center, palette }) {
         beat = 0;
         const form = ease(b / 1), absorb = ease((b - 1) / 1.3), collapse = ease((b - 2.3) / 0.35);
         core.visible = halo.visible = b > 0.9;
+        if (b > 0.9 && !holeHeard) { holeHeard = true; out.hole = true; }
         // Le cœur noir n'apparaît qu'avec l'absorption : pendant la formation, seul le disque de particules se met en place.
         const r = 0.065 * ease((b - 0.9) / 0.9) * (1 - collapse);
         core.scale.setScalar(Math.max(r, 1e-4)); core.position.copy(center);

@@ -14,3 +14,4 @@ npm start            # http://127.0.0.1:4173
 - Le serveur n'écoute que sur 127.0.0.1 : il expose des chemins locaux et lance des commandes.
 - Pendant l'audit : la page passe en mode nuit avec effets `postprocessing` (bloom, aberration chromatique, grain, vignette, ondes de choc), vortex de particules aux couleurs des onglets, battement de cœur ; à la fin un trou noir se forme, absorbe le trieur, s'effondre en flash et renvoie le résultat ; progression lue dans le journal de `agent/audit.py`. À la fin : note, scores par axe et priorités (lus dans `report.md` et `findings.json`), puis rapport complet.
 - Démo sans consommer de quota : http://127.0.0.1:4173/?demo rejoue un audit factice et affiche le rapport d'équipe sur `audit-00-echauffement`.
+- Sons synthétisés (Web Audio, aucun fichier) : survol, lancement, fichier vérifié, battement de cœur, trou noir, effondrement, résultat selon la note. Bouton « Son » dans l'en-tête, choix mémorisé.

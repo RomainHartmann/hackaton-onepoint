@@ -4,6 +4,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { marked } from 'marked';
 import { createAuditFx } from './fx.js';
 import { createPost } from './post.js';
+import { sound } from './sound.js';
 
 const $ = (id) => document.getElementById(id);
 const FOLDERS = 10;           // intercalaires dans le modèle (Folder1..Folder10)
@@ -291,6 +292,7 @@ async function runAudit() {
     fx?.progress(p);
   };
   setProgress(0);
+  sound.start();
   if (fx && !reduceMotion) { fx.start(active % FOLDERS, clock.getElapsedTime()); post.enable(fit.center); night(true); kick(); }
   announce(`Audit de ${p.name} lancé, cela peut prendre plusieurs minutes`);
   // scrollIntoView ferait défiler la page entière : on ne fait défiler que la liste.
@@ -326,6 +328,7 @@ async function runAudit() {
         else if (/\[(a11y|security|green)\]/.test(data) && calls) {
           checked++;
           if (post.on) post.shock();
+          sound.blip(checked / calls);
           $('status').textContent = data.trim().replace(/ \d+\/\d+ vérifiés$/, '');
           // Les appels par fichier font 90 % ; cohérence et consolidation se partagent la fin.
           setProgress(Math.min(0.9, (checked / calls) * 0.9));
@@ -368,7 +371,7 @@ function settle(ok, reason) {
   $('status').textContent = ok ? 'Audit terminé' : `Audit échoué${reason ? ' · ' + reason : ''}`;
   announce(ok ? `Audit de ${projects[active].name} terminé, ouverture du rapport` : `Audit échoué${reason ? ' : ' + reason : ''}`);
   if (ok) showResults();
-  else $('run').focus();
+  else { sound.fail(); $('run').focus(); }
 }
 
 // ---------- Résultats ----------
@@ -425,6 +428,7 @@ async function showResults() {
   box.hidden = false;
   for (const el of document.body.children) if (el !== box && el.tagName !== 'SCRIPT') el.inert = true;
   announce(`Note ${data.grade}, ${data.score} sur 100`);
+  sound.reveal(data.grade);
   box.scrollTop = 0;
   // preventScroll : sinon le panneau s'ouvre défilé jusqu'au bouton du bas et la note est cachée.
   $('results-report').focus({ preventScroll: true });
@@ -469,6 +473,10 @@ $('run').onclick = runAudit;
 // Rapport existant (par exemple celui de l'équipe sur les dépôts du hackathon) : même écran de résultats qu'après un audit.
 $('open').onclick = () => showResults();
 $('close').onclick = closeReport;
+// Bouton son : état mémorisé entre les visites.
+const syncSound = () => { $('sound').setAttribute('aria-pressed', String(!sound.muted)); $('sound').textContent = sound.muted ? 'Son : coupé' : 'Son : activé'; };
+$('sound').onclick = () => { sound.toggle(); syncSound(); };
+syncSound();
 $('results-close').onclick = closeResults;
 $('results-report').onclick = () => { closeResults(); openReport($('open')); };
 $('picker').onchange = (e) => select(Number(e.target.value), { silent: true });
@@ -530,7 +538,7 @@ function pick(e, delay) {
   if (k >= 0) {
     // Premier survol réussi : l'indice a rempli son rôle.
     $('hint').classList.add('is-off');
-    hoverTimer = setTimeout(() => select(Math.floor(active / FOLDERS) * FOLDERS + k), delay);
+    hoverTimer = setTimeout(() => { select(Math.floor(active / FOLDERS) * FOLDERS + k); sound.tick(); }, delay);
   }
 }
 canvas.addEventListener('pointerleave', () => { hovered = -1; clearTimeout(hoverTimer); canvas.style.cursor = ''; });
@@ -574,7 +582,9 @@ function frame() {
     s.position.x = lift[i];
   });
   if (post.on) {
-    if (boost?.collapse) post.shock();
+    if (boost?.collapse) { post.shock(); sound.boom(); }
+    if (boost?.thump) sound.thump(boost.thump === 2);
+    if (boost?.hole) sound.hole();
     post.render(t, dt, fx.level, fx.beat, boost?.flash ?? 0);
     // Le pourcentage bat avec la scène (variable CSS lue par #name pendant l'audit).
     document.body.style.setProperty('--beat', fx.beat.toFixed(3));
