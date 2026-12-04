@@ -257,3 +257,8 @@ a.button:hover { background: var(--ink); color: var(--bg); }
 html.no-motion *, html.no-motion *::before, html.no-motion *::after { animation: none !important; transition: none !important; }
 .toggles { display: flex; gap: 6px; justify-content: flex-end; flex-wrap: wrap; }
 .meta-wrap { display: grid; gap: 6px; justify-items: end; }
+.demo-badge {
+  position: fixed; z-index: 6; top: 0; left: 50%; translate: -50% 0; padding: 6px 12px;
+  background: var(--ink); color: var(--bg); text-transform: none; letter-spacing: 0; font-size: 12px;
+}
+.demo-badge a { color: inherit; display: inline-flex; min-height: 24px; align-items: center; }

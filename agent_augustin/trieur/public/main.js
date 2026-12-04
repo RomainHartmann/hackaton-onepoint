@@ -769,6 +769,13 @@ function showError(msg) {
 }
 
 $('hint').textContent = coarse ? 'Touche un onglet' : 'Survole un onglet';
+// Mode démo bien visible : il rejoue toujours le même faux audit (rapport d'équipe audit-00, note C 67/100).
+if (demo) {
+  const badge = document.createElement('p');
+  badge.className = 'demo-badge';
+  badge.innerHTML = 'Mode démo : audit simulé, résultat toujours identique (C · 67/100). <a href="/">Quitter la démo</a>';
+  document.body.append(badge);
+}
 resize();
 document.fonts.ready.then(() => { fitName(); return loadProjects(); }).catch((e) => {
   showError(e.message);
