@@ -5,6 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Trieur d'audit</title>
   <link rel="icon" href="/lingot.png">
+  <!-- Polices préchargées : le nom du projet et les étiquettes 3D (CanvasTexture) attendent document.fonts.ready. -->
+  <link rel="preload" href="/vendor/fonts/plex/ibm-plex-mono-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/vendor/fonts/plex/ibm-plex-mono-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/vendor/fonts/archivo/archivo-latin-wdth-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/trieur.glb" as="fetch" crossorigin>
   <link rel="stylesheet" href="/style.css">
   <script type="importmap">
     { "imports": {
@@ -18,7 +23,7 @@
   <canvas id="scene" aria-hidden="true"></canvas>
   <div class="dots" aria-hidden="true"></div>
 
-  <header class="top">
+  <header id="top" class="top">
     <div class="brand">
       <img src="/lingot.png" alt="" width="28" height="28">
       <div>
@@ -33,7 +38,7 @@
     </dl>
   </header>
 
-  <aside class="side" aria-live="polite">
+  <aside id="side" class="side" aria-label="Détails du projet">
     <p class="label"><span aria-hidden="true">//</span> <span id="side-title">Dossier</span></p>
     <dl class="facts">
       <div><dt>Chemin</dt><dd id="path">—</dd></div>
@@ -44,31 +49,41 @@
     <ol class="log" id="log"></ol>
   </aside>
 
-  <main class="frame">
+  <main id="frame" class="frame">
     <span class="corner tl"></span><span class="corner tr"></span><span class="corner bl"></span><span class="corner br"></span>
     <div class="frame-head">
-      <p class="label"><span class="sq" aria-hidden="true"></span> <span id="status">Projet à auditer</span></p>
+      <p class="label"><span class="sq" aria-hidden="true"></span> <span id="status">Chargement des projets</span></p>
       <p class="label right">Année</p>
     </div>
     <div class="frame-body">
-      <h2 id="name" class="display">Chargement</h2>
+      <h2 id="name" class="display">Chargement…</h2>
       <p id="year" class="year">—</p>
     </div>
   </main>
 
+  <!-- Le trieur 3D est décoratif : cette liste est l'équivalent clavier / lecteur d'écran du survol des onglets.
+       Masquée visuellement, elle réapparaît dès qu'elle reçoit le focus clavier. -->
+  <div class="picker">
+    <label for="picker">Projet</label>
+    <select id="picker" disabled><option>Chargement…</option></select>
+  </div>
+  <p id="hint" class="hint" aria-hidden="true">Survole un onglet</p>
+  <!-- Annonces courtes pour les lecteurs d'écran (projet choisi, étapes de l'audit), jamais le flux de log. -->
+  <p id="announce" class="sr-only" aria-live="polite" aria-atomic="true"></p>
+
   <nav class="actions" aria-label="Actions">
-    <button id="prev" class="ghost icon" aria-label="Projet précédent">↑</button>
-    <button id="next" class="ghost icon" aria-label="Projet suivant">↓</button>
-    <button id="run" class="primary">Lancer l'audit</button>
+    <button id="prev" class="ghost icon" disabled aria-label="Projet précédent">↑</button>
+    <button id="next" class="ghost icon" disabled aria-label="Projet suivant">↓</button>
+    <button id="run" class="primary" disabled>Lancer l'audit</button>
     <button id="open" class="ghost" disabled>Voir le rapport</button>
   </nav>
 
-  <section id="report" class="report" hidden aria-labelledby="report-title">
+  <section id="report" class="report" hidden role="dialog" aria-modal="true" aria-labelledby="report-title">
     <div class="report-head">
       <p class="label" id="report-title">Rapport</p>
-      <button id="close" class="ghost">Fermer</button>
+      <button id="close" class="ghost" aria-keyshortcuts="Escape">Fermer <span aria-hidden="true">· Échap</span></button>
     </div>
-    <article id="report-body" class="md"></article>
+    <article id="report-body" class="md" tabindex="0" aria-label="Contenu du rapport"></article>
   </section>
 
   <p id="error" class="error" role="alert" hidden></p>

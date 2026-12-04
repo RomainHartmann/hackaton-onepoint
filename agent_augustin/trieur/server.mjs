@@ -62,6 +62,7 @@ async function describe(path) {
 }
 
 let projects = [];
+let scanning = null;
 async function scan() {
   const found = [];
   await Promise.all(ROOTS.map((r) => findRepos(r, 0, found)));
@@ -91,7 +92,12 @@ createServer(async (req, res) => {
   const p = decodeURIComponent(url.pathname);
   if (p.includes('..')) return send(res, 400, 'Bad path', 'text/plain');
 
-  if (p === '/api/projects') return send(res, 200, (await scan()).map(({ abs, ...rest }) => rest));
+  if (p === '/api/projects') {
+    // Le parcours disque + un `git log` par dépôt coûte plusieurs centaines de ms : on garde le résultat en mémoire
+    // et ?refresh=1 force un nouveau scan. La promesse partagée évite deux scans concurrents.
+    if (!scanning || url.searchParams.has('refresh')) scanning = scan().catch((e) => { scanning = null; throw e; });
+    return send(res, 200, (await scanning).map(({ abs, ...rest }) => rest));
+  }
 
   if (p === '/api/report') {
     const proj = projects[Number(url.searchParams.get('id'))];

@@ -13,7 +13,11 @@ const TAB_SCALE_X = 3.8;
 const TAB_W = 1216, TAB_H = 192;  // canvas de l'étiquette, au ratio de l'onglet allongé
 // Les onglets sont sur le flanc +X du trieur : on le tourne de trois quarts pour les montrer.
 const BASE_YAW = -0.85;
-const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const motionQuery = matchMedia('(prefers-reduced-motion: reduce)');
+let reduceMotion = motionQuery.matches;
+motionQuery.addEventListener('change', (e) => { reduceMotion = e.matches; kick(); });
+// Pas de survol sur écran tactile : l'indice change de verbe.
+const coarse = matchMedia('(hover: none)').matches;
 
 // ---------- Scène ----------
 const canvas = $('scene');
@@ -23,7 +27,12 @@ renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 
 const scene = new THREE.Scene();
-scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
+// PMREM calculé une fois : on libère le générateur et la scène source, seule la texture reste utile.
+const pmrem = new THREE.PMREMGenerator(renderer);
+const room = new RoomEnvironment();
+scene.environment = pmrem.fromScene(room, 0.04).texture;
+pmrem.dispose();
+room.traverse((o) => { if (o.isMesh) { o.geometry.dispose(); [o.material].flat().forEach((m) => m.dispose()); } });
 scene.environmentIntensity = 0.9;
 const key = new THREE.DirectionalLight(0xffffff, 1.6);
 key.position.set(0.6, 1.2, 1);
@@ -31,7 +40,7 @@ scene.add(key, new THREE.AmbientLight(0xffffff, 0.35));
 
 const camera = new THREE.PerspectiveCamera(28, 1, 0.01, 20);
 const rig = new THREE.Group();   // tourne lentement + suit la souris
-rig.rotation.y = -0.85;
+rig.rotation.y = BASE_YAW;
 scene.add(rig);
 
 const sliders = [];   // Folder{n}Slider, n = 1..10
@@ -39,28 +48,65 @@ const tabs = [];      // { front, back, edge } matériaux de chaque onglet
 const tabMeshes = []; // Folder{n}Tab, cibles du survol
 const lift = new Array(FOLDERS).fill(0);
 let model;
+let fit = null;   // { center, corners } du trieur à BASE_YAW, onglets allongés et intercalaire sorti compris
+
+// Direction de vue (trois quarts plongeant) : on ne garde que l'angle de l'ancienne caméra fixe.
+const VIEW_DIR = new THREE.Vector3(-0.15, 0.31, 1.05).normalize();
 
 function resize() {
   const w = innerWidth, h = innerHeight;
   renderer.setSize(w, h, false);
   camera.aspect = w / h;
-  // Sur mobile on recule pour garder le trieur entier entre l'en-tête et le titre.
-  const mobile = w < 768;
-  // Caméra serrée sur les onglets : c'est là que l'on choisit le projet.
-  camera.position.set(0, mobile ? 0.6 : 0.45, mobile ? 1.75 : 1.05);
-  camera.lookAt(mobile ? 0.13 : 0.15, mobile ? 0.1 : 0.14, 0);
+  // Zone libre réelle entre l'en-tête et le cadre du titre (et à gauche du panneau latéral en desktop) :
+  // les valeurs codées en dur coupaient le trieur à 390 px.
+  const top = $('top').getBoundingClientRect().bottom + 12;
+  const bottom = $('frame').getBoundingClientRect().top - 12;
+  const side = $('side');
+  // offsetParent vaut toujours null pour un élément fixed : on teste l'affichage.
+  const right = getComputedStyle(side).display !== 'none' ? side.getBoundingClientRect().left - 12 : w;
+  const freeW = Math.max(120, right), freeH = Math.max(120, bottom - top);
+  const cx = freeW / 2, cy = top + freeH / 2;
+  // Décale le centre de projection sur le centre de la zone libre (sans déplacer la caméra).
+  let ox = w / 2 - cx, oy = h / 2 - cy;
+  if (fit) {
+    // Ajustement itératif sur la projection réelle des 8 coins : la sphère englobante laissait trop de vide.
+    // 0.9 garde une marge pour le balancement et le suivi de la souris.
+    let dist = 1;
+    const v = new THREE.Vector3();
+    for (let it = 0; it < 4; it++) {
+      camera.position.copy(fit.center).addScaledVector(VIEW_DIR, dist);
+      camera.lookAt(fit.center);
+      camera.setViewOffset(w, h, ox, oy, w, h);
+      camera.updateProjectionMatrix();
+      camera.updateMatrixWorld();
+      let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+      for (const c of fit.corners) {
+        v.copy(c).project(camera);
+        const px = (v.x + 1) / 2 * w, py = (1 - v.y) / 2 * h;
+        x0 = Math.min(x0, px); x1 = Math.max(x1, px); y0 = Math.min(y0, py); y1 = Math.max(y1, py);
+      }
+      dist *= Math.max((x1 - x0) / freeW, (y1 - y0) / freeH) / 0.9;
+      ox += (x0 + x1) / 2 - cx; oy += (y0 + y1) / 2 - cy;
+    }
+    camera.position.copy(fit.center).addScaledVector(VIEW_DIR, dist);
+    camera.lookAt(fit.center);
+  }
+  camera.setViewOffset(w, h, ox, oy, w, h);
   camera.updateProjectionMatrix();
+  // Indice centré sous le trieur, dans la zone libre (pas sous le panneau latéral).
+  $('hint').style.setProperty('--hint-top', `${Math.round(bottom - 24)}px`);
+  $('hint').style.width = `${freeW}px`;
+  fitName();
+  kick();
 }
 addEventListener('resize', resize);
-resize();
 
 // ---------- Étiquettes d'onglets ----------
 // Face avant de l'onglet : UV de BoxGeometry avec flipY=false, donc le canvas est retourné verticalement.
-function tabTexture(text, index, color, highlight) {
-  const c = document.createElement('canvas');
-  c.width = TAB_W; c.height = TAB_H;
+function drawTab(tab, text, index, color, highlight) {
+  const c = tab.canvas;
   const g = c.getContext('2d');
-  g.translate(0, TAB_H); g.scale(1, -1);
+  g.setTransform(1, 0, 0, -1, 0, TAB_H);
   g.fillStyle = color; g.fillRect(0, 0, TAB_W, TAB_H);
   // Texte foncé sur les onglets clairs (jaune, vert clair, bleu ciel) pour garder un contraste lisible.
   const { r, g: gr, b } = new THREE.Color(color);
@@ -81,11 +127,17 @@ function tabTexture(text, index, color, highlight) {
   let label = text;
   while (g.measureText(label + '…').width > maxW && label.length > 3) label = label.slice(0, -1);
   g.fillText(label === text ? text : label + '…', x1, TAB_H / 2 + 4);
-  const t = new THREE.CanvasTexture(c);
-  t.colorSpace = THREE.SRGBColorSpace;
-  t.flipY = false;
-  t.anisotropy = renderer.capabilities.getMaxAnisotropy();
-  return t;
+  tab.texture.needsUpdate = true;
+}
+
+function makeTabTexture() {
+  const canvas = document.createElement('canvas');
+  canvas.width = TAB_W; canvas.height = TAB_H;
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.flipY = false;
+  texture.anisotropy = renderer.capabilities.getMaxAnisotropy();
+  return { canvas, texture };
 }
 
 // ---------- Données ----------
@@ -101,36 +153,75 @@ function tabColor(i) {
   return m ? '#' + m.color.getHexString(THREE.SRGBColorSpace) : '#2f6fe0';
 }
 
+// Contraste WCAG entre deux couleurs données en composantes sRGB 0..1.
+const luminance = ([r, g, b]) => [r, g, b]
+  .map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4))
+  .reduce((sum, v, i) => sum + v * [0.2126, 0.7152, 0.0722][i], 0);
+function contrast(a, b) {
+  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+  return (hi + 0.05) / (lo + 0.05);
+}
+const srgb = (c) => { const o = {}; c.getRGB(o, THREE.SRGBColorSpace); return [o.r, o.g, o.b]; };
+
 function applyTheme(hex) {
   const c = new THREE.Color(hex);
   const hsl = {}; c.getHSL(hsl);
   // Duotone : encre saturée, fond très clair de la même teinte (comme le site de référence).
-  const ink = new THREE.Color().setHSL(hsl.h, Math.max(0.55, hsl.s), 0.38);
   const bg = new THREE.Color().setHSL(hsl.h, 0.55, 0.9);
+  // L fixe donnait 1.5:1 sur les teintes jaune/vert : on fonce jusqu'à ce que --ink-soft (78 % d'encre,
+  // donc le texte le plus pâle) atteigne 4.5:1 sur --bg ; l'encre pleine et le blanc sur encre suivent.
+  const ink = new THREE.Color();
+  // HSL exprimé en sRGB : setHSL travaille sinon en linéaire et la boucle ne fonçait pas assez.
+  for (let l = 0.5; l > 0.05; l -= 0.01) {
+    ink.setHSL(hsl.h, Math.max(0.55, hsl.s), l, THREE.SRGBColorSpace);
+    const i = srgb(ink), k = srgb(bg);
+    const soft = i.map((v, n) => v * 0.78 + k[n] * 0.22);   // même mélange que color-mix(in srgb)
+    if (contrast(soft, k) >= 4.5 && contrast(i, [1, 1, 1]) >= 4.5) break;
+  }
   document.documentElement.style.setProperty('--ink', '#' + ink.getHexString());
   document.documentElement.style.setProperty('--bg', '#' + bg.getHexString());
 }
 
 function labelTabs() {
   // Les 10 intercalaires affichent la « page » de projets qui contient le projet actif.
+  // Seuls les onglets dont le contenu change sont redessinés (ancien et nouvel actif, ou changement de page).
   const page = Math.floor(active / FOLDERS) * FOLDERS;
   tabs.forEach((tab, k) => {
     const p = projects[page + k];
-    const color = '#' + tab.edge.color.getHexString(THREE.SRGBColorSpace);
-    const map = tabTexture(p ? p.name : '—', p ? page + k + 1 : 0, color, page + k === active);
-    for (const m of [tab.front, tab.back]) { m.map?.dispose(); m.map = map; m.color.set(0xffffff); m.needsUpdate = true; }
+    const key = `${p ? p.name : ''}|${page + k}|${page + k === active}`;
     sliders[k].visible = Boolean(p);
+    if (tab.key === key) return;
+    tab.key = key;
+    if (p) drawTab(tab, p.name, page + k + 1, tab.color, page + k === active);
   });
 }
 
-let lastPage = -1;
-function select(i) {
+// Nom complet du projet : on réduit la police jusqu'à tenir sur une ligne, puis on autorise le retour à la ligne.
+function fitName() {
+  const el = $('name');
+  el.style.fontSize = '';
+  el.classList.remove('is-wrapped');
+  let size = parseFloat(getComputedStyle(el).fontSize);
+  const min = innerWidth < 768 ? 22 : 34;
+  while (el.scrollWidth > el.clientWidth + 1 && size > min) { size -= 2; el.style.fontSize = `${size}px`; }
+  if (el.scrollWidth > el.clientWidth + 1) el.classList.add('is-wrapped');
+}
+
+// Annonce lecteur d'écran différée : molette et flèches font défiler vite, on n'annonce que le projet où l'on s'arrête.
+let announceTimer = 0;
+function announce(text, delay = 0) {
+  clearTimeout(announceTimer);
+  announceTimer = setTimeout(() => { $('announce').textContent = text; }, delay);
+}
+
+function select(i, { silent = false } = {}) {
   if (!projects.length || running) return;
   active = (i + projects.length) % projects.length;
   const p = projects[active];
-  const page = Math.floor(active / FOLDERS);
-  if (tabs.length) { labelTabs(); lastPage = page; }
+  if (tabs.length) labelTabs();
+  $('picker').value = String(active);
   $('name').textContent = p.name;
+  fitName();
   $('year').textContent = p.lastCommit ? new Date(p.lastCommit).getFullYear() : '—';
   $('counter').textContent = `${pad(active + 1)} / ${pad(projects.length)}`;
   $('path').textContent = p.path;
@@ -141,34 +232,54 @@ function select(i) {
   $('open').disabled = !p.hasReport;
   $('status').textContent = 'Projet à auditer';
   applyTheme(tabColor(active));
+  // Le select natif s'annonce déjà lui-même.
+  if (!silent) announce(`${p.name}, projet ${active + 1} sur ${projects.length}`, 500);
+  kick();
 }
 
 async function loadProjects() {
   const res = await fetch('/api/projects');
   if (!res.ok) throw new Error('Impossible de lister les projets');
   projects = await res.json();
+  const picker = $('picker');
+  picker.replaceChildren(...projects.map((p, i) => new Option(`${pad(i + 1)} · ${p.name}`, String(i))));
   if (!projects.length) {
     $('name').textContent = 'Aucun projet';
-    $('run').disabled = true;
+    $('status').textContent = 'Aucun dépôt git trouvé';
+    $('counter').textContent = '00 / 00';
+    $('hint').classList.add('is-off');
+    ['run', 'prev', 'next'].forEach((id) => { $(id).disabled = true; });
+    fitName();
     return;
   }
-  select(0);
+  ['picker', 'run', 'prev', 'next'].forEach((id) => { $(id).disabled = false; });
+  select(0, { silent: true });
 }
 
 // ---------- Audit ----------
 async function runAudit() {
   const p = projects[active];
   running = true;
-  ['run', 'prev', 'next', 'open'].forEach((id) => { $(id).disabled = true; });
+  ['run', 'prev', 'next', 'open', 'picker'].forEach((id) => { $(id).disabled = true; });
+  $('run').textContent = 'Audit en cours…';
+  $('hint').classList.add('is-off');
   $('log').replaceChildren();
   $('status').textContent = 'Audit en cours';
-  const log = (text) => { const li = document.createElement('li'); li.textContent = text; $('log').append(li); li.scrollIntoView({ block: 'end' }); };
+  announce(`Audit de ${p.name} lancé, cela peut prendre plusieurs minutes`);
+  // scrollIntoView ferait défiler la page entière : on ne fait défiler que la liste.
+  const log = (text, error = false) => {
+    const li = document.createElement('li'); li.textContent = text;
+    if (error) li.className = 'is-error';
+    $('log').append(li); $('log').scrollTop = $('log').scrollHeight;
+  };
 
-  const res = await fetch(`/api/audit?id=${p.id}`, { method: 'POST' });
+  let res;
+  try { res = await fetch(`/api/audit?id=${p.id}`, { method: 'POST' }); } catch { res = null; }
+  if (!res) { log('Serveur injoignable', true); return finish(false, 'Serveur injoignable'); }
   if (!res.ok || !res.body) {
     const { error } = await res.json().catch(() => ({ error: 'Erreur serveur' }));
-    log(error);
-    return finish(false);
+    log(error, true);
+    return finish(false, error);
   }
   const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
   let buf = '';
@@ -195,30 +306,51 @@ async function runAudit() {
   finish(false);
 }
 
-function finish(ok) {
+function finish(ok, reason = '') {
   running = false;
-  ['run', 'prev', 'next'].forEach((id) => { $(id).disabled = false; });
-  select(active);
-  $('status').textContent = ok ? 'Audit terminé' : 'Audit échoué';
-  if (ok) openReport();
+  ['run', 'prev', 'next', 'picker'].forEach((id) => { $(id).disabled = false; });
+  $('run').textContent = "Lancer l'audit";
+  $('hint').classList.remove('is-off');
+  select(active, { silent: true });
+  // Sur mobile le journal (panneau latéral) est masqué : le motif d'échec doit rester visible dans le statut.
+  $('status').textContent = ok ? 'Audit terminé' : `Audit échoué${reason ? ' · ' + reason : ''}`;
+  announce(ok ? `Audit de ${projects[active].name} terminé, ouverture du rapport` : `Audit échoué${reason ? ' : ' + reason : ''}`);
+  if (ok) openReport($('open'));
+  else $('run').focus();
 }
 
-async function openReport() {
+let reportOpener = null;
+async function openReport(opener = document.activeElement) {
   const p = projects[active];
-  const res = await fetch(`/api/report?id=${p.id}`);
-  if (!res.ok) return;
+  let res;
+  try { res = await fetch(`/api/report?id=${p.id}`); } catch { res = null; }
+  if (!res?.ok) { $('status').textContent = 'Rapport introuvable'; announce('Rapport introuvable'); return; }
   $('report-title').textContent = `Rapport · ${p.name}`;
   $('report-body').innerHTML = marked.parse(await res.text());
+  $('report-body').scrollTop = 0;
+  reportOpener = opener instanceof HTMLElement ? opener : $('run');
   $('report').hidden = false;
+  // Le reste de la page devient inerte : focus et lecteur d'écran restent dans le panneau.
+  for (const el of document.body.children) if (el !== $('report') && el.tagName !== 'SCRIPT') el.inert = true;
   $('close').focus();
+}
+
+function closeReport() {
+  $('report').hidden = true;
+  for (const el of document.body.children) el.inert = false;
+  // Retour du focus sur le bouton qui a ouvert le panneau (ou « Lancer » s'il est désactivé).
+  const back = reportOpener && !reportOpener.disabled ? reportOpener : $('run');
+  back.focus();
+  kick();
 }
 
 // ---------- Interactions ----------
 $('prev').onclick = () => select(active - 1);
 $('next').onclick = () => select(active + 1);
 $('run').onclick = runAudit;
-$('open').onclick = openReport;
-$('close').onclick = () => { $('report').hidden = true; $('run').focus(); };
+$('open').onclick = () => openReport($('open'));
+$('close').onclick = closeReport;
+$('picker').onchange = (e) => select(Number(e.target.value), { silent: true });
 
 let wheelLock = 0;
 addEventListener('wheel', (e) => {
@@ -227,8 +359,12 @@ addEventListener('wheel', (e) => {
   select(active + Math.sign(e.deltaY));
 }, { passive: true });
 addEventListener('keydown', (e) => {
-  if (e.key === 'Escape' && !$('report').hidden) return $('close').click();
-  if (!$('report').hidden) return;
+  if (!$('report').hidden) {
+    if (e.key === 'Escape') closeReport();
+    return;
+  }
+  // Les flèches gardent leur rôle natif dans le select et ne doivent pas changer de projet deux fois.
+  if (e.target instanceof HTMLSelectElement || e.altKey || e.ctrlKey || e.metaKey) return;
   if (e.key === 'ArrowDown' || e.key === 'ArrowRight') select(active + 1);
   if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') select(active - 1);
 });
@@ -247,7 +383,13 @@ const pointer = new THREE.Vector2();
 let hoverTimer = 0, hovered = -1;
 // Écran tactile : pas de survol, un appui sur l'onglet fait la même chose.
 canvas.addEventListener('pointerdown', (e) => { if (e.pointerType !== 'mouse') pick(e, 0); });
-canvas.addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse') pick(e, 90); });
+// Raycast au plus une fois par image : pointermove peut tirer bien plus souvent que l'écran ne se rafraîchit.
+let pendingMove = null;
+canvas.addEventListener('pointermove', (e) => {
+  if (e.pointerType !== 'mouse') return;
+  if (!pendingMove) requestAnimationFrame(() => { const ev = pendingMove; pendingMove = null; pick(ev, 90); });
+  pendingMove = e;
+});
 function pick(e, delay) {
   if (running || !$('report').hidden || !tabMeshes.length) return;
   pointer.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
@@ -260,17 +402,35 @@ function pick(e, delay) {
   if (k === hovered) return;
   hovered = k;
   clearTimeout(hoverTimer);
-  if (k >= 0) hoverTimer = setTimeout(() => select(Math.floor(active / FOLDERS) * FOLDERS + k), delay);
+  if (k >= 0) {
+    // Premier survol réussi : l'indice a rempli son rôle.
+    $('hint').classList.add('is-off');
+    hoverTimer = setTimeout(() => select(Math.floor(active / FOLDERS) * FOLDERS + k), delay);
+  }
 }
 canvas.addEventListener('pointerleave', () => { hovered = -1; clearTimeout(hoverTimer); canvas.style.cursor = ''; });
 
 const mouse = new THREE.Vector2();
-addEventListener('pointermove', (e) => mouse.set((e.clientX / innerWidth) * 2 - 1, (e.clientY / innerHeight) * 2 - 1));
+addEventListener('pointermove', (e) => {
+  mouse.set((e.clientX / innerWidth) * 2 - 1, (e.clientY / innerHeight) * 2 - 1);
+  if (!reduceMotion) kick();
+});
 
 // ---------- Boucle ----------
+// Rendu à la demande : la boucle s'arrête quand tout est immobile (mouvement réduit) ou quand l'onglet est caché,
+// et kick() la relance au moindre changement.
 const clock = new THREE.Clock();
+let rafId = 0;
+function kick() {
+  if (!rafId && model && !document.hidden) rafId = requestAnimationFrame(frame);
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { cancelAnimationFrame(rafId); rafId = 0; } else kick();
+});
 function frame() {
+  rafId = 0;
   const t = clock.getElapsedTime();
+  const before = rig.rotation.y + rig.rotation.x + lift.reduce((a, b) => a + b, 0);
   const target = BASE_YAW + (reduceMotion ? 0 : Math.sin(t * 0.25) * 0.08 + mouse.x * 0.15);
   rig.rotation.y += (target - rig.rotation.y) * 0.05;
   rig.rotation.x += ((reduceMotion ? 0 : mouse.y * 0.06) - rig.rotation.x) * 0.05;
@@ -282,7 +442,9 @@ function frame() {
     s.position.x = lift[i];
   });
   renderer.render(scene, camera);
-  requestAnimationFrame(frame);
+  const after = rig.rotation.y + rig.rotation.x + lift.reduce((a, b) => a + b, 0);
+  // Le balancement lent ne s'arrête jamais sauf en mouvement réduit : on ne boucle que s'il reste du mouvement.
+  if (!reduceMotion || Math.abs(after - before) > 1e-5) kick();
 }
 
 new GLTFLoader().load('/trieur.glb', (gltf) => {
@@ -308,13 +470,37 @@ new GLTFLoader().load('/trieur.glb', (gltf) => {
     // Onglet multi-primitives : GLTFLoader en fait un groupe de maillages (un par matériau).
     const mats = [];
     tab.traverse((o) => { if (o.isMesh) mats.push(...[o.material].flat()); });
-    tabs.push({ front: mats.find((m) => m.name.endsWith('Front')), back: mats.find((m) => m.name.endsWith('Back')), edge: mats.find((m) => m.name.endsWith('Edge')) });
+    const edge = mats.find((m) => m.name.endsWith('Edge'));
+    // Une seule texture par onglet, partagée par les deux faces et redessinée en place (pas de recréation).
+    const tabState = { edge, color: '#' + edge.color.getHexString(THREE.SRGBColorSpace), key: '', ...makeTabTexture() };
+    for (const m of [mats.find((x) => x.name.endsWith('Front')), mats.find((x) => x.name.endsWith('Back'))]) {
+      m.map = tabState.texture; m.color.set(0xffffff); m.needsUpdate = true;
+    }
+    tabs.push(tabState);
   }
-  window.__trieur = { model, THREE, camera, sliders };
-  if (projects.length) { lastPage = -1; select(active); }
-  frame();
+  // Cadrage calculé sur le trieur réel (onglets allongés + marge de l'intercalaire sorti) plutôt qu'à la main.
+  // Boîte prise dans le repère du rig (non tourné) puis tournée de BASE_YAW : une AABB monde serait trop large.
+  rig.rotation.set(0, 0, 0); rig.updateMatrixWorld(true);
+  const frameBox = new THREE.Box3().setFromObject(model);
+  frameBox.max.x += LIFT;
+  rig.rotation.y = BASE_YAW; rig.updateMatrixWorld(true);
+  const corners = [];
+  for (let i = 0; i < 8; i++) corners.push(new THREE.Vector3(i & 1 ? frameBox.max.x : frameBox.min.x, i & 2 ? frameBox.max.y : frameBox.min.y, i & 4 ? frameBox.max.z : frameBox.min.z).applyMatrix4(rig.matrixWorld));
+  fit = { center: frameBox.getCenter(new THREE.Vector3()).applyMatrix4(rig.matrixWorld), corners };
+  if (projects.length) select(active, { silent: true });
+  resize();
 }, undefined, () => showError('Modèle 3D introuvable'));
 
-function showError(msg) { $('error').textContent = msg; $('error').hidden = false; }
+function showError(msg) {
+  $('error').textContent = msg; $('error').hidden = false;
+  $('status').textContent = 'Erreur';
+}
 
-document.fonts.ready.then(loadProjects).catch((e) => showError(e.message));
+$('hint').textContent = coarse ? 'Touche un onglet' : 'Survole un onglet';
+resize();
+document.fonts.ready.then(() => { fitName(); return loadProjects(); }).catch((e) => {
+  showError(e.message);
+  $('name').textContent = 'Indisponible';
+  ['run', 'prev', 'next'].forEach((id) => { $(id).disabled = true; });
+  fitName();
+});
