@@ -114,7 +114,7 @@ export async function playBuilding(data, { reduceMotion, onFloor } = {}) {
       // Desktop : le panneau des constats occupe la droite, on décale la vue pour garder les postes visibles.
       const shift = w / h < 1 ? 0 : 1.6;
       room.camera.position.x = shift;
-      room.look.set(shift, w / h < 1 ? -1.5 : 1.1, -4.5);
+      room.look.set(shift, w / h < 1 ? -1.2 : 1.6, -4.5);
       room.camera.lookAt(room.look);
       room.camera.updateProjectionMatrix();
     }
