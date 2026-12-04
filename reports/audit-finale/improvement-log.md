@@ -2,38 +2,22 @@
 
 | Round | Constats vérifiés | Rejetés (extrait introuvable) | Oublis (critique) | Faux positifs | Score critique | Règles apprises |
 |---|---|---|---|---|---|---|
-| 1 | 74 | 0 | 9 | 7 | 7/10 | 3 |
-| 2 | 76 | 0 | 9 | 7 | 8/10 | 3 |
+| 1 | 73 | 0 | 11 | 5 | Accessibilité 7/10, Sécurité 8/10, Green IT 7/10 | 6 |
 
 ## Round 1
 
 **Règles apprises :**
-- LEARNED-28 [security] (majeure) Dans un handler serveur, toute fonction async passée en callback (à une API de base de données, un timer ou un événement) doit capturer ses erreurs (try/catch → next(err)) ; sinon une seule requête qui lève une exception provoque un rejet non géré qui peut arrêter le processus.
-- LEARNED-29 [security] (majeure) Dans un fichier serveur ou de routes avec authentification par cookie de session, chaque route POST/PUT/DELETE qui modifie l'état doit être protégée par un jeton CSRF ou par un cookie SameSite=Lax/Strict ; sinon signaler le CSRF.
-- LEARNED-30 [green] (mineure) Dans un script inclus sur toutes les pages, toute initialisation de widget lourd (carte, graphique, lecteur) doit être conditionnée à l'existence de son conteneur sur la page ; une initialisation inconditionnelle est à signaler, car elle télécharge des bibliothèques et des ressources pour rien.
+- LEARNED-40 [a11y] (majeure) Dans un fichier de routeur, lister les chemins GET déclarés. Si le routeur ne déclare aucune route GET pour sa racine ou pour une page nommée (compte, profil, panier…), signaler que tout lien de navigation vers ce chemin aboutit à un 404 sans message explicite (WCAG 3.3.1 / 4.1.3).
+- LEARNED-41 [a11y] (mineure) Un formatage de date ou de nombre côté serveur (moment, date-fns, toLocaleString sans argument) appelé sans locale explicite produit du texte anglais sur un site non anglophone : le signaler (WCAG 3.1.2).
+- LEARNED-42 [security] (majeure) Dans un handler de route publique, signaler tout appel à une API externe payante ou à quota (clé d'API en paramètre) exécuté à chaque requête, ou dans une boucle sur les résultats, sans cache ni limitation de débit : un seul visiteur peut épuiser le quota ou la facture.
+- LEARNED-43 [security] (mineure) Pour express.static, rappeler que les dotfiles (.env, .git) sont ignorés par défaut (option dotfiles:'ignore') : ne pas affirmer qu'ils sont téléchargeables sauf si dotfiles:'allow' est configuré. Signaler plutôt les fichiers non cachés exposés (*.db, *.js serveur, package.json, logs).
+- LEARNED-44 [green] (majeure) Dans une feuille CSS, toute règle `display: none` sur un conteneur dont le nom évoque un widget lourd (map, carte, chart, player, slider) est à signaler pour vérification : si ce widget est initialisé sans condition, sa bibliothèque et ses ressources (tuiles, données) sont téléchargées alors que rien n'est affiché.
+- LEARNED-45 [green] (mineure) Dans un handler, signaler tout `.filter()`/`.find()` appliqué au résultat complet d'une requête SQL quand le critère porte sur des colonnes de la table : le filtrage doit être fait en base par un WHERE.
 
 **Faux positifs signalés :**
-- F011 : L'image de trajet.ejs:4 a bien alt="". L'avatar est décoratif puisque le prénom du conducteur est écrit juste après, donc A11Y-01 est respectée.
-- F029 : Le filtre n'est jamais concaténé dans le SQL : il est passé à eval (déjà signalé par F026). Le classer en SEC-04 est faux, et c'est un doublon.
-- F015 : #carte-fond est en display:none dans le CSS, donc absent de l'arbre d'accessibilité. Le vrai problème est green : une carte chargée pour rien.
-- F020 : Doublon de F019 (même fichier .env, même règle SEC-02).
-- F062 : Doublon de F060 (absence de pagination sur la même liste).
-- F065 : Doublon de F058 (moment, GREEN-05).
-- F031 : Doublon de F021/F028 (même SESSION_SECRET faible).
-
-## Round 2
-
-**Règles apprises :**
-- LEARNED-31 [security] (critique) Dans un fichier serveur, si le dossier servi en statique est la racine du projet (__dirname, '.', racine du dépôt), signaler chaque fichier sensible qui y est créé ou lu par le code (base SQLite *.db, .env, logs, uploads) comme téléchargeable publiquement.
-- LEARNED-32 [security] (majeure) Dans un serveur Express/Koa, vérifier qu'un middleware d'erreur final (4 arguments) existe et que NODE_ENV=production est garanti au lancement ; sinon next(err) renvoie la stack trace au client.
-- LEARNED-33 [a11y] (majeure) Un message d'erreur ou de succès rendu par un gabarit doit contenir du texte : un élément vide stylé seulement par une couleur ou une bordure est à signaler (information par la couleur seule, non annoncée).
-
-**Faux positifs signalés :**
-- F010 : L'image de trajet.ejs:4 a bien un attribut alt="". C'est un avatar décoratif, le prénom du conducteur est donné juste en dessous : il n'y a pas d'alt manquant.
-- F026 : La valeur du select filtre n'est pas concaténée dans le SQL : elle est passée à eval() (déjà signalé en F024). Le classement en injection SQL est faux et fait doublon.
-- F045 : trajet.id est la clé primaire INTEGER lue en base, pas une entrée libre : aucune injection JS n'est exploitable. Seul l'argument CSP est vrai, et il est déjà couvert par F053.
-- F071 : Express pose par défaut un ETag faible sur res.json, donc l'affirmation « ni ETag » est fausse. En plus, LEARNED-26 vise un Cache-Control public présent, alors qu'ici il n'y en a aucun.
-- F055 : trajet.ejs inclut le partial d'en-tête : l'absence de CSP est déjà signalée en F053 (doublon).
-- F017 : Doublon de F018 (même fichier .env, même règle SEC-02).
-- F056 : maxlength/required côté client ne sont pas un contrôle de sécurité. La vraie absence de validation côté serveur est déjà signalée en F040.
+- F013 : views/trajet.ejs:4 porte bien alt="" : l'avatar est décoratif, car le prénom du conducteur est donné en texte juste en dessous (ligne 5). Le constat « image sans attribut alt » est faux.
+- F017 : #carte-fond a la classe .carte-fond, qui vaut display:none dans style.css:21-24. Ce conteneur est donc absent de l'arbre d'accessibilité et n'a aucun impact a11y. Le seul effet est un chargement de tuiles inutile, ce qui relève de l'axe green.
+- F027 : `filtre` n'est jamais injecté dans une requête SQL : routes/trajets.js:23 le passe à eval() côté JavaScript. La vulnérabilité réelle est l'exécution de code, déjà signalée par F025. Ce constat est un doublon avec un mauvais mécanisme et le mauvais fichier (la vue ne fait que proposer des valeurs).
+- F048 : La connexion fait une seule requête SQL `WHERE email = ? AND mot_de_passe = ?` et calcule toujours hacher(req.body.mdp) avant. Il n'y a pas de court-circuit `user && compare()`, donc pas de différence de temps exploitable pour énumérer les comptes.
+- F055 : trajet.id vient d'une colonne INTEGER PRIMARY KEY renvoyée par une requête paramétrée. L'attaquant ne peut pas en contrôler la valeur, donc aucun chemin d'injection JS n'existe. Le constat lui-même admet qu'il n'est pas démontré.
 
