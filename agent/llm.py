@@ -2,16 +2,58 @@
 import json
 import os
 import subprocess
+import threading
+import time
 import urllib.request
 
 BACKEND = os.environ.get("LLM_BACKEND", "claude")
 OLLAMA_URL = os.environ.get("OLLAMA_URL", "http://127.0.0.1:11434")
 OLLAMA_MODEL = os.environ.get("OLLAMA_MODEL", "qwen3.5:4b")
 COSTS = []  # USD per claude call, for the report's traceability section
+TRACE_DIR = None  # set per repo: every prompt and its raw answer are saved there (deliverable: "résultats de leurs prompts")
+_LOCK = threading.Lock()
+_N = [0]
 
 
-def ask(prompt, schema, model="sonnet", cwd=None, tools=""):
-    """tools="" = pure completion; e.g. "Read,Grep,Glob" lets the model explore `cwd` (claude backend only)."""
+def start_trace(path):
+    """Empty `path` and save every following call there as NNN-<label>.json."""
+    global TRACE_DIR
+    os.makedirs(path, exist_ok=True)
+    for f in os.listdir(path):
+        if f.endswith(".json"):
+            os.remove(os.path.join(path, f))
+    TRACE_DIR, _N[0] = path, 0
+
+
+def ask(prompt, schema, model="sonnet", cwd=None, tools="", label="call"):
+    """Traced wrapper: same contract as _ask, plus one JSON file per call in TRACE_DIR."""
+    t0, cost, out, err = time.time(), [0], None, None
+    try:
+        out = _ask(prompt, schema, model, cwd, tools, cost)
+        return out
+    except Exception as e:
+        err = str(e)
+        raise
+    finally:
+        if TRACE_DIR:
+            _trace(label, model, tools, prompt, out, err, time.time() - t0, cost[0])
+
+
+def _trace(label, model, tools, prompt, out, err, seconds, cost):
+    from scan import redact  # late import: scan does not depend on llm
+    with _LOCK:
+        _N[0] += 1
+        n = _N[0]
+    name = f"{n:03d}-" + "".join(c if c.isalnum() or c in "-." else "_" for c in label)[:80] + ".json"
+    rec = {"label": label, "backend": BACKEND, "model": OLLAMA_MODEL if BACKEND == "ollama" else model,
+           "tools": tools or None, "seconds": round(seconds, 1), "cost_usd": round(cost, 4),
+           "prompt": redact(prompt), "response": json.loads(redact(json.dumps(out, ensure_ascii=False))) if out is not None else None,
+           "error": err}
+    with open(os.path.join(TRACE_DIR, name), "w", encoding="utf-8") as fh:
+        json.dump(rec, fh, ensure_ascii=False, indent=2)
+
+
+def _ask(prompt, schema, model, cwd, tools, cost):
     if BACKEND == "ollama":
         if tools:  # the critic would judge the repo without reading it
             raise RuntimeError("les outils d'exploration demandent le backend claude")
@@ -24,7 +66,8 @@ def ask(prompt, schema, model="sonnet", cwd=None, tools=""):
     if out.returncode != 0:
         raise RuntimeError(f"claude failed: {out.stderr[-500:] or out.stdout[-500:]}")
     res = json.loads(out.stdout)
-    COSTS.append(res.get("total_cost_usd") or 0)
+    cost[0] = res.get("total_cost_usd") or 0
+    COSTS.append(cost[0])
     if res.get("structured_output") is None:
         raise RuntimeError(f"no structured output: {res.get('result', '')[:300]}")
     return res["structured_output"]

@@ -2,15 +2,13 @@
 
 | Round | Constats vérifiés | Rejetés (extrait introuvable) | Oublis (critique) | Faux positifs | Score critique | Règles apprises |
 |---|---|---|---|---|---|---|
-| 1 | 27 | 0 | 4 | 2 | Accessibilité 9/10, Sécurité 7/10, Green IT 9/10 | 2 |
+| 1 | 27 | 0 | 1 | 1 | Accessibilité 9/10, Sécurité 7/10, Green IT 9/10 | 1 |
 
 ## Round 1
 
 **Règles apprises :**
-- LEARNED-68 [security] (mineure) Quand une commande de lancement (README, script, Dockerfile) sert un dossier en statique (`python -m http.server`, `npx serve`, `php -S`), vérifier si ce dossier est la racine du dépôt ; si oui, signaler que .git/ et les fichiers de projet sont téléchargeables.
-- LEARNED-69 [security] (mineure) Calibrer la sévérité d'une clé d'API selon où elle est utilisée : une clé injectée dans une URL de script chargée par le navigateur (maps.googleapis.com/...?key=) est publique par conception. La classer mineure avec la recommandation de la restreindre par référent, jamais critique sous SEC-01.
+- LEARNED-92 [green] (mineure) Dans un script qui interroge à répétition une ressource locale statique (fichier .json servi tel quel) pour en déduire un état, vérifier si cet état pourrait être calculé côté client à partir de données déjà présentes dans le script (constantes, horloge). Si c'est le cas, signaler la requête comme inutile et pas seulement sa fréquence.
 
 **Faux positifs signalés :**
-- F016 : Le polling toutes les secondes de horaires.json est déclenché par le navigateur du visiteur lui-même. Aucun déclencheur n'est contrôlé par un attaquant au-delà d'une simple requête HTTP, qu'il pourrait envoyer directement. C'est un problème de sobriété (requêtes réseau inutiles, batterie), pas de sécurité.
-- F019 : C'est un doublon de F020, compté une seconde fois. Il affirme aussi que la page n'a « aucun usage jQuery visible », ce qui est inexact : script.js, inclus en index.html:64, utilise $ aux lignes 31, 36 et 52. Le seul élément nouveau (version non minifiée, chargée de façon bloquante dans le <head>) aurait dû être ajouté à F020 plutôt que de créer un second constat majeur.
+- `script.js:1` : La clé AIza… est une clé Google Maps JavaScript destinée au navigateur : script.js:41 l'injecte dans l'URL du script maps.googleapis.com chargé côté client. Elle est publique par conception, la classer critique sous SEC-01 n'est pas justifié. Selon LEARNED-48/69, il faut la classer mineure et recommander de la restreindre par référent HTTP et par API.
 

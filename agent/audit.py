@@ -150,7 +150,8 @@ def llm_findings(root, rel, axis, tree, hints=(), known=(), context=""):
     lines = open(os.path.join(root, rel), encoding="utf-8", errors="replace").read().splitlines()
     numbered = "\n".join(f"{i:4d} | {l[:400]}" for i, l in enumerate(lines, 1))
     try:
-        res = llm.ask(prompt_for(rel, axis, numbered, tree, hints, known, context), FINDINGS_SCHEMA, model=MODEL)
+        res = llm.ask(prompt_for(rel, axis, numbered, tree, hints, known, context), FINDINGS_SCHEMA, model=MODEL,
+                      label=f"audit-{axis}-{rel}")
     except Exception as e:  # one failed call must not kill the whole audit
         print(f"  ! {rel} [{axis}] {e}", file=sys.stderr)
         return [], 0, [], 1
@@ -210,7 +211,7 @@ Routes déclarées :
 Fichiers du dépôt :
 {tree}"""
     try:
-        res = llm.ask(prompt, CROSS_SCHEMA, model=MODEL)
+        res = llm.ask(prompt, CROSS_SCHEMA, model=MODEL, label="crossfile")
     except Exception as e:
         print(f"  ! cohérence inter-fichiers: {e}", file=sys.stderr)
         return []
@@ -299,7 +300,7 @@ Barème de sévérité :
 Constats :
 {listing}"""
     try:
-        res = llm.ask(prompt, CONSOLIDATE_SCHEMA, model=model or MODEL)
+        res = llm.ask(prompt, CONSOLIDATE_SCHEMA, model=model or MODEL, label="consolidate")
     except Exception as e:
         print(f"  ! consolidation: {e}", file=sys.stderr)
         return findings, {"groups": 0, "severity_changes": 0, "dropped": []}
@@ -438,9 +439,11 @@ if __name__ == "__main__":
     ap.add_argument("--out")
     a = ap.parse_args()
     name = os.path.basename(os.path.abspath(a.repo))
+    out = a.out or os.path.join(ROOT, "reports", name)
+    llm.start_trace(os.path.join(out, "raw"))
     t0, c0 = time.time(), len(llm.COSTS)
     fs, st = audit(os.path.abspath(a.repo))
     fs, st["consolidation"] = consolidate(fs)
     st["seconds"], st["cost_usd"] = time.time() - t0, sum(llm.COSTS[c0:])
-    write_report(fs, st, name, a.out or os.path.join(ROOT, "reports", name))
+    write_report(fs, st, name, out)
     print(f"{len(fs)} constats -> reports/{name}/report.md", file=sys.stderr)
