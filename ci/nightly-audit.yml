@@ -1,0 +1,26 @@
+# Audit nightly (accessibilité · sécurité · green IT) par l'agent RomainHartmann/hackaton-onepoint.
+# À copier tel quel dans VOTRE dépôt : .github/workflows/nightly-audit.yml
+# Puis Settings > Secrets and variables > Actions > New repository secret :
+#   CLAUDE_CODE_OAUTH_TOKEN  (sortie de `claude setup-token`)   ou   ANTHROPIC_API_KEY
+name: Audit nightly
+
+on:
+  schedule:
+    - cron: "17 2 * * *"   # chaque nuit à 02:17 UTC
+  workflow_dispatch:       # lancement à la main : onglet Actions > Audit nightly > Run workflow
+
+permissions:
+  contents: read
+  issues: write            # pour publier le rapport dans une issue (retirer avec issue: false)
+
+jobs:
+  audit:
+    uses: RomainHartmann/hackaton-onepoint/.github/workflows/audit-reusable.yml@main
+    with:
+      max_rounds: 3          # rounds de relecture max
+      fail_on: none          # critique | majeure | mineure | none : rend le job rouge au-delà du seuil
+      issue: true            # rapport publié dans une issue « audit-nightly » mise à jour chaque nuit
+      skip_if_unchanged: true
+    secrets:
+      CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}

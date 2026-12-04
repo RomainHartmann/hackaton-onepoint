@@ -110,6 +110,11 @@ python3 tests/test_agent.py                                     # tests hors lig
 
 En mode `ollama`, les relecteurs ont besoin d'outils d'exploration : ils sont sautés (l'erreur est explicite), et l'audit vérifié et consolidé reste produit. `npm audit` est utilisé s'il est installé. Ce mode n'a pas été retesté sur la version actuelle : à vérifier avant de s'en servir.
 
+### CI/CD (GitHub Actions)
+
+- **Audit nightly de n'importe quel dépôt** : un autre dépôt copie [`ci/nightly-audit.yml`](ci/nightly-audit.yml) dans ses `.github/workflows/` et ajoute le secret `CLAUDE_CODE_OAUTH_TOKEN` (ou `ANTHROPIC_API_KEY`). Chaque nuit, notre agent l'audite et publie le rapport (résumé du run, artefact, issue). Il peut aussi faire échouer le job au-delà d'un seuil de sévérité. Mode d'emploi : [`ci/README.md`](ci/README.md). La logique est dans le workflow réutilisable `.github/workflows/audit-reusable.yml`.
+- **CI de l'agent** (`.github/workflows/ci.yml`) : tests hors ligne à chaque push sur `main` et chaque pull request.
+
 ## Extras
 
 - [`dashboard/`](dashboard/README.md) : dashboard global en 3D. Il liste les dépôts git du poste, lance l'agent sur celui choisi et affiche le rapport.
