@@ -1,0 +1,106 @@
+{
+  "label": "consolidate",
+  "backend": "claude",
+  "model": "opus",
+  "tools": null,
+  "seconds": 29.0,
+  "cost_usd": 0.1341,
+  "prompt": "Tu consolides le rapport d'audit d'un dépôt (accessibilité, sécurité, green IT). Les constats ci-dessous sont tous vérifiés dans le code, mais ils ont été produits fichier par fichier : une même cause racine apparaît souvent plusieurs fois.\n\n1. `groups` : regroupe les constats qui ont la MÊME cause racine (même problème sur plusieurs lignes ou fichiers ; une dépendance signalée dans le manifeste et à son import ; un secret dans un fichier de config et dans le code qui le lit ; une même configuration signalée dans deux axes). Ne regroupe pas deux problèmes différents qui partagent seulement un fichier ou un thème. Pour chaque groupe (au moins 2 ids) : un seul axe (celui de l'impact principal), la sévérité selon le barème, une `description` d'une ou deux phrases qui couvre tous les emplacements, et une `fix` concrète sur une ligne qui garde le code corrigé (avant → après) des constats regroupés.\n2. `severity_changes` : pour un constat NON regroupé dont la sévérité contredit le barème, donne la sévérité juste et la raison. N'en mets pas si la sévérité est défendable.\n3. `not_findings` : les constats que le barème exclut EXPLICITEMENT de leur axe (bonne pratique sans critère WCAG A/AA en échec, mise en cache présentée comme un gaspillage, erreur avalée sans impact de sécurité, corollaire d'un autre constat qui a la même correction). Sois strict : dans le doute, garde le constat.\nNe crée aucun constat et n'invente aucun emplacement. Écris en français.\n\nBarème de sévérité :\nAccessibilité :\n- critique : un utilisateur est bloqué : action inutilisable au clavier (div/span cliquable), focus visible supprimé sans remplacement sur les liens et boutons, formulaire essentiel inutilisable au lecteur d'écran.\n- majeure : champ sans label, image porteuse de sens sans alt, contraste de texte < 4.5:1, `lang` absent, zoom bloqué, information essentielle donnée par la couleur seule, contenu animé sans pause.\n- mineure : hiérarchie de titres, lien générique (le contexte du même `<li>`/paragraphe suffit à WCAG 2.4.4), iframe sans title, image décorative sans `alt=\"\"`, landmarks, faux bouton `<a href=\"#\">` activable à Entrée, titre de page non distinctif.\n- Un élément masqué (`display:none`, `hidden`) n'a pas d'impact a11y. Une bonne pratique absente sans critère WCAG A/AA en échec n'est pas un constat. Un lien ou une route inexistante (bug fonctionnel) n'est pas de l'a11y.\n\nSécurité :\n- critique : exploitable sans prérequis avec un impact grave : injection SQL/commande, eval ou désérialisation sur une entrée, path traversal, XSS atteinte par une entrée ou l'URL, secret de production commité (.env, clé privée, mot de passe), contournement d'authentification, fichiers sensibles servis publiquement.\n- majeure : exploitable sous condition ou impact limité : IDOR, hash MD5/SHA1 de mot de passe, CSRF sur une action sensible, CORS `*` avec credentials, dépendance avec un avis élevé dans un composant utilisé, cookie de session non protégé, ressource partagée épuisable par un seul compte, stack traces renvoyées au client.\n- mineure : durcissement : en-têtes absents (CSP, HSTS), SRI, lockfile, Docker en root, rate limit absent sur la connexion, validation de type/longueur sans exploit, jeton prévisible jamais utilisé, compte de démo dans un script de seed, JWT trop long.\n- Un constat sécurité nomme un déclencheur contrôlé par l'attaquant, un chemin atteignable et un impact concret dans CE dépôt ; sinon mineure au plus. Une erreur avalée sans impact de sécurité n'est pas un constat sécurité.\n\nGreen IT :\n- critique : gaspillage massif et permanent seulement : boucle de requêtes sans fin (effet sans dépendances qui recharge), plusieurs Mo téléchargés à chaque page sans usage.\n- majeure : image ou vidéo > 1 Mo affichée, polling < 10 s, requête N+1 (réseau ou SQL) sur une route fréquente, bibliothèque lourde envoyée au navigateur pour un usage trivial, widget ou carte chargé sur toutes les pages sans être affiché, dossier de build commité.\n- mineure : image de 200 Ko à 1 Mo, polling de 10 à 60 s ou qui continue onglet masqué, dépendance lourde côté serveur, compression ou cache HTTP absents, `SELECT *` sur peu de colonnes, lazy-loading absent hors écran, polices tierces, `console.log`.\n- Les middlewares statiques envoient ETag/Last-Modified par défaut (pas de « retéléchargé à chaque visite »). Pas de lazy-loading au-dessus de la ligne de flottaison. Mettre en cache est un gain, pas un problème.\n\nConstats :\nC001 [a11y/critique] index.html:40 A11Y-07 : Le faux bouton `div.bouton` appelant `ouvrirCommande()` n'est ni focusable ni activable au clavier : un utilisateur clavier ou lecteur d'écran ne peut pas accéder aux informations de commande. | extrait : <div class=\"bouton\" onclick=\"ouvrirCommande()\">Commander</div>\nC002 [a11y/majeure] index.html:2 A11Y-04 : `<html>` sans attribut `lang`. | extrait : <html>\nC003 [a11y/majeure] index.html:13 A11Y-01 : Image sans attribut `alt`. | extrait : <img src=\"img/logo.png\" class=\"logo\">\nC004 [a11y/majeure] index.html:49 A11Y-02 : Le champ e-mail de `#form-newsletter` n'a que son placeholder comme libellé : pas de nom accessible fiable et l'indication disparaît à la saisie. | extrait : <input type=\"email\" name=\"email\" placeholder=\"Votre e-mail\">\nC005 [a11y/majeure] script.js:59 LEARNED-70 : Toutes les secondes, rafraichirStatut() fait un fetch puis réécrit le texte visible de #statut-ouverture. La page n'offre aucun contrôle pour mettre en pause ou arrêter cette mise à jour automatique. Elle tourne indéfiniment (WCAG 2.2.2 Pause, arrêt, masquage ; RGAA 13.8). | extrait : setInterval(rafraichirStatut, 1000);\nC006 [a11y/majeure] style.css:28 A11Y-12 : Le texte de `.slogan` (#c9bfb3) sur le fond de page #fffaf2 n'atteint qu'environ 1,7:1 (le parent `header` n'a pas de fond propre), il est quasi illisible pour les personnes malvoyantes. | extrait : color: #c9bfb3;\nC007 [a11y/majeure] style.css:64 A11Y-09 : La règle `input:focus, button:focus` supprime l'indicateur de focus natif des champs et boutons sans style de remplacement : l'utilisateur au clavier ne voit plus où il se trouve. | extrait : outline: none;\nC008 [a11y/majeure] style.css:78 A11Y-12 : Le texte de `.mentions` (#d8d0c6, 0,8rem) sur le fond #fffaf2 du pied de page n'atteint qu'environ 1,5:1 : les mentions sont illisibles pour beaucoup d'utilisateurs. | extrait : color: #d8d0c6;\nC009 [a11y/mineure] index.html:33 LEARNED-01 : Le statut d'ouverture est mis à jour par script après chargement sans `role=\"status\"` ni `aria-live` : le changement n'est pas annoncé. | extrait : <p id=\"statut-ouverture\">Chargement…</p>\nC010 [a11y/mineure] index.html:41 LEARNED-02 : Le panneau `#panneau-commande` est révélé par un contrôle qui n'expose ni état replié/déplié ni lien avec le bloc. | extrait : <div id=\"panneau-commande\" hidden>\nC011 [a11y/mineure] index.html:49 A11Y-20 : Le champ de newsletter collecte l'e-mail de l'utilisateur, mais n'a pas d'attribut autocomplete. Le navigateur et les aides techniques ne peuvent donc pas identifier ni préremplir cette donnée (WCAG 1.3.5). | extrait : <input type=\"email\" name=\"email\" placeholder=\"Votre e-mail\">\nC012 [a11y/mineure] index.html:56 LEARNED-03 : Le conteneur `#carte` rempli par un script tiers n'a ni nom accessible ni alternative textuelle (adresse, lien) à proximité. | extrait : <div id=\"carte\"></div>\nC013 [security/critique] script.js:13 SEC-06 : Le paramètre d'URL `prenom` (lu par `params.get(\"prenom\")` ligne 11) est concaténé puis injecté tel quel via `innerHTML` dans `#message-accueil` : un lien `index.html?prenom=<img src=x onerror=...>` envoyé à un visiteur exécute du JavaScript arbitraire dans sa page (XSS DOM, sans aucun prérequis). | extrait : document.getElementById(\"message-accueil\").innerHTML =\nC014 [security/mineure] README.md:10 LEARNED-68 : La commande de lancement documentée sert la racine du dépôt en statique, et `http.server` écoute par défaut sur toutes les interfaces (0.0.0.0). Toute machine du même réseau peut télécharger `/.git/` (historique complet, `.git/config` avec l'URL du remote), `README.md` et `.gitattributes`, et le listage des répertoires est actif pour tout dossier sans `index.html` (ex. `/img/`). Impact limité ici (aucun secret serveur dans le dépôt, la clé Maps étant déjà publique dans `script.js`), d'où mineure. | extrait : python -m http.server 8080\nC015 [security/mineure] index.html:4 LEARNED-04 : Le `<head>` ne déclare aucune Content-Security-Policy alors que la page charge un script tiers (`https://code.jquery.com/jquery-3.7.1.js`, ligne 9) et `script.js` : si une XSS ou une compromission du CDN survient, rien n'empêche le script injecté de s'exécuter et d'exfiltrer l'e-mail saisi dans `#form-newsletter`. | extrait : <meta charset=\"utf-8\">\nC016 [security/mineure] index.html:7 LEARNED-47 : La feuille de style Google Fonts est chargée automatiquement à chaque visite, sans consentement et sans contrôle d'intégrité possible (contenu généré dynamiquement) : l'adresse IP de chaque visiteur est transmise à Google, et la page dépend d'une CSS tierce que le site ne maîtrise pas. | extrait : <link rel=\"stylesheet\" href=\"https://fonts.googleapis.com/css2?family=Playfair+Display:wght@100..900\nC017 [security/mineure] index.html:9 SEC-18 : Script tiers chargé depuis un CDN sans `integrity` (SRI). | extrait : <script src=\"https://code.jquery.com/jquery-3.7.1.js\"></script>\nC018 [security/mineure] index.html:40 LEARNED-112 : Le gestionnaire en ligne `onclick=\"ouvrirCommande()\"` oblige à autoriser `'unsafe-inline'` dans `script-src`, ce qui annule la protection d'une Content-Security-Policy contre les XSS sur cette page. | extrait : onclick=\"ouvrirCommande()\"\nC019 [security/mineure] script.js:60 LEARNED-47 : `chargerCarte()` est appelée automatiquement au chargement de la page et injecte dans `document.head` le script tiers `maps.googleapis.com` (ligne 41) sans clic ni consentement : l'IP de chaque visiteur est transmise à Google et un script tiers, sans contrôle d'intégrité possible, s'exécute dans la page. | extrait : chargerCarte();\nC020 [green/majeure] img/devanture.png GREEN-01 : Image de 4.0 Mo en PNG. | extrait : \nC021 [green/majeure] index.html:9 GREEN-05 : jQuery 3.7.1 non minifié est chargé depuis un CDN tiers, bloquant le rendu (sans defer), pour un usage probablement trivial dans script.js ; l'utilisateur télécharge ~280 Ko et fait une requête tierce supplémentaire. | extrait : <script src=\"https://code.jquery.com/jquery-3.7.1.js\"></script>\nC022 [green/majeure] index.html:56 LEARNED-44 : Le conteneur #carte est destiné à un widget de carte ; si script.js l'initialise (bibliothèque et tuiles) au chargement sans condition ni chargement à la demande, des ressources lourdes sont téléchargées pour tous les visiteurs même sans scroller jusqu'à la section. | extrait : <div id=\"carte\"></div>\nC023 [green/majeure] script.js:52 GREEN-05 : jQuery n'est utilisé que pour trois opérations triviales (`.text()`, `.removeAttr()`, `.on('submit')` lignes 31, 36 et 52) : une bibliothèque entière est envoyée au navigateur pour des appels que le DOM natif couvre. | extrait : $(\"#form-newsletter\").on(\"submit\", function (e) {\nC024 [green/majeure] script.js:59 GREEN-12 : `rafraichirStatut` relance un `fetch(\"horaires.json\")` chaque seconde, y compris onglet masqué, pour relire un fichier statique : environ 60 requêtes par minute, de la batterie et du réseau consommés pour rien (l'état ouvert/fermé pourrait se déduire de `HORAIRES` et de l'horloge). | extrait : setInterval(rafraichirStatut, 1000);\nC025 [green/mineure] img/logo.png GREEN-01 : Image de 0.8 Mo en PNG. | extrait : \nC026 [green/mineure] index.html:7 GREEN-08 : Police chargée depuis Google Fonts (requêtes tierces, RGPD). | extrait : <link rel=\"stylesheet\" href=\"https://fonts.googleapis.com/css2?family=Playfair+Display:wght@100..900\nC027 [green/mineure] index.html:7 LEARNED-67 : L'URL Google Fonts demande toute la plage 100..900 de Playfair Display et 6 graisses de Roboto (100, 300, 400, 500, 700, 900), en plus de Lobster. Or style.css n'utilise que Roboto en 400 (body) et les titres h2/h4 en gras par défaut (700). Les fichiers de police téléchargés sont donc plusieurs fois plus nombreux que nécessaire. F026 et F029 signalent la police tierce et le nombre de familles, mais pas cet excès de graisses. | extrait : family=Playfair+Display:wght@100..900&family=Lobster&family=Roboto:wght@100;300;400;500;700;900\nC028 [green/mineure] index.html:13 GREEN-02 : Le logo est un PNG matriciel d'environ 800 Ko, affiché à 120 px. Pour un logo, le format adapté est le SVG, ou à défaut un WebP de quelques Ko. La balise n'a pas non plus de width/height, ce qui provoque un décalage de mise en page. F025 et F030 parlent du poids et du surdimensionnement, mais pas du format. | extrait : <img src=\"img/logo.png\" class=\"logo\">\nC029 [green/mineure] index.html:20 GREEN-03 : L'image hero n'a ni `width`/`height` ni format WebP/AVIF : décalage de mise en page et format PNG inadapté à une photo ; elle étant en haut de page, pas de lazy mais `fetchpriority`. | extrait : <img src=\"img/devanture.png\" alt=\"La devanture de la boulangerie, rue des Lilas\">\nC030 [green/mineure] script.js:60 LEARNED-50 : `chargerCarte()` injecte immédiatement le SDK Google Maps au chargement de la page, sans vérifier que le conteneur `#carte` existe ni qu'il est visible : le SDK et ses tuiles sont téléchargés même si le visiteur ne descend jamais jusqu'au plan d'accès. | extrait : chargerCarte();\nC031 [green/mineure] style.css:3 GREEN-08 : La feuille déclare trois familles de polices non système (`Roboto` pour `body`, `Lobster` pour `h1`, `Playfair Display` pour `h2, h4`) sans `@font-face` ni `font-display` : cela impose plusieurs fichiers de polices à télécharger et retarde l'affichage du texte. | extrait : font-family: \"Roboto\", sans-serif;\nC032 [green/mineure] style.css:24 LEARNED-49 : La règle `.logo` affiche `img/logo.png` (environ 794 Ko) à seulement 120 px de large : l'image est très surdimensionnée et le visiteur télécharge des pixels qu'il ne voit jamais. | extrait : width: 120px;",
+  "response": {
+    "groups": [
+      {
+        "ids": [
+          "C005",
+          "C024"
+        ],
+        "axis": "green",
+        "severity": "majeure",
+        "description": "`setInterval(rafraichirStatut, 1000)` (script.js:59) relance chaque seconde, sans fin et même onglet masqué, un fetch de `horaires.json` (fichier statique), puis réécrit le texte visible de #statut-ouverture. Aucun contrôle ne permet de mettre en pause cette mise à jour (WCAG 2.2.2).",
+        "fix": "`setInterval(rafraichirStatut, 1000);` → calculer le statut une fois à partir de `HORAIRES` et de l'horloge, puis le recalculer au plus toutes les 60 s, seulement si `document.visibilityState === 'visible'`."
+      },
+      {
+        "ids": [
+          "C021",
+          "C023"
+        ],
+        "axis": "green",
+        "severity": "majeure",
+        "description": "jQuery 3.7.1 non minifié (~280 Ko, chargé depuis un CDN tiers et bloquant le rendu, index.html:9) ne sert qu'à `.text()`, `.removeAttr()` et `.on('submit')` dans script.js (lignes 31, 36 et 52).",
+        "fix": "Supprimer `<script src=\"https://code.jquery.com/jquery-3.7.1.js\">` et remplacer par le DOM natif : `$(\"#form-newsletter\").on(\"submit\", …)` → `document.getElementById(\"form-newsletter\").addEventListener(\"submit\", …)`, `.text(x)` → `.textContent = x`, `.removeAttr(\"hidden\")` → `.hidden = false`."
+      },
+      {
+        "ids": [
+          "C019",
+          "C022",
+          "C030"
+        ],
+        "axis": "green",
+        "severity": "mineure",
+        "description": "`chargerCarte()` (script.js:60) injecte le SDK Google Maps dès le chargement dans le conteneur #carte (index.html:56), même si le visiteur ne descend jamais jusqu'au plan. Le SDK et ses tuiles sont téléchargés pour rien, et l'IP de chaque visiteur est transmise à Google sans consentement.",
+        "fix": "`chargerCarte();` → afficher l'adresse et un bouton « Afficher la carte » qui appelle `chargerCarte()` au clic, ou l'appeler via un `IntersectionObserver` sur `#carte`."
+      },
+      {
+        "ids": [
+          "C016",
+          "C026",
+          "C027",
+          "C031"
+        ],
+        "axis": "green",
+        "severity": "mineure",
+        "description": "La CSS Google Fonts (index.html:7) charge trois familles tierces (Roboto, Lobster et Playfair Display, déclarées dans style.css:3) avec beaucoup plus de graisses que nécessaire (100..900, six graisses de Roboto), sans `font-display`. C'est du poids inutile, et l'IP de chaque visiteur part chez Google.",
+        "fix": "`<link href=\"https://fonts.googleapis.com/css2?family=Playfair+Display:wght@100..900&family=Lobster&family=Roboto:wght@100;300;400;500;700;900\">` → polices auto-hébergées en WOFF2 limitées à Roboto 400 et Playfair 700 avec `font-display: swap`, ou bien `font-family: system-ui, sans-serif`."
+      },
+      {
+        "ids": [
+          "C025",
+          "C028",
+          "C032"
+        ],
+        "axis": "green",
+        "severity": "mineure",
+        "description": "Le logo `img/logo.png` pèse environ 800 Ko en PNG matriciel (index.html:13), alors que `.logo` ne l'affiche qu'à 120 px de large (style.css:24).",
+        "fix": "`<img src=\"img/logo.png\" class=\"logo\">` → `<img src=\"img/logo.svg\" width=\"120\" height=\"…\" class=\"logo\">`, ou un WebP de 240 px de quelques Ko."
+      },
+      {
+        "ids": [
+          "C020",
+          "C029"
+        ],
+        "axis": "green",
+        "severity": "majeure",
+        "description": "L'image hero `img/devanture.png` est une photo de 4 Mo en PNG, affichée en haut de page (index.html:20) sans format moderne ni dimensions.",
+        "fix": "`<img src=\"img/devanture.png\" alt=\"…\">` → `<img src=\"img/devanture.webp\" width=\"1200\" height=\"…\" fetchpriority=\"high\" alt=\"…\">`, une photo redimensionnée et compressée en WebP/AVIF (< 200 Ko)."
+      },
+      {
+        "ids": [
+          "C006",
+          "C008"
+        ],
+        "axis": "a11y",
+        "severity": "majeure",
+        "description": "Les textes `.slogan` (#c9bfb3, style.css:28, environ 1,7:1) et `.mentions` (#d8d0c6, style.css:78, environ 1,5:1) sur le fond #fffaf2 sont loin du ratio minimal de 4.5:1.",
+        "fix": "`color: #c9bfb3;` / `color: #d8d0c6;` → `color: #6b5e50;` ou toute autre teinte qui atteint au moins 4.5:1 sur #fffaf2."
+      },
+      {
+        "ids": [
+          "C015",
+          "C018"
+        ],
+        "axis": "security",
+        "severity": "mineure",
+        "description": "La page ne déclare aucune Content-Security-Policy (index.html:4). Le gestionnaire en ligne `onclick=\"ouvrirCommande()\"` (index.html:40) obligerait de toute façon à autoriser `'unsafe-inline'`, ce qui annulerait la protection.",
+        "fix": "Ajouter `<meta http-equiv=\"Content-Security-Policy\" content=\"script-src 'self' …\">`, puis `onclick=\"ouvrirCommande()\"` → `addEventListener(\"click\", ouvrirCommande)` dans script.js."
+      }
+    ],
+    "severity_changes": [
+      {
+        "id": "C007",
+        "severity": "critique",
+        "reason": "`outline: none` sur `input:focus, button:focus` sans style de remplacement supprime le focus visible sur les boutons, un cas que le barème classe explicitement critique."
+      }
+    ],
+    "not_findings": []
+  },
+  "error": null
+}
